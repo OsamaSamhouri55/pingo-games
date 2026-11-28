@@ -1,6 +1,6 @@
 import { ClientMessage, type ServerMessage } from "@pingo/shared";
 import {
-  canHostCommand, claimHost, createLobby, createRng, joinLobby, kick, makeHost, moveSeat, setConnected, type Lobby,
+  canHostCommand, claimHost, createLobby, createRng, joinLobby, kick, makeHost, moveSeat, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
 import * as mafia from "@pingo/game-mafia";
 import * as dakheel from "@pingo/game-dakheel";
@@ -22,7 +22,6 @@ import * as lt from "@pingo/game-letters";
 const LOBBY_KEY = "lobby";
 const GAME_KEY = "game";
 const LAST_ACTIVE_KEY = "lastActive";
-const ROOM_TTL_MS = 12 * 60 * 60 * 1000; // rooms expire after 12 hours idle (PLAN section 3)
 const OPEN = 1; // WebSocket.readyState OPEN
 
 type Game =
@@ -97,7 +96,7 @@ export class Room {
   // A room nobody has used for 12 hours starts fresh, so old codes never block a new room.
   private async expireIfIdle() {
     const last = await this.state.storage.get<number>(LAST_ACTIVE_KEY);
-    if (last && Date.now() - last > ROOM_TTL_MS && this.state.getWebSockets().length === 0) {
+    if (roomExpired(last, Date.now(), this.state.getWebSockets().length)) {
       await this.state.storage.deleteAll();
       this.lobby = null;
       this.game = undefined;
