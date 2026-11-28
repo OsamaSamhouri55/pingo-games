@@ -321,3 +321,9 @@ button.waiting { width: 100%; }
 .switch-knob { position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--color-surface); transition: inset-inline-start var(--motion-micro) var(--ease-standard); }
 .switch.on .switch-knob { inset-inline-start: 25px; }
 .setting-note { margin: 0; padding: 8px 12px; border: 2px dashed var(--color-error); border-radius: var(--radius-md); color: var(--color-error); font-weight: 700; font-size: 14px; text-align: center; }
+
+/* Auction */
+.prize-card { display: grid; gap: 4px; justify-items: center; padding: 22px; border: 3px solid var(--color-accent); border-radius: var(--radius-lg); font-size: clamp(26px, 4vw, 40px); font-weight: 800; color: var(--color-accent); text-align: center; }
+.prize-card.dark { background: var(--color-text); color: var(--color-bg); border-color: var(--color-text); font-size: 22px; }
+.quick-bids { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

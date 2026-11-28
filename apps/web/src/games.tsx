@@ -15,6 +15,8 @@ import { WordChainPhone, WordChainTable } from "./word-chain";
 import { FiveRightPhone, FiveRightTable } from "./five-right";
 import { ScalePhone, ScaleTable } from "./scale";
 import { OneHintPhone, OneHintTable } from "./one-hint";
+import { AuctionPhone, AuctionTable } from "./auction";
+import type { AuctionHostView, AuctionPlayerView } from "@pingo/game-auction";
 import type { HintHostView, HintPlayerView } from "@pingo/game-one-hint";
 import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale";
 import { LettersPhone, LettersTable } from "./letters";
@@ -43,10 +45,13 @@ const MAFIA_TEAM = new Set<MafiaRole>(["mafia", "secretMafia", "mafiaJack"]);
 
 // ---------------- TV: choose a game and its settings ----------------
 export function GameSetup({ t, players, send, error }: { t: Strings; players: LobbyPlayer[]; send: Send; error: string }) {
-  const [game, setGame] = useState<"mafia" | "dakheel" | "seenJeem" | "fillList" | "secretHitler" | "boardQuiz" | "charades" | "whoAmI" | "drawing" | "wordChain" | "fiveRight" | "letters" | "scale" | "oneHint">("seenJeem");
+  const [game, setGame] = useState<"mafia" | "dakheel" | "seenJeem" | "fillList" | "secretHitler" | "boardQuiz" | "charades" | "whoAmI" | "drawing" | "wordChain" | "fiveRight" | "letters" | "scale" | "oneHint" | "auction">("seenJeem");
   const [scRounds, setScRounds] = useState(4);
   const [wcLives, setWcLives] = useState(3);
   const [ltSeconds, setLtSeconds] = useState(90);
+  const [auRounds, setAuRounds] = useState(6);
+  const [auCoins, setAuCoins] = useState(100);
+  const [auSeconds, setAuSeconds] = useState(20);
   const [ltDictionary, setLtDictionary] = useState(true);
   const [wcSeconds, setWcSeconds] = useState(12);
   const [wcLoose, setWcLoose] = useState(true);
@@ -94,7 +99,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
   return (
     <section className="card stack setup">
       <div className="chips" role="tablist">
-        {(["seenJeem", "boardQuiz", "letters", "fiveRight", "scale", "oneHint", "drawing", "wordChain", "charades", "whoAmI", "fillList", "secretHitler", "dakheel", "mafia"] as const).map((g) => (
+        {(["seenJeem", "boardQuiz", "letters", "fiveRight", "scale", "oneHint", "auction", "drawing", "wordChain", "charades", "whoAmI", "fillList", "secretHitler", "dakheel", "mafia"] as const).map((g) => (
           <button key={g} role="tab" aria-selected={game === g} className={game === g ? "primary" : "ghost"} onClick={() => setGame(g)}>{t[g]}</button>
         ))}
       </div>
@@ -107,6 +112,15 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
           <SettingNote>{t.ltBingoNote}</SettingNote>
           <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : players.length > 4 ? t.ltTooMany : error}</p>
           <button className="primary" disabled={players.length < 2 || players.length > 4} onClick={() => send({ type: "start", game: "letters", config: { turnSeconds: ltSeconds, dictionary: ltDictionary } })}>{t.startGame}</button>
+        </>
+      ) : game === "auction" ? (
+        <>
+          <Stepper label={t.auRounds} value={auRounds} min={1} max={12} onChange={setAuRounds} />
+          <Stepper label={t.auStartCoins} value={auCoins} min={20} max={500} step={10} onChange={setAuCoins} />
+          <Stepper label={t.auBidSeconds} value={auSeconds} min={10} max={60} step={5} onChange={setAuSeconds} />
+          <SettingNote>{t.auRuleNote}</SettingNote>
+          <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "auction", config: { rounds: auRounds, coins: auCoins, bidSeconds: auSeconds } })}>{t.startGame}</button>
         </>
       ) : game === "oneHint" ? (
         <>
@@ -293,9 +307,10 @@ function AppRulesForm({ t, rules, onChange }: { t: Strings; rules: AppRules; onC
 const nameOf = (n: Name | undefined, lang: Lang) => (n ? n[lang] : "");
 
 // ---------------- TV views ----------------
-export function GameTable({ view, t, lang, send }: { view: MafiaHostView | AppHostView | DakheelHostView | SJHostView | FLHostView | SHHostView | BQHostView | CharadesHostView | WAIHostView | DrawHostView | WordChainHostView | FiveHostView | LettersHostView | ScaleHostView | HintHostView; t: Strings; lang: Lang; send: Send }) {
+export function GameTable({ view, t, lang, send }: { view: MafiaHostView | AppHostView | DakheelHostView | SJHostView | FLHostView | SHHostView | BQHostView | CharadesHostView | WAIHostView | DrawHostView | WordChainHostView | FiveHostView | LettersHostView | ScaleHostView | HintHostView | AuctionHostView; t: Strings; lang: Lang; send: Send }) {
   if (view.game === "scale") return <ScaleTable view={view} t={t} lang={lang} send={send} />;
   if (view.game === "oneHint") return <OneHintTable view={view} t={t} send={send} />;
+  if (view.game === "auction") return <AuctionTable view={view} t={t} lang={lang} send={send} />;
   if (view.game === "letters") return <LettersTable view={view} t={t} send={send} />;
   if (view.game === "fiveRight") return <FiveRightTable view={view} t={t} send={send} />;
   if (view.game === "wordChain") return <WordChainTable view={view} t={t} send={send} />;
@@ -356,12 +371,13 @@ function DakheelTable({ view, t, lang, send }: { view: DakheelHostView; t: Strin
 // ---------------- phone views ----------------
 export function GamePhone({ view, t, lang, send }: {
   view: MafiaPlayerView | MafiaNarratorView | MafiaHostView | AppPlayerView | AppHostView | DakheelPlayerView | DakheelHostView
-    | SJPlayerView | SJHostView | FLPlayerView | FLHostView | SHPlayerView | SHHostView | BQPlayerView | BQHostView | CharadesPlayerView | CharadesHostView | WAIPlayerView | WAIHostView | DrawPlayerView | DrawHostView | WordChainPlayerView | WordChainHostView | FivePlayerView | FiveHostView | LettersPlayerView | LettersHostView | ScalePlayerView | ScaleHostView | HintPlayerView | HintHostView;
+    | SJPlayerView | SJHostView | FLPlayerView | FLHostView | SHPlayerView | SHHostView | BQPlayerView | BQHostView | CharadesPlayerView | CharadesHostView | WAIPlayerView | WAIHostView | DrawPlayerView | DrawHostView | WordChainPlayerView | WordChainHostView | FivePlayerView | FiveHostView | LettersPlayerView | LettersHostView | ScalePlayerView | ScaleHostView | HintPlayerView | HintHostView | AuctionPlayerView | AuctionHostView;
   t: Strings; lang: Lang; send: Send;
 }) {
   if (view.kind === "table") return <p className="card">{t.watching}</p>;
   if (view.game === "scale") return <ScalePhone view={view} t={t} lang={lang} send={send} />;
   if (view.game === "oneHint") return <OneHintPhone view={view} t={t} send={send} />;
+  if (view.game === "auction") return <AuctionPhone view={view} t={t} lang={lang} send={send} />;
   if (view.game === "letters") return <LettersPhone view={view} t={t} send={send} />;
   if (view.game === "fiveRight") return <FiveRightPhone view={view} t={t} send={send} />;
   if (view.game === "wordChain") return <WordChainPhone view={view} t={t} send={send} />;

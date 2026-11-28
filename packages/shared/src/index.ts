@@ -17,7 +17,7 @@ export const ClientMessage = z.discriminatedUnion("type", [
   // The TV/laptop screen: watches the room without a seat; the creator's screen claims host.
   z.object({ type: z.literal("watch"), token: z.string().uuid(), claimHost: z.boolean().optional() }),
   // Host starts a game with its settings; the game module validates the config.
-  z.object({ type: z.literal("start"), game: z.enum(["mafia", "dakheel", "seenJeem", "fillList", "secretHitler", "boardQuiz", "charades", "whoAmI", "drawing", "wordChain", "fiveRight", "letters", "scale", "oneHint"]), config: z.record(z.unknown()).default({}) }),
+  z.object({ type: z.literal("start"), game: z.enum(["mafia", "dakheel", "seenJeem", "fillList", "secretHitler", "boardQuiz", "charades", "whoAmI", "drawing", "wordChain", "fiveRight", "letters", "scale", "oneHint", "auction"]), config: z.record(z.unknown()).default({}) }),
   z.object({ type: z.literal("endGame") }),
   z.object({ type: z.literal("ping") }),
 ]);

@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@amplitude/unified": "^1.2.9",
+    "@pingo/game-auction": "workspace:*",
     "@pingo/game-board-quiz": "workspace:*",
     "@pingo/game-charades": "workspace:*",
     "@pingo/game-dakheel": "workspace:*",

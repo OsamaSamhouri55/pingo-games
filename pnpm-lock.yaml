@@ -17,6 +17,9 @@ importers:
       '@pingo/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@pingo/game-auction':
+        specifier: workspace:*
+        version: link:../../packages/games/auction
       '@pingo/game-board-quiz':
         specifier: workspace:*
         version: link:../../packages/games/board-quiz
@@ -81,6 +84,9 @@ importers:
       '@amplitude/unified':
         specifier: ^1.2.9
         version: 1.2.9(@amplitude/rrweb@2.1.8)
+      '@pingo/game-auction':
+        specifier: workspace:*
+        version: link:../../packages/games/auction
       '@pingo/game-board-quiz':
         specifier: workspace:*
         version: link:../../packages/games/board-quiz
@@ -159,6 +165,19 @@ importers:
         version: 2.1.9(@types/node@26.6.11)
 
   packages/engine:
+    devDependencies:
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.0
+        version: 2.1.9(@types/node@26.6.11)
+
+  packages/games/auction:
+    dependencies:
+      '@pingo/engine':
+        specifier: workspace:*
+        version: link:../../engine
     devDependencies:
       typescript:
         specifier: ^5.6.0

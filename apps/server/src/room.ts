@@ -15,6 +15,7 @@ import * as wc from "@pingo/game-word-chain";
 import * as fr from "@pingo/game-five-right";
 import * as sc from "@pingo/game-scale";
 import * as oh from "@pingo/game-one-hint";
+import * as au from "@pingo/game-auction";
 import * as lt from "@pingo/game-letters";
 
 // One Durable Object per room (WebSocket Hibernation API). The server is the referee:
@@ -39,6 +40,7 @@ type Game =
   | { id: "fiveRight"; state: fr.FiveState }
   | { id: "scale"; state: sc.ScaleState }
   | { id: "oneHint"; state: oh.HintState }
+  | { id: "auction"; state: au.AuctionState }
   | { id: "letters"; state: lt.LettersState };
 interface Attachment { playerId: string | null; screen?: boolean; userId?: string | null }
 
@@ -58,6 +60,7 @@ function gameDone(g: Game): boolean {
     case "seenJeem": return s.round === "done";
     case "fillList": return s.stage === "done";
     case "fiveRight": return s.stage === "done";
+    case "auction": return s.stage === "done";
     case "secretHitler": case "mafiaApp": return s.phase === "ended";
     case "boardQuiz": case "charades": case "whoAmI": case "drawing": case "wordChain": case "letters": case "scale": case "oneHint": return !!s.done;
     default: return false;
@@ -152,6 +155,7 @@ export class Room {
     if (game.id === "fiveRight") return id ? fr.playerView(game.state, id) : fr.hostView(game.state);
     if (game.id === "scale") return id ? sc.playerView(game.state, id) : sc.hostView(game.state);
     if (game.id === "oneHint") return id ? oh.playerView(game.state, id) : oh.hostView(game.state);
+    if (game.id === "auction") return id ? au.playerView(game.state, id) : au.hostView(game.state);
     if (game.id === "letters") return id ? lt.playerView(game.state, id) : lt.hostView(game.state);
     return id ? dakheel.playerView(game.state, id) : dakheel.hostView(game.state);
   }
@@ -293,6 +297,10 @@ export class Room {
         const r = lt.setup(players, rng, lt.parseConfig(msg.config), Date.now());
         if (!r.ok) return this.send(ws, { type: "error", message: r.error });
         await this.saveGame({ id: "letters", state: r.state });
+      } else if (msg.game === "auction") {
+        const r = au.setup(players, au.parseConfig(msg.config), rng, Date.now());
+        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
+        await this.saveGame({ id: "auction", state: r.state });
       } else if (msg.game === "oneHint") {
         const r = oh.setup(players, oh.parseConfig(msg.config), rng, await this.seenFor(lobby));
         if (!r.ok) return this.send(ws, { type: "error", message: r.error });
@@ -367,6 +375,10 @@ export class Room {
         const next = lt.act(game.state, att.playerId, msg.action, msg.payload, { dictionary: lt.DICTIONARY, now: Date.now(), isHost });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "letters", state: next });
+      } else if (game.id === "auction") {
+        const next = au.act(game.state, att.playerId, isHost, msg.action, msg.payload, { now: Date.now() });
+        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
+        await this.saveGame({ id: "auction", state: next });
       } else if (game.id === "oneHint") {
         const next = oh.act(game.state, att.playerId, isHost, msg.action, msg.payload, { now: Date.now() });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
