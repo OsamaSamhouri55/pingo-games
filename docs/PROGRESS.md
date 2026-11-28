@@ -20,7 +20,7 @@ Last updated: 29 Nov 2026
   Secret Hitler redesigned (29 Nov). Letters gained tile exchange, a "word not accepted" notice (only that player sees it) and a bingo screen;
   the Letters board is always right to left so Arabic words read correctly in English mode.
 - Next: Cipher (new game), then the Answer Right and board quiz screens; then M6 (results, history, state screens), M7, M8.
-- Letters design shows premium squares (green corners, red diagonals); our scoring has only the centre double, so they are not drawn. Owner call.
+- Letters premium squares from the design (green corners, red diagonals): owner decided 29 Nov to leave them out. Only the centre double stays.
 
 ## Games
 - Answer Right (جاوب صح), board quiz (جاوب بالرقم), Letters (حروف), Five right, Fill the list, Al-Dakheel, Charades, Who am I, Drawing,
