@@ -84,6 +84,34 @@ function PlayerList({ lobby, t, meId, canKick, onKick }: {
   );
 }
 
+// Delete my data: the player must type DELETE first. Finished games stay in the history without the account link.
+function DeleteData({ t }: { t: Strings }) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [error, setError] = useState("");
+  const remove = async () => {
+    const res = await fetch("/api/account/delete", {
+      method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ confirm: typed }),
+    });
+    if (res.ok) location.reload();
+    else setError(t.errorGeneric);
+  };
+  if (!open) return <button className="ghost" onClick={() => setOpen(true)}>{t.deleteData}</button>;
+  return (
+    <div className="card stack">
+      <p className="muted" style={{ margin: 0 }}>{t.deleteDataHint}</p>
+      <label htmlFor="delete-confirm">{t.deleteDataType}</label>
+      <input id="delete-confirm" dir="ltr" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
+      <p className="error" role="alert">{error}</p>
+      <div className="row-gap">
+        <button className="danger" disabled={typed !== "DELETE"} onClick={remove}>{t.deleteDataConfirm}</button>
+        <button className="ghost" onClick={() => { setOpen(false); setTyped(""); }}>{t.deleteDataCancel}</button>
+      </div>
+    </div>
+  );
+}
+
 // ---------- home ----------
 function Home({ t, toggle }: { t: Strings; toggle: () => void }) {
   const [code, setCode] = useState("");
@@ -102,6 +130,7 @@ function Home({ t, toggle }: { t: Strings; toggle: () => void }) {
           />
           <button className="primary" disabled={!valid} onClick={() => go(`/join/${code.toUpperCase()}`)}>{t.goJoin}</button>
         </div>
+        <DeleteData t={t} />
       </div>
     </main>
   );

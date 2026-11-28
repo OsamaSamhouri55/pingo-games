@@ -25,6 +25,14 @@ export async function currentUser(env: AccountEnv, request: Request): Promise<{ 
 }
 
 export async function handleAccount(request: Request, env: AccountEnv, url: URL): Promise<Response | null> {
+  if (url.pathname === "/api/account/delete" && request.method === "POST") {
+    const user = await currentUser(env, request);
+    if (!user) return json({ error: "not_logged_in" }, 401);
+    const body = (await request.json().catch(() => null)) as { confirm?: string } | null;
+    if (body?.confirm !== "DELETE") return json({ error: "confirm_required" }, 400);
+    await deleteAccount(env, user.id);
+    return json({ ok: true }, 200, { "set-cookie": clearCookie() });
+  }
   if (!url.pathname.startsWith("/api/auth/")) return null;
   const path = url.pathname;
 
@@ -139,4 +147,21 @@ async function recordFailure(env: AccountEnv, keys: string[]): Promise<void> {
 
 async function clearFailures(env: AccountEnv, keys: string[]): Promise<void> {
   for (const key of keys) await env.DB.prepare("DELETE FROM login_attempts WHERE key = ?").bind(key).run();
+}
+
+// Delete my data: removes the account, its sessions and its seen-question records. Finished games stay in the history
+// for the other players, but the link to this account is removed (the name stays, the account does not).
+async function deleteAccount(env: AccountEnv, userId: string): Promise<void> {
+  const games = await env.DB.prepare("SELECT id, players_json AS players FROM saved_games WHERE players_json LIKE ?")
+    .bind(`%"userId":"${userId}"%`).all<{ id: string; players: string }>();
+  for (const g of games.results) {
+    const players = (JSON.parse(g.players) as { name: string; userId: string | null }[])
+      .map((p) => (p.userId === userId ? { ...p, userId: null } : p));
+    await env.DB.prepare("UPDATE saved_games SET players_json = ? WHERE id = ?").bind(JSON.stringify(players), g.id).run();
+  }
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM seen_questions WHERE user_id = ?").bind(userId),
+    env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId),
+    env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId),
+  ]);
 }
