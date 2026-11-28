@@ -400,7 +400,7 @@ export class Room {
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "drawing", state: next });
       } else if (game.id === "whoAmI") {
-        const next = wai.act(game.state, att.playerId, isHost, msg.action, msg.payload, { rng: createRng(seed()) });
+        const next = wai.act(game.state, att.playerId, isHost, msg.action, msg.payload, { rng: createRng(seed()), now: Date.now() });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "whoAmI", state: next });
       } else if (game.id === "charades") {

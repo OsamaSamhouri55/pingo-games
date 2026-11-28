@@ -1,6 +1,7 @@
 import type { WAIHostView, WAIPlayerView } from "@pingo/game-who-am-i";
 import type { Lang, STRINGS } from "./lib/i18n";
-import { fmt } from "./ui";
+import { useEffect, useRef } from "react";
+import { fmt, useCountdown } from "./ui";
 
 // أنا مين (who am I). A player's own card is never sent to their phone.
 
@@ -10,6 +11,15 @@ type Send = (msg: object) => void;
 export function WhoAmITable({ view: v, t, send }: { view: WAIHostView; t: Strings; send: Send }) {
   const name = (id: string | null) => v.players.find((p) => p.id === id)?.name ?? "";
   const act = (action: string, payload?: object) => send({ type: "action", action, payload });
+  const { left, text } = useCountdown(v.guessEndsAt);
+  // When the guesser's time runs out, the big screen reports it once; the server checks the clock (a wrong guess).
+  const sentFor = useRef(0);
+  useEffect(() => {
+    if (!v.done && v.guesser && v.guessEndsAt > 0 && left <= 0 && sentFor.current !== v.guessEndsAt) {
+      sentFor.current = v.guessEndsAt;
+      act("timeout");
+    }
+  });
   return (
     <section className="stack">
       <div className="scoreboard">
@@ -20,6 +30,7 @@ export function WhoAmITable({ view: v, t, send }: { view: WAIHostView; t: String
           </div>
         ))}
       </div>
+      {!v.done && v.guesser && v.guessEndsAt > 0 && <p className="timer small-timer" aria-live="off">{text}</p>}
       {v.done ? (
         <p className="phase-title">🏆 {v.winners.map(name).join(" · ")}</p>
       ) : (

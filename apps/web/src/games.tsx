@@ -50,6 +50,9 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
   const [wcLives, setWcLives] = useState(3);
   const [ltSeconds, setLtSeconds] = useState(90);
   const [auRounds, setAuRounds] = useState(6);
+  const [waCategory, setWaCategory] = useState<"all" | "people" | "things" | "places" | "animals">("all");
+  const [waSeconds, setWaSeconds] = useState(45);
+  const [drCategory, setDrCategory] = useState<"all" | "food" | "house" | "animals" | "actions">("all");
   const [auCoins, setAuCoins] = useState(100);
   const [auSeconds, setAuSeconds] = useState(20);
   const [ltDictionary, setLtDictionary] = useState(true);
@@ -138,8 +141,8 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
         </>
       ) : game === "fiveRight" ? (
         <>
-          <Stepper label={t.frPrompts} value={frPrompts} min={1} max={9} onChange={setFrPrompts} />
-          <Choice label={t.frSeconds} value={String(frSeconds)} options={[["30", "30"], ["60", "60"], ["90", "90"]]} onChange={(v) => setFrSeconds(Number(v))} />
+          <Stepper label={t.frPrompts} value={frPrompts} min={1} max={8} onChange={setFrPrompts} />
+          <Stepper label={t.frSeconds} value={frSeconds} min={30} max={180} step={10} onChange={setFrSeconds} />
           <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
           <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "fiveRight", config: { teams: 2, prompts: frPrompts, seconds: frSeconds } })}>{t.startGame}</button>
         </>
@@ -155,16 +158,19 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
         </>
       ) : game === "drawing" ? (
         <>
+          <Choice label={t.category} value={drCategory} options={[["all", t.catAll], ["food", t.catFood], ["house", t.catHouse], ["animals", t.catAnimals], ["actions", t.catActions]]} onChange={setDrCategory} />
           <Stepper label={t.drRounds} value={drRounds} min={1} max={10} onChange={setDrRounds} />
           <Stepper label={t.drSeconds} value={drSeconds} min={30} max={180} step={10} onChange={setDrSeconds} />
           <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
-          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "drawing", config: { rounds: drRounds, seconds: drSeconds } })}>{t.startGame}</button>
+          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "drawing", config: { rounds: drRounds, seconds: drSeconds, category: drCategory } })}>{t.startGame}</button>
         </>
       ) : game === "whoAmI" ? (
         <>
+          <Choice label={t.category} value={waCategory} options={[["all", t.catAll], ["people", t.catPeople], ["things", t.catThings], ["places", t.catPlaces], ["animals", t.catAnimals]]} onChange={setWaCategory} />
           <Stepper label={t.waRounds} value={waRounds} min={1} max={10} onChange={setWaRounds} />
-          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
-          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "whoAmI", config: { rounds: waRounds } })}>{t.startGame}</button>
+          <Stepper label={t.waGuessSeconds} value={waSeconds} min={15} max={120} step={5} onChange={setWaSeconds} />
+          <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "whoAmI", config: { rounds: waRounds, category: waCategory, guessSeconds: waSeconds } })}>{t.startGame}</button>
         </>
       ) : game === "charades" ? (
         <>

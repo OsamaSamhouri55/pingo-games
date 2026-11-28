@@ -24,7 +24,7 @@ describe("cards", () => {
   });
   it("needs at least two players; settings are read safely", () => {
     expect(setup(players(1), { rounds: 3 }, createRng(1))).toEqual({ ok: false, error: "too_few_players" });
-    expect(parseConfig({ rounds: 99 })).toEqual({ rounds: 10 });
+    expect(parseConfig({ rounds: 99 }).rounds).toBe(10);
   });
 });
 
@@ -67,5 +67,33 @@ describe("rounds", () => {
     s = go(s, "tv", true, "judge", { correct: true });
     expect(s.done).toBe(true);
     expect(hostView(s).winners).toEqual(["p1"]);
+  });
+});
+
+describe("settings (design: setups, Who am I)", () => {
+  const four = [1, 2, 3, 4].map((i) => ({ id: `p${i}`, name: `P${i}` }));
+  it("reads rounds, category and guess time with the defaults", async () => {
+    const { parseConfig } = await import("./index");
+    expect(parseConfig({})).toEqual({ rounds: 3, category: "all", guessSeconds: 45 });
+    expect(parseConfig({ category: "places", guessSeconds: 500 })).toEqual({ rounds: 3, category: "places", guessSeconds: 120 });
+    expect(parseConfig({ category: "aliens" }).category).toBe("all");
+  });
+  it("deals only cards from the chosen category", async () => {
+    const { parseConfig } = await import("./index");
+    const r = setup(four, parseConfig({ category: "animals" }), createRng(5));
+    if (!r.ok) throw new Error(r.error);
+    expect(Object.values(r.state.cards).every((c) => c.category === "animals")).toBe(true);
+  });
+  it("running out of guess time counts as a wrong guess, but only once the time is up", async () => {
+    const { parseConfig } = await import("./index");
+    const r = setup(four, parseConfig({ guessSeconds: 30 }), createRng(5));
+    if (!r.ok) throw new Error(r.error);
+    const rng = createRng(9);
+    const s = act(r.state, "p1", false, "know", {}, { rng, now: 1000 })!;
+    expect(s.guessEndsAt).toBe(31_000);
+    expect(act(s, "tv", true, "timeout", {}, { rng, now: 10_000 })).toBeNull();
+    const after = act(s, "tv", true, "timeout", {}, { rng, now: 31_000 })!;
+    expect(after.out).toContain("p1");
+    expect(after.guesser).toBeNull();
   });
 });

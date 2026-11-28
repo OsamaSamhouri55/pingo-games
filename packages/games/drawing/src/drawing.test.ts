@@ -67,6 +67,20 @@ describe("drawing", () => {
     expect(s.done).toBe(true);
   });
   it("reads settings safely", () => {
-    expect(parseConfig({ rounds: 99, seconds: 1 })).toEqual({ rounds: 10, seconds: 30 });
+    expect(parseConfig({ rounds: 99, seconds: 1 })).toMatchObject({ rounds: 10, seconds: 30 });
+  });
+});
+
+describe("category (design: setups, Drawing)", () => {
+  it("reads the category safely, and draws the chosen category's words first", async () => {
+    const { parseConfig, setup: start } = await import("./index");
+    expect(parseConfig({}).category).toBe("all");
+    expect(parseConfig({ category: "food" }).category).toBe("food");
+    expect(parseConfig({ category: "space" }).category).toBe("all");
+    const four = [1, 2, 3, 4].map((i) => ({ id: `p${i}`, name: `P${i}` }));
+    const r = start(four, parseConfig({ category: "animals", rounds: 2 }), createRng(4), 0);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.word?.category).toBe("animals");
+    expect(r.state.deck.slice(0, 7).every((w) => w.category === "animals")).toBe(true);
   });
 });

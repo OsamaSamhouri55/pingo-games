@@ -1,14 +1,24 @@
 import { unseenFirst, type Rng } from "@pingo/engine";
-import { CARDS, type Card } from "./cards";
+import { CARDS, type Card, type CardCategory } from "./cards";
 
 // أنا مين (who am I): each player holds a secret card that only the others can see. Players ask yes/no questions
 // out loud. The first player who says "I know" guesses; the host marks it right (one point, new round) or wrong
 // (that player is out for the round). A player's own card is never sent to their own phone.
 
-export interface WAIConfig { rounds: number }
+// Settings (design: setups, Who am I): rounds, a card category ("all" = every card), and the guess time: how long a
+// player has to say their answer after pressing "I know". Running out counts as a wrong guess.
+export type WAICategory = "all" | CardCategory;
+export const CATEGORIES: WAICategory[] = ["all", "people", "things", "places", "animals"];
+export interface WAIConfig { rounds: number; category?: WAICategory; guessSeconds?: number }
 export const parseConfig = (raw: unknown): WAIConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  return { rounds: typeof r.rounds === "number" && Number.isFinite(r.rounds) ? Math.min(10, Math.max(1, Math.round(r.rounds))) : 3 };
+  const clamp = (v: unknown, min: number, max: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d);
+  const category = CATEGORIES.includes(r.category as WAICategory) ? (r.category as WAICategory) : "all";
+  return { rounds: clamp(r.rounds, 1, 10, 3), category, guessSeconds: clamp(r.guessSeconds, 15, 120, 45) };
+};
+const poolOf = (config: WAIConfig): Card[] => {
+  const c = config.category ?? "all";
+  return c === "all" ? CARDS : CARDS.filter((x) => x.category === c);
 };
 
 export interface WAIState {
@@ -20,6 +30,7 @@ export interface WAIState {
   out: string[];                  // players whose guess was wrong this round
   round: number;
   done: boolean;
+  guessEndsAt?: number;           // when the guesser's time to answer runs out
   avoid: string[];                // keys of cards seen before this game (other games)
   used: string[];                 // keys of cards dealt in this game
 }
@@ -28,13 +39,16 @@ export type SetupResult = { ok: true; state: WAIState } | { ok: false; error: "t
 
 export const cardKey = (c: Card) => "card:" + c.en;
 
-function deal(players: { id: string }[], rng: Rng, avoid: ReadonlySet<string>): Record<string, Card> {
-  return Object.fromEntries(unseenFirst(CARDS, cardKey, avoid, rng).slice(0, players.length).map((c, i) => [players[i].id, c]));
+function deal(players: { id: string }[], rng: Rng, avoid: ReadonlySet<string>, pool: Card[]): Record<string, Card> {
+  // a small category is topped up from every card, so each player still gets a different card
+  const ordered = unseenFirst(pool, cardKey, avoid, rng);
+  const extra = pool.length >= players.length ? [] : unseenFirst(CARDS.filter((c) => !pool.includes(c)), cardKey, avoid, rng);
+  return Object.fromEntries([...ordered, ...extra].slice(0, players.length).map((c, i) => [players[i].id, c]));
 }
 
 // Deals a fresh set of cards and remembers them, so a card does not come back in this game until the list runs out.
 function dealTo(s: WAIState, rng: Rng) {
-  s.cards = deal(s.players, rng, new Set([...s.avoid, ...s.used]));
+  s.cards = deal(s.players, rng, new Set([...s.avoid, ...s.used]), poolOf(s.config));
   s.used.push(...Object.values(s.cards).map(cardKey));
 }
 
@@ -48,7 +62,20 @@ export function setup(players: { id: string; name: string }[], config: WAIConfig
   return { ok: true, state: s };
 }
 
-export interface Ctx { rng: Rng }
+export interface Ctx { rng: Rng; now?: number }
+
+// A wrong guess (or running out of time): that player is out for the round. If everyone is out, new cards.
+function wrongGuess(s: WAIState, rng: Rng) {
+  s.out.push(s.guesser!);
+  s.guesser = null;
+  s.guessEndsAt = undefined;
+  if (s.out.length >= s.players.length) {
+    dealTo(s, rng);
+    s.out = [];
+    s.round += 1;
+    if (s.round > s.config.rounds) s.done = true;
+  }
+}
 
 export function act(state: WAIState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): WAIState | null {
   if (state.done) return null;
@@ -59,6 +86,7 @@ export function act(state: WAIState, actor: string, isHost: boolean, action: str
     case "know": // a player says "I know who I am"
       if (s.guesser || s.out.includes(actor) || !s.players.some((x) => x.id === actor)) break;
       s.guesser = actor;
+      s.guessEndsAt = (ctx.now ?? 0) + (s.config.guessSeconds ?? 45) * 1000;
       ok = true;
       break;
     case "judge": // the host marks the guess
@@ -67,20 +95,18 @@ export function act(state: WAIState, actor: string, isHost: boolean, action: str
         s.scores[s.guesser] += 1;
         dealTo(s, ctx.rng); // a new round: new cards
         s.guesser = null;
+        s.guessEndsAt = undefined;
         s.out = [];
         s.round += 1;
         if (s.round > s.config.rounds) s.done = true;
       } else {
-        s.out.push(s.guesser);
-        s.guesser = null;
-        // everyone who is out has guessed wrong: the round is over, so new cards
-        if (s.out.length >= s.players.length) {
-          dealTo(s, ctx.rng);
-          s.out = [];
-          s.round += 1;
-          if (s.round > s.config.rounds) s.done = true;
-        }
+        wrongGuess(s, ctx.rng);
       }
+      ok = true;
+      break;
+    case "timeout": // the big screen reports the guess time ran out; the server checks the clock
+      if (!isHost || !s.guesser || s.guessEndsAt === undefined || (ctx.now ?? 0) < s.guessEndsAt - 1000) break;
+      wrongGuess(s, ctx.rng);
       ok = true;
       break;
     case "end":
@@ -98,6 +124,7 @@ export interface WAIHostView {
   round: number;
   rounds: number;
   guesser: string | null;
+  guessEndsAt: number;            // 0 when nobody is guessing
   done: boolean;
   winners: string[];
 }
@@ -116,6 +143,7 @@ function base(s: WAIState): WAIHostView {
     round: Math.min(s.round, s.config.rounds),
     rounds: s.config.rounds,
     guesser: s.guesser,
+    guessEndsAt: s.guesser ? s.guessEndsAt ?? 0 : 0,
     done: s.done,
     winners: s.done ? s.players.filter((p) => s.scores[p.id] === best).map((p) => p.id) : [],
   };

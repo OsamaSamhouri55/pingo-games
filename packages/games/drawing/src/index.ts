@@ -1,16 +1,20 @@
 import { makeTeams, matchAnswer, type Rng } from "@pingo/engine";
-import { WORDS, wordKey, type Word } from "@pingo/game-charades";
+import { WORDS, wordKey, type Word, type WordCategory } from "@pingo/game-charades";
 import { unseenFirst } from "@pingo/engine";
 
 // ارسم وخمّن (draw and guess). One player draws a secret word on their phone; everyone else sees the drawing and
 // types guesses. A correct guess scores one point for the guesser and one for the drawer, then the next player draws.
 // Only the drawer's phone is sent the word, and only the drawer's strokes are accepted.
 
-export interface DrawConfig { rounds: number; seconds: number }
+// category: "all" = every word; otherwise only words of that category (design: setups, Drawing).
+export type DrawCategory = "all" | WordCategory;
+export const CATEGORIES: DrawCategory[] = ["all", "food", "house", "animals", "actions"];
+export interface DrawConfig { rounds: number; seconds: number; category?: DrawCategory }
 export const parseConfig = (raw: unknown): DrawConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const clamp = (v: unknown, min: number, max: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d);
-  return { rounds: clamp(r.rounds, 1, 10, 3), seconds: clamp(r.seconds, 30, 180, 30) }; // design defaults: 3 rounds, 30 s
+  const category = CATEGORIES.includes(r.category as DrawCategory) ? (r.category as DrawCategory) : "all";
+  return { rounds: clamp(r.rounds, 1, 10, 3), seconds: clamp(r.seconds, 30, 180, 30), category }; // design defaults: 3 rounds, 30 s
 };
 
 export type Point = [number, number];
@@ -35,13 +39,21 @@ export interface DrawState {
 
 export type SetupResult = { ok: true; state: DrawState } | { ok: false; error: "too_few_players" };
 
+// The words for this game: the chosen category first (unseen words first), then the rest, so the game never runs dry.
+function deckFor(config: DrawConfig, avoid: ReadonlySet<string>, rng: Rng): Word[] {
+  const c = config.category ?? "all";
+  if (c === "all") return unseenFirst(WORDS, wordKey, avoid, rng);
+  const inCat = WORDS.filter((w) => w.category === c);
+  return [...unseenFirst(inCat, wordKey, avoid, rng), ...unseenFirst(WORDS.filter((w) => w.category !== c), wordKey, avoid, rng)];
+}
+
 export function setup(players: { id: string; name: string }[], config: DrawConfig, rng: Rng, now: number, avoid: ReadonlySet<string> = new Set()): SetupResult {
   if (players.length < 2) return { ok: false, error: "too_few_players" };
   const order: string[] = [];
   for (let r = 0; r < config.rounds; r++) order.push(...rng.shuffle(players.map((p) => p.id)));
   const s: DrawState = {
     config, players, scores: Object.fromEntries(players.map((p) => [p.id, 0])), order,
-    turnIndex: 0, word: null, deck: unseenFirst(WORDS, wordKey, avoid, rng), used: [], strokes: [], guesses: [], endsAt: 0, turnsPlayed: 0, done: false,
+    turnIndex: 0, word: null, deck: deckFor(config, avoid, rng), used: [], strokes: [], guesses: [], endsAt: 0, turnsPlayed: 0, done: false,
   };
   startTurn(s, now);
   return { ok: true, state: s };

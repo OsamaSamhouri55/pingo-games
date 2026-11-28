@@ -1,8 +1,8 @@
 import { makeTeams, unseenFirst, type Rng } from "@pingo/engine";
-import { WORDS, type Word } from "./words";
+import { WORDS, type Word, type WordCategory } from "./words";
 
 export { WORDS };
-export type { Word };
+export type { Word, WordCategory };
 
 // مثّل (charades): two teams. On its turn, one player of the team sees a secret word on their phone and acts it out
 // without speaking. The team guesses aloud; the host marks a correct guess (one point). Everyone else never sees the word.
