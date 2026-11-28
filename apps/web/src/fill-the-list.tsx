@@ -3,6 +3,7 @@ import type { FLHostView, FLPlayerView } from "@pingo/game-fill-the-list";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { TEAM_COLOURS } from "./seen-jeem";
 import { fmt, useCountdown } from "./ui";
+import { PhaseBar } from "./game-ui";
 
 // Fill the List (عبّي القائمة): the TV shows hidden answer slots; teams type answers on their phones.
 
@@ -53,13 +54,13 @@ export function FillListTable({ view: v, t, lang, send }: { view: FLHostView; t:
   const found = v.slots.filter((x) => x?.teamId).length;
   return (
     <section className="stack">
-      <div className="fl-head stack">
+      <div className="stack">
+        <PhaseBar chip={v.title[lang]} endsAt={v.stage === "playing" ? v.endsAt : null} t={t} />
+        <h2 className="tv-headline" style={{ margin: 0 }}>{v.title[lang]}</h2>
         <div className="row-between muted">
           <span>{fmt(t.listOf, { i: v.index + 1, n: v.total })}</span>
           <span>{fmt(t.foundCount, { found, total: v.slots.length })}</span>
         </div>
-        <p className="sj-question">{v.title[lang]}</p>
-        {v.stage === "playing" && v.mode === "race" && <Timer endsAt={v.endsAt} t={t} big />}
         {v.stage === "playing" && v.mode === "turns" && v.turn && (
           <p className="big" style={{ color: colour(v.turn), margin: 0 }}>{fmt(t.turnOf, { team: team(v.turn) })} · <Timer endsAt={v.endsAt} t={t} /></p>
         )}
@@ -113,13 +114,18 @@ export function FillListPhone({ view: v, t, lang, send }: { view: FLPlayerView; 
     input.current?.focus();
   };
   const me = v.teams.find((x) => x.id === v.me.teamId);
+  const { left } = useCountdown(v.endsAt);
+  const timeUp = v.mode === "race" && left <= 0;
   return (
     <div className="stack">
+      <PhaseBar chip={v.title[lang]} endsAt={v.stage === "playing" ? v.endsAt : null} t={t} />
       <p className="big" style={{ margin: 0, color: colour(v.me.teamId) }}>{team(v.me.teamId)} · {me?.score ?? 0}</p>
-      <div className="card stack">
-        <p className="big" style={{ margin: 0 }}>{v.title[lang]}</p>
-        <p className="muted" style={{ margin: 0 }}>{fmt(t.foundCount, { found, total: v.slots.length })}{v.stage === "playing" ? " · " : ""}{v.stage === "playing" && <Timer endsAt={v.endsAt} t={t} />}</p>
-        {v.canGuess ? (
+      <div className="stack">
+        <h2 className="phone-title">{v.title[lang]}</h2>
+        <p className="muted" style={{ margin: 0, textAlign: "center" }}>{fmt(t.foundCount, { found, total: v.slots.length })} · {t.flOneAtATime}</p>
+        {v.stage === "playing" && timeUp ? (
+          <p className="time-up-box" role="alert">{t.flTimeUpPhone}</p>
+        ) : v.canGuess ? (
           <>
             {v.mode === "turns" && <p className="hint" style={{ margin: 0 }}>{t.flYourTurn}</p>}
             <input ref={input} value={text} maxLength={60} autoComplete="off" autoCorrect="off" spellCheck={false}

@@ -363,3 +363,10 @@ button.waiting { width: 100%; }
 .word-card.spy { background: var(--color-text); color: var(--color-bg); }
 .word-card.spy strong { color: var(--color-accent); }
 .mafia-tile.speaking { border-color: var(--color-accent); border-width: 3px; }
+
+/* Fill the list (design: fill): answers as pill chips; unfound answers dashed and dimmed at the reveal */
+.fl-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.fl-slot { min-width: 64px; min-height: 0; aspect-ratio: auto; padding: 8px 18px; border-radius: var(--radius-full); border: 2px solid var(--color-border); background: var(--color-surface); color: var(--color-muted); font-size: clamp(18px, 2.2vw, 26px); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.fl-slot.found { border-color: transparent; }
+.fl-slot.missed { border-style: dashed; color: var(--color-muted); background: transparent; opacity: 0.7; }
+.time-up-box { margin: 0; padding: 12px 14px; border: 2px solid var(--color-error); border-radius: var(--radius-md); color: var(--color-error); background: var(--color-error-bg); font-weight: 800; }
