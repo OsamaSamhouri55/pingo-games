@@ -43,7 +43,21 @@ Order of work: content first (it fills the boards), then the new games one at a 
 - Git: initialise the repository and commit in small steps.
 - Refresh docs/PROGRESS.md and README.md.
 
-## 5. Decisions needed from the owner
+## 4b. Host game picker, game covers and button system (added 28 Nov 2026)
+Full plan: [plans/host-picker.md](plans/host-picker.md). Design sources in `Pingo App Game Assets`: `covers/` (14 SVGs), `covers-sheet.png`, `picker.png`.
+- Picker as a grid of game cards with covers (State A); choosing a game hides the grid and shows only that game's settings,
+  validation line, Start and "Change game" (State B). Settings kept per game.
+- One button system for the whole app (primary, secondary, selected, ghost, disabled, icon), starting with the top bar.
+- New tokens if needed: `onSurface`, `disabledBg`, `disabledText` (light and dark).
+- Tests: picker state machine, card component, visual at 1280 px, button audit, top bar, axe, i18n.
+- Missing from the folder: `host/picker.html` (the plan's source for markup and CSS values) and `host/covers.zip`; only `picker.png` exists.
+- Owner decisions open (plan section 8):
+  - The plan removes "Answer by number" (board quiz), "The Scale", "One Hint" and "Draw & guess" from the picker unless added to the spec.
+    The Scale and One Hint are built and live; Board quiz and Drawing are in the plan's own list of 14 games under other names.
+  - The plan renames Secret Hitler to "Secret Cabinet"; the owner decided on 28 Nov to keep "Secret Hitler". Needs a final call.
+  - Hide the judge row when a game has only one judge option.
+
+
 - New name for the game currently called جاوب صح (already decided: keep the current name).
 - Logos: confirm the made-up badge approach.
 - Flags licence: the flags folder has no licence file; confirm before publishing.
