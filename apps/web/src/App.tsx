@@ -374,6 +374,50 @@ function PhoneLobby({ lobby, t, code, meId }: { lobby: LobbyMsg | null; t: Strin
   );
 }
 
+// Join with a code (design: phone join states): four code boxes, a room check, and the wrong-code state.
+function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
+  const [code, setCode] = useState("");
+  const [bad, setBad] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const valid = RoomCode.safeParse(code).success;
+  const join = async () => {
+    if (!valid) return;
+    setChecking(true);
+    const res = await fetch(`/api/rooms/${code}`, { credentials: "same-origin" }).catch(() => null);
+    const body = res && res.ok ? ((await res.json()) as { exists?: boolean }) : null;
+    setChecking(false);
+    if (body?.exists) go(`/join/${code}`);
+    else setBad(true);
+  };
+  return (
+    <main className="shell auth-signup">
+      <TopBar t={t} toggle={toggle} />
+      {!bad && <div className="auth-hero"><img src="/pingo/pose-wave.svg" alt="" width={110} height={138} /></div>}
+      <h2 className="auth-title" style={{ textAlign: "center" }}>{t.joinCodeTitle}</h2>
+      <label className="code-boxes" dir="ltr">
+        {[0, 1, 2, 3].map((i) => (
+          <span key={i} className={`code-box ${bad ? "bad" : ""} ${code[i] ? "filled" : ""}`} aria-hidden="true">{code[i] ?? "·"}</span>
+        ))}
+        <input className="code-hidden" value={code} maxLength={4} autoFocus autoComplete="off" autoCapitalize="characters" aria-label={t.enterCode}
+          onChange={(e) => { setBad(false); setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4)); }}
+          onKeyDown={(e) => e.key === "Enter" && join()} />
+      </label>
+      {bad && (
+        <div className="code-error" role="alert">
+          <p className="field-error" style={{ textAlign: "center" }}>{t.roomNotFound}</p>
+          <p className="muted small" style={{ textAlign: "center" }}>{t.roomNotFoundHint}</p>
+        </div>
+      )}
+      <div className="auth-foot">
+        {bad
+          ? <button className="primary" style={{ width: "100%" }} onClick={() => { setBad(false); setCode(""); }}>{t.tryAgain}</button>
+          : <button className="primary sign-cta" disabled={!valid || checking} onClick={join}>{t.join}</button>}
+        <p className="muted small" style={{ textAlign: "center", margin: 0 }}>{t.scanHint}</p>
+      </div>
+    </main>
+  );
+}
+
 // ---------- tiny router ----------
 function go(path: string) {
   history.pushState(null, "", path);
@@ -423,6 +467,7 @@ export function App() {
   const join = path.match(/^\/join\/([A-Za-z0-9]{4})$/);
   if (host && RoomCode.safeParse(host[1].toUpperCase()).success) return screen(<HostScreen code={host[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
   if (join && RoomCode.safeParse(join[1].toUpperCase()).success) return screen(<JoinScreen code={join[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
+  if (path === "/join") return screen(<JoinCode t={t} toggle={toggle} />);
   return screen(<Home t={t} lang={lang} toggle={toggle} />);
 }
 

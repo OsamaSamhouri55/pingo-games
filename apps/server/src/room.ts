@@ -115,6 +115,12 @@ export class Room {
   }
 
   async fetch(request: Request): Promise<Response> {
+    // Join-with-code check: a room exists once it has a host or players (codes are otherwise free to open).
+    if (new URL(request.url).pathname === "/exists") {
+      await this.expireIfIdle();
+      const lobby = await this.load();
+      return Response.json({ exists: !!lobby.hostId || lobby.players.length > 0 });
+    }
     if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected WebSocket", { status: 426 });
     this.roomCode = request.headers.get("x-room-code") ?? this.roomCode;
     await this.expireIfIdle();

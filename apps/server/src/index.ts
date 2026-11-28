@@ -29,6 +29,14 @@ export default {
     }
 
     // GET /ws/:code — WebSocket into a room's Durable Object.
+    // Does a room with this code exist? (signed-in players only, used by the join-with-code screen)
+    const exists = url.pathname.match(/^\/api\/rooms\/([A-Za-z0-9]{4})$/);
+    if (exists && request.method === "GET") {
+      const code = RoomCode.safeParse(exists[1].toUpperCase());
+      if (!code.success) return Response.json({ exists: false });
+      if (!(await currentUser(env, request))) return Response.json({ error: "login_required" }, { status: 401 });
+      return env.ROOM.get(env.ROOM.idFromName(code.data)).fetch(new Request("https://room/exists"));
+    }
     const match = url.pathname.match(/^\/ws\/([A-Za-z0-9]{4})$/);
     if (match) {
       const code = RoomCode.safeParse(match[1].toUpperCase());
