@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claimHost, createLobby, joinLobby, kick, moveSeat, normaliseName, setConnected, canHostCommand } from "./lobby";
+import { claimHost, createLobby, joinLobby, kick, makeHost, moveSeat, normaliseName, setConnected, canHostCommand } from "./lobby";
 
 function withPlayers(names: string[]) {
   let lobby = createLobby("ABCD");
@@ -92,5 +92,25 @@ describe("screen host", () => {
   it("cannot take host from an existing host", () => {
     const lobby = claimHost(claimHost(createLobby("ABCD"), "tv"), "other");
     expect(lobby.hostId).toBe("tv");
+  });
+});
+
+describe("make host", () => {
+  const two = () => {
+    let l = createLobby("ABCD");
+    l = (joinLobby(l, "a", "Ali") as { ok: true; lobby: typeof l }).lobby;
+    l = (joinLobby(l, "b", "Sara") as { ok: true; lobby: typeof l }).lobby;
+    return l;
+  };
+  it("lets the host hand the host role to another player", () => {
+    const l = two();
+    expect(l.hostId).toBe("a");
+    expect(makeHost(l, "a", "b")?.hostId).toBe("b");
+  });
+  it("refuses a non-host, a player not in the room, and the host itself", () => {
+    const l = two();
+    expect(makeHost(l, "b", "a")).toBeNull();
+    expect(makeHost(l, "a", "zzz")).toBeNull();
+    expect(makeHost(l, "a", "a")).toBeNull();
   });
 });

@@ -101,6 +101,13 @@ function renumber(lobby: Lobby): Lobby {
   return { ...lobby, players: lobby.players.map((p, i) => ({ ...p, seat: i })) };
 }
 
+// The host hands the host role to another player in the room (the plan: the host role is a seat flag the host can move).
+export function makeHost(lobby: Lobby, actorId: string, targetId: string): Lobby | null {
+  if (!canHostCommand(lobby, actorId) || targetId === actorId) return null;
+  if (!lobby.players.some((p) => p.playerId === targetId)) return null;
+  return { ...lobby, hostId: targetId };
+}
+
 // The screen that created the room becomes host if nobody is host yet.
 export function claimHost(lobby: Lobby, id: string): Lobby {
   return lobby.hostId ? lobby : { ...lobby, hostId: id };

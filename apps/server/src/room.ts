@@ -1,6 +1,6 @@
 import { ClientMessage, type ServerMessage } from "@pingo/shared";
 import {
-  canHostCommand, claimHost, createLobby, createRng, joinLobby, kick, moveSeat, setConnected, type Lobby,
+  canHostCommand, claimHost, createLobby, createRng, joinLobby, kick, makeHost, moveSeat, setConnected, type Lobby,
 } from "@pingo/engine";
 import * as mafia from "@pingo/game-mafia";
 import * as dakheel from "@pingo/game-dakheel";
@@ -261,7 +261,9 @@ export class Room {
     const isHost = !!att.screen || canHostCommand(lobby, att.playerId);
 
     if (msg.type === "host") {
-      const next = msg.command === "kick" ? kick(lobby, att.playerId, msg.playerId) : moveSeat(lobby, att.playerId, msg.playerId, msg.toSeat ?? -1);
+      const next = msg.command === "kick" ? kick(lobby, att.playerId, msg.playerId)
+        : msg.command === "makeHost" ? makeHost(lobby, att.playerId, msg.playerId)
+        : moveSeat(lobby, att.playerId, msg.playerId, msg.toSeat ?? -1);
       if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
       await this.save(next);
       if (msg.command === "kick") {

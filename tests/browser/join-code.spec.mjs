@@ -8,7 +8,7 @@ const randomCode = () => Array.from({ length: 4 }, () => ALPHABET[Math.floor(Mat
 test("join with code: wrong code, then a real room", async ({ browser }) => {
   const host = await newPlayerContext(browser);
   const code = await openHostRoom(host.page);
-  await expect(host.page.getByText(/of 12 players/)).toBeVisible();
+  await expect(host.page.getByText(/of 20 players/)).toBeVisible();
 
   const phone = await newPlayerContext(browser);
   await phone.page.goto("/join");

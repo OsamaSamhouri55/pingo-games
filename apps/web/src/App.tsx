@@ -159,7 +159,7 @@ function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggle: () =
 }
 
 // ---------- TV / host screen ----------
-const LOBBY_MAX = 12; // players per room (see packages/engine lobby)
+const LOBBY_MAX = 20; // players per room: MAX_PLAYERS in packages/engine/src/lobby.ts
 function screenId(): string {
   let id = localStorage.getItem("pingo.screenId");
   if (!id) { id = crypto.randomUUID(); localStorage.setItem("pingo.screenId", id); }
@@ -341,16 +341,25 @@ function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
       ) : game ? (
         <GamePhone view={game} t={t} lang={lang} send={(msg) => conn.current?.send(msg)} />
       ) : (
-        <PhoneLobby lobby={lobby} t={t} code={code} meId={myId} />
+        <PhoneLobby lobby={lobby} t={t} code={code} meId={myId} send={(msg) => conn.current?.send(msg)} />
       )}
     </main>
   );
 }
 
 // The phone in the lobby: its seat, the numbered seat list, and the wait for the host (design: phone lobby).
-function PhoneLobby({ lobby, t, code, meId }: { lobby: LobbyMsg | null; t: Strings; code: string; meId: string | null }) {
+function PhoneLobby({ lobby, t, code, meId, send }: { lobby: LobbyMsg | null; t: Strings; code: string; meId: string | null; send: (msg: object) => void }) {
   const players = [...(lobby?.players ?? [])].sort((a, b) => a.seat - b.seat);
   const me = players.find((p) => p.playerId === meId);
+  const isHost = !!meId && lobby?.hostId === meId;
+  const [picked, setPicked] = useState<string | null>(null);
+  const target = players.find((p) => p.playerId === picked) ?? null;
+  const next = target ? players.find((p) => p.seat === target.seat + 1) ?? null : null;
+  const host = (command: "kick" | "move" | "makeHost", toSeat?: number) => {
+    if (!target) return;
+    send({ type: "host", command, playerId: target.playerId, ...(toSeat !== undefined ? { toSeat } : {}) });
+    setPicked(null);
+  };
   return (
     <div className="phone-lobby">
       <div className="chips-row">
@@ -359,7 +368,10 @@ function PhoneLobby({ lobby, t, code, meId }: { lobby: LobbyMsg | null; t: Strin
       {me && <h2 className="seat-title">{fmt(t.seatTitle, { n: me.seat + 1 })}</h2>}
       <ol className="seat-list">
         {players.map((p) => (
-          <li key={p.playerId} className={`seat-row ${p.playerId === meId ? "me" : ""} ${p.connected ? "" : "offline"}`}>
+          <li key={p.playerId} className={`seat-row ${p.playerId === meId ? "me" : ""} ${p.connected ? "" : "offline"} ${isHost && p.playerId !== meId ? "pickable" : ""}`}
+            onClick={isHost && p.playerId !== meId ? () => setPicked(p.playerId) : undefined}
+            role={isHost && p.playerId !== meId ? "button" : undefined} tabIndex={isHost && p.playerId !== meId ? 0 : undefined}
+            onKeyDown={isHost && p.playerId !== meId ? (e) => { if (e.key === "Enter" || e.key === " ") setPicked(p.playerId); } : undefined}>
             <span className="seat-num">{p.seat + 1}</span>
             <span className="avatar" style={{ background: COLOURS[p.seat % COLOURS.length] }}>{[...p.name][0]}</span>
             <span className="name">{p.playerId === meId ? t.you : p.name}</span>
@@ -369,7 +381,16 @@ function PhoneLobby({ lobby, t, code, meId }: { lobby: LobbyMsg | null; t: Strin
         ))}
       </ol>
       <p className="muted small">{t.hostStarts}</p>
-      <button className="sign-cta waiting" disabled>{t.waitingHost}</button>
+      {!isHost && <button className="sign-cta waiting" disabled>{t.waitingHost}</button>}
+      {target && (
+        <div className="seat-sheet card" role="dialog" aria-label={fmt(t.seatOf, { name: target.name, n: target.seat + 1 })}>
+          <h3>{fmt(t.seatOf, { name: target.name, n: target.seat + 1 })}</h3>
+          {next && <button className="ghost" onClick={() => host("move", target.seat + 1)}>{fmt(t.swapWith, { name: next.name })}</button>}
+          <button className="ghost" onClick={() => host("makeHost")}>{fmt(t.makeHostOf, { name: target.name })}</button>
+          <button className="primary" onClick={() => host("kick")}>{fmt(t.kickName, { name: target.name })}</button>
+          <button className="linklike" onClick={() => setPicked(null)}>{t.sheetClose}</button>
+        </div>
+      )}
     </div>
   );
 }

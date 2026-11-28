@@ -13,7 +13,7 @@ export const RoomCode = z
 export const ClientMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("join"), name: z.string().min(1).max(16), token: z.string().uuid().optional() }),
   z.object({ type: z.literal("action"), action: z.string().max(64), payload: z.unknown().optional() }),
-  z.object({ type: z.literal("host"), command: z.enum(["kick", "move"]), playerId: z.string().uuid(), toSeat: z.number().int().min(0).optional() }),
+  z.object({ type: z.literal("host"), command: z.enum(["kick", "move", "makeHost"]), playerId: z.string().uuid(), toSeat: z.number().int().min(0).optional() }),
   // The TV/laptop screen: watches the room without a seat; the creator's screen claims host.
   z.object({ type: z.literal("watch"), token: z.string().uuid(), claimHost: z.boolean().optional() }),
   // Host starts a game with its settings; the game module validates the config.
