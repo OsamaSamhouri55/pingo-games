@@ -379,3 +379,14 @@ button.waiting { width: 100%; }
 .name-chip { padding: 6px 14px; border-radius: var(--radius-full); border: 2px solid var(--color-border); background: var(--color-surface); font-weight: 800; font-size: 18px; }
 .name-chip.on { border-color: var(--color-accent); color: var(--color-accent); }
 .name-chip.out { opacity: 0.5; }
+
+/* Drawing (design: drawing): white paper, pen colours, tools; TV canvas beside the guesses */
+.draw-paper { background: var(--color-paper); border: 2px solid var(--color-text); border-radius: var(--radius-lg); touch-action: none; }
+.draw-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pen-dot { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; border: 2px solid var(--color-text); box-shadow: none; }
+.pen-dot.on { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.draw-tools .tool { min-height: 44px; padding: 0 12px; box-shadow: none; font-size: 15px; }
+.draw-tools .tool.on { border-color: var(--color-primary); color: var(--color-primary); }
+.draw-tv { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start; }
+.card-row.correct { border-color: var(--color-accent); color: var(--color-accent); }
+@media (max-width: 800px) { .draw-tv { grid-template-columns: 1fr; } }

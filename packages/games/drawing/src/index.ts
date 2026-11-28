@@ -18,7 +18,10 @@ export const parseConfig = (raw: unknown): DrawConfig => {
 };
 
 export type Point = [number, number];
-export interface Stroke { points: Point[] }
+// Pen colours (design: drawing): ink, red, green, gold, and the eraser (paper colour). Missing = ink.
+export type StrokeColor = "ink" | "red" | "green" | "gold" | "erase";
+export const STROKE_COLORS: StrokeColor[] = ["ink", "red", "green", "gold", "erase"];
+export interface Stroke { points: Point[]; color?: StrokeColor }
 export interface Guess { playerId: string; text: string; correct: boolean }
 
 export interface DrawState {
@@ -90,13 +93,19 @@ export function act(state: DrawState, actor: string, isHost: boolean, action: st
       const pts = Array.isArray(p.points) ? p.points.filter((x): x is Point => Array.isArray(x) && x.length === 2 && x.every((n) => typeof n === "number" && n >= 0 && n <= 1)) : [];
       if (pts.length < 2 || pts.length > 500) break;
       if (s.strokes.reduce((n, st) => n + st.points.length, 0) > 20000) break;
-      s.strokes.push({ points: pts.slice(0, 500) });
+      const color = STROKE_COLORS.includes(p.color as StrokeColor) ? (p.color as StrokeColor) : "ink";
+      s.strokes.push({ points: pts.slice(0, 500), color });
       ok = true;
       break;
     }
     case "clear":
       if (actor !== drawer(s)) break;
       s.strokes = [];
+      ok = true;
+      break;
+    case "undo": // the drawer takes back their last stroke
+      if (actor !== drawer(s) || s.strokes.length === 0) break;
+      s.strokes.pop();
       ok = true;
       break;
     case "guess": { // anyone but the drawer types a guess

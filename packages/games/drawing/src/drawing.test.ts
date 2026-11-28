@@ -84,3 +84,22 @@ describe("category (design: setups, Drawing)", () => {
     expect(r.state.deck.slice(0, 7).every((w) => w.category === "animals")).toBe(true);
   });
 });
+
+describe("pen colours and undo (design: drawing)", () => {
+  it("keeps a chosen colour, falls back to ink for anything else, and only the drawer can undo", async () => {
+    const { parseConfig, setup: start, act: move } = await import("./index");
+    const four = [1, 2, 3, 4].map((i) => ({ id: `p${i}`, name: `P${i}` }));
+    const r = start(four, parseConfig({}), createRng(4), 0);
+    if (!r.ok) throw new Error(r.error);
+    let s = r.state;
+    const drawer = s.order[s.turnIndex];
+    const other = four.find((p) => p.id !== drawer)!.id;
+    const line = [[0.1, 0.1], [0.5, 0.5]];
+    s = move(s, drawer, false, "stroke", { points: line, color: "red" }, { now: 0 })!;
+    s = move(s, drawer, false, "stroke", { points: line, color: "purple" }, { now: 0 })!;
+    expect(s.strokes.map((x) => x.color)).toEqual(["red", "ink"]);
+    expect(move(s, other, false, "undo", {}, { now: 0 })).toBeNull();
+    s = move(s, drawer, false, "undo", {}, { now: 0 })!;
+    expect(s.strokes).toHaveLength(1);
+  });
+});
