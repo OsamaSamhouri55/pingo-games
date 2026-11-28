@@ -15,7 +15,9 @@
       "accent": "#D9A441",
       "border": "#E2D6C2",
       "borderStrong": "#6E6252",
-      "focus": "#1C1C1C"
+      "focus": "#1C1C1C",
+      "error": "#B3202A",
+      "errorBg": "#FFF3F3"
     },
     "dark": {
       "bg": "#1C1C1C",
@@ -30,7 +32,9 @@
       "accent": "#E7B65A",
       "border": "#4A4A4A",
       "borderStrong": "#A89C8A",
-      "focus": "#E7B65A"
+      "focus": "#E7B65A",
+      "error": "#F26A6F",
+      "errorBg": "#3A2323"
     }
   },
   "font": {

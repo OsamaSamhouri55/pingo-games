@@ -1,0 +1,27 @@
+import { test, expect } from "@playwright/test";
+
+// Create an account: the username rule, the disabled button until the form is valid, then the home screen.
+test("register: username rule, disabled until valid, then signed in", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("pingo.lang", "en"));
+  await page.goto("/start");
+  await page.getByRole("button", { name: "New here — create an account" }).click();
+  await expect(page.getByRole("heading", { name: "Create an account" })).toBeVisible();
+
+  const submit = page.getByRole("button", { name: "Create account" });
+  await expect(submit).toBeDisabled();
+
+  await page.getByLabel("Username").fill("bad name!");
+  await expect(page.getByText("Username must be English letters, numbers or underscores")).toBeVisible();
+  await expect(page.locator("#su-user")).toHaveClass(/invalid/);
+
+  const suffix = Math.random().toString(36).slice(2, 8);
+  await page.getByLabel("Username").fill("pw" + suffix);
+  await page.getByLabel("Password").fill("short1");
+  await expect(submit).toBeDisabled();
+  await page.getByLabel("Password").fill("longer-pass-1");
+  await expect(submit).toBeEnabled();
+  await submit.click();
+
+  await expect(page.getByText("Signed in as")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete my data" })).toBeVisible();
+});

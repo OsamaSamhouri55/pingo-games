@@ -1,0 +1,33 @@
+import { test, expect } from "@playwright/test";
+import { newPlayerContext, openHostRoom, joinAs } from "./helpers.mjs";
+
+// A finished game is saved to the history of every signed-in player, and shows on their home screen.
+test("a finished game appears in the saved games list of a player", async ({ browser }) => {
+  const host = await newPlayerContext(browser);
+  const code = await openHostRoom(host.page);
+  const names = ["Ali", "Sara", "Omar"];
+  const phones = [];
+  for (const n of names) {
+    const p = await newPlayerContext(browser);
+    await joinAs(p.page, code, n);
+    phones.push(p);
+  }
+  for (const n of names) await expect(host.page.getByText(n, { exact: true }).first()).toBeVisible();
+
+  await host.page.getByRole("tab", { name: "One hint" }).click();
+  await host.page.getByRole("button", { name: "Start game" }).click();
+  await expect(host.page.getByText(/Round 1 of/)).toBeVisible();
+
+  // Finish the game early from the big screen: it is saved.
+  await host.page.getByRole("button", { name: "Final scores" }).click();
+
+  // A player opens home: the finished game is listed with its date.
+  const player = phones[0];
+  await player.page.goto("/");
+  await expect(player.page.getByText("My saved games")).toBeVisible();
+  const row = player.page.locator(".saved-row", { hasText: "One hint" });
+  await expect(row).toHaveCount(1, { timeout: 15000 });
+  await expect(row.locator("span.muted")).not.toBeEmpty();
+
+  for (const c of [host, ...phones]) await c.context.close();
+});

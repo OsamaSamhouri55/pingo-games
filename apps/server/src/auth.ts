@@ -8,11 +8,13 @@ const enc = new TextEncoder();
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 const fromHex = (h: string) => Uint8Array.from(h.match(/.{2}/g)!.map((x) => parseInt(x, 16)));
 
+// English letters, digits and underscores, 3 to 20 characters (the register form shows the same rule).
 export function validUsername(u: string): boolean {
-  return /^[A-Za-z0-9_؀-ۿ]{3,20}$/.test(u);
+  return /^[A-Za-z0-9_]{3,20}$/.test(u);
 }
+// At least 8 characters, at most 128, and at least one digit.
 export function validPassword(p: string): boolean {
-  return p.length >= 8 && p.length <= 128;
+  return p.length >= 8 && p.length <= 128 && /\d/.test(p);
 }
 
 export async function hashPassword(password: string, saltHex?: string): Promise<{ hash: string; salt: string }> {
