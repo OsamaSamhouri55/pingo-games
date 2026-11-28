@@ -16,6 +16,7 @@ import { FiveRightPhone, FiveRightTable } from "./five-right";
 import { ScalePhone, ScaleTable } from "./scale";
 import { OneHintPhone, OneHintTable } from "./one-hint";
 import { AuctionPhone, AuctionTable } from "./auction";
+import { DakheelPhone, DakheelTable } from "./dakheel";
 import type { AuctionHostView, AuctionPlayerView } from "@pingo/game-auction";
 import type { HintHostView, HintPlayerView } from "@pingo/game-one-hint";
 import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale";
@@ -369,29 +370,6 @@ export function GameTable({ view, t, lang, send }: { view: MafiaHostView | AppHo
   return <DakheelTable view={view} t={t} lang={lang} send={send} />;
 }
 
-function DakheelTable({ view, t, lang, send }: { view: DakheelHostView; t: Strings; lang: Lang; send: Send }) {
-  const { left, text } = useCountdown(view.endsAt);
-  return (
-    <section className="stack">
-      <div className="phase day">
-        <p className="muted">{t.category}: {nameOf(view.category, lang)}</p>
-        <p className="timer">{left > 0 ? text : t.timeUp}</p>
-        <p className="muted">{t.firstAsker}: <strong>{view.firstAsker}</strong></p>
-      </div>
-      {view.revealed ? (
-        <div className="card stack">
-          <p className="big">{t.theSpies}: <strong>{view.spies?.join("، ")}</strong></p>
-          <p className="big">{t.theWord}: <strong>{nameOf(view.word, lang)}</strong></p>
-        </div>
-      ) : (
-        <button className="primary" onClick={() => send({ type: "action", action: "reveal" })}>{t.reveal}</button>
-      )}
-      <div className="row-gap">
-        <button className="ghost" onClick={() => send({ type: "endGame" })}>{t.backToLobby}</button>
-      </div>
-    </section>
-  );
-}
 
 // ---------------- phone views ----------------
 export function GamePhone({ view, t, lang, send }: {
@@ -471,7 +449,7 @@ export function GamePhone({ view, t, lang, send }: {
   }
 
   if (view.game === "dakheel" && view.kind === "player") {
-    return <DakheelPhone view={view} t={t} lang={lang} />;
+    return <DakheelPhone view={view} t={t} lang={lang} send={send} />;
   }
   return <UpdateNeeded t={t} />;
 }
@@ -481,33 +459,3 @@ function UpdateNeeded({ t }: { t: Strings }) {
   return <p className="card">{t.updateNeeded}</p>;
 }
 
-function DakheelPhone({ view, t, lang }: { view: DakheelPlayerView; t: Strings; lang: Lang }) {
-  const { left, text } = useCountdown(view.endsAt);
-  return (
-    <div className="stack">
-      <div className="phase day">
-        <p className="timer small-timer">{left > 0 ? text : t.timeUp}</p>
-        <p className="muted">{t.firstAsker}: <strong>{view.firstAsker}</strong></p>
-      </div>
-      <Reveal hiddenLabel={t.tapToReveal} hideLabel={t.tapToHide}>
-        {view.spy ? (
-          <>
-            <span className="role role-mafia">{t.youAreSpy}</span>
-            <span className="muted">{t.spyHint}</span>
-          </>
-        ) : (
-          <>
-            <span className="muted">{t.theWord}</span>
-            <span className="role">{nameOf(view.word, lang)}</span>
-          </>
-        )}
-      </Reveal>
-      {view.revealed && (
-        <div className="card stack">
-          <p>{t.theSpies}: <strong>{view.spies?.join("، ")}</strong></p>
-          <p>{t.theWord}: <strong>{nameOf(view.word, lang)}</strong></p>
-        </div>
-      )}
-    </div>
-  );
-}

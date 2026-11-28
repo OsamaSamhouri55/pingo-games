@@ -17,7 +17,14 @@ export interface DakheelState {
   firstAskerId: string;
   endsAt: number;
   revealed: boolean;
+  // Added with the vote (design: dakheel). Missing in rounds saved before it: talking, no votes.
+  stage?: Stage;
+  speaker?: number;                     // index of the player whose turn it is to speak
+  votes?: Record<string, string>;       // voter → accused (secret until the reveal)
+  accusedId?: string | null;            // who the vote eliminated (null: no majority)
+  winner?: "citizens" | "spies" | null; // null when the host revealed without a vote
 }
+export type Stage = "talking" | "vote" | "revealed";
 
 // Discussion time: `seconds` (design: setups, Al-Dakheel; default 120). `minutes` is still read for older callers.
 export interface DakheelConfig { categoryId?: string; spies?: number; seconds?: number; minutes?: number }
@@ -57,9 +64,51 @@ export function setup(players: DakheelPlayer[], config: DakheelConfig, rng: Rng,
 }
 
 // The host (the TV) reveals the spy and the word at the end of the round.
-export function act(state: DakheelState, isHost: boolean, action: string): DakheelState | null {
-  if (!isHost) return null;
-  if (action === "reveal") return { ...state, revealed: true };
+// The vote: a player is eliminated only with more than half of the votes cast. If that player is a spy, the citizens win;
+// otherwise (wrong person, a tie, or no majority) the spies win.
+export function tally(s: DakheelState): { accusedId: string | null; counts: Record<string, number> } {
+  const counts: Record<string, number> = {};
+  for (const target of Object.values(s.votes ?? {})) counts[target] = (counts[target] ?? 0) + 1;
+  const cast = Object.values(s.votes ?? {}).length;
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  return { accusedId: top && top[1] * 2 > cast ? top[0] : null, counts };
+}
+
+export function act(state: DakheelState, actor: string, isHost: boolean, action: string, payload?: unknown): DakheelState | null {
+  const s: DakheelState = JSON.parse(JSON.stringify(state));
+  const stage: Stage = s.revealed ? "revealed" : s.stage ?? "talking";
+  const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;
+  switch (action) {
+    case "nextSpeaker": // the host passes the turn to speak to the next player
+      if (!isHost || stage !== "talking") return null;
+      s.speaker = ((s.speaker ?? s.players.findIndex((x) => x.id === s.firstAskerId)) + 1) % s.players.length;
+      return s;
+    case "startVote": // the host opens the secret vote on the phones
+      if (!isHost || stage !== "talking") return null;
+      s.stage = "vote";
+      s.votes = {};
+      return s;
+    case "vote": { // a player picks who they think the spy is (they can change it until the reveal)
+      const target = p.target;
+      if (stage !== "vote" || !s.players.some((x) => x.id === actor)) return null;
+      if (typeof target !== "string" || target === actor || !s.players.some((x) => x.id === target)) return null;
+      s.votes = { ...(s.votes ?? {}), [actor]: target };
+      return s;
+    }
+    case "reveal": // the host shows the spies and the word; after a vote, also who was eliminated and who won
+      if (!isHost || stage === "revealed") return null;
+      if (stage === "vote") {
+        const { accusedId } = tally(s);
+        s.accusedId = accusedId;
+        s.winner = accusedId && s.spyIds.includes(accusedId) ? "citizens" : "spies";
+      } else {
+        s.accusedId = null;
+        s.winner = null;
+      }
+      s.revealed = true;
+      s.stage = "revealed";
+      return s;
+  }
   return null;
 }
 
@@ -71,32 +120,62 @@ export interface DakheelHostView {
   game: "dakheel"; kind: "table";
   category: Name; playerCount: number; spyCount: number;
   firstAsker: string; endsAt: number; revealed: boolean;
-  spies?: string[]; word?: Word; // only after the reveal
+  stage: Stage;
+  players: { id: string; name: string; voted: boolean }[];   // who has voted, never for whom
+  speaker: string;                                           // the player whose turn it is to speak
+  votedCount: number;
+  spies?: string[]; word?: Word;                             // only after the reveal
+  accused?: string | null; winner?: "citizens" | "spies" | null;
+  counts?: { name: string; votes: number }[];                // the vote count, only after the reveal
 }
 
 export interface DakheelPlayerView {
   game: "dakheel"; kind: "player";
+  me: string;             // this player's id
   spy: boolean;
   word?: Word;            // never sent to the spy before the reveal
   firstAsker: string; endsAt: number; revealed: boolean;
+  stage: Stage;
+  players: { id: string; name: string }[];
+  speaker: string;
+  myVote: string | null;
   spies?: string[];
+  accused?: string | null; winner?: "citizens" | "spies" | null;
 }
+
+const stageOf = (s: DakheelState): Stage => (s.revealed ? "revealed" : s.stage ?? "talking");
+const speakerOf = (s: DakheelState) => {
+  const i = s.speaker ?? s.players.findIndex((x) => x.id === s.firstAskerId);
+  return s.players[Math.max(0, i)]?.name ?? "";
+};
+const accusedName = (s: DakheelState) => (s.accusedId ? names(s, [s.accusedId])[0] : s.accusedId ?? null);
 
 export function hostView(s: DakheelState): DakheelHostView {
   const c = category(s);
+  const votes = s.votes ?? {};
   return {
     game: "dakheel", kind: "table",
     category: { ar: c.ar, en: c.en }, playerCount: s.players.length, spyCount: s.spyIds.length,
     firstAsker: names(s, [s.firstAskerId])[0], endsAt: s.endsAt, revealed: s.revealed,
-    ...(s.revealed ? { spies: names(s, s.spyIds), word: c.items[s.itemIndex] } : {}),
+    stage: stageOf(s),
+    players: s.players.map((p) => ({ id: p.id, name: p.name, voted: p.id in votes })),
+    speaker: speakerOf(s),
+    votedCount: Object.keys(votes).length,
+    ...(s.revealed ? {
+      spies: names(s, s.spyIds), word: c.items[s.itemIndex], accused: accusedName(s), winner: s.winner ?? null,
+      counts: Object.entries(tally(s).counts).map(([id, n]) => ({ name: names(s, [id])[0], votes: n })).sort((a, b) => b.votes - a.votes),
+    } : {}),
   };
 }
 
 export function playerView(s: DakheelState, id: string): DakheelPlayerView | DakheelHostView {
   if (!s.players.some((p) => p.id === id)) return hostView(s);
   const spy = s.spyIds.includes(id);
-  const base = { game: "dakheel" as const, kind: "player" as const, spy, firstAsker: names(s, [s.firstAskerId])[0], endsAt: s.endsAt, revealed: s.revealed };
-  if (s.revealed) return { ...base, word: category(s).items[s.itemIndex], spies: names(s, s.spyIds) };
+  const base = {
+    game: "dakheel" as const, kind: "player" as const, me: id, spy, firstAsker: names(s, [s.firstAskerId])[0], endsAt: s.endsAt, revealed: s.revealed,
+    stage: stageOf(s), players: s.players.map((p) => ({ id: p.id, name: p.name })), speaker: speakerOf(s), myVote: s.votes?.[id] ?? null,
+  };
+  if (s.revealed) return { ...base, word: category(s).items[s.itemIndex], spies: names(s, s.spyIds), accused: accusedName(s), winner: s.winner ?? null };
   return spy ? base : { ...base, word: category(s).items[s.itemIndex] };
 }
 

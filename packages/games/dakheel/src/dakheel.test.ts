@@ -60,8 +60,8 @@ describe("Al-Dakheel rules", () => {
     expect(before.category.en).toBe("Places");
     expect(before.spies).toBeUndefined();
     expect(before.word).toBeUndefined();
-    expect(act(s, false, "reveal")).toBeNull();
-    const after = hostView(act(s, true, "reveal")!);
+    expect(act(s, "p1", false, "reveal")).toBeNull();
+    const after = hostView(act(s, "tv", true, "reveal")!);
     expect(after.spies).toHaveLength(1);
     expect(after.word).toEqual(CATEGORIES[0].items[s.itemIndex]);
   });
@@ -85,5 +85,49 @@ describe("discussion time (design: setups, Al-Dakheel)", () => {
   });
   it("still reads minutes from older callers", () => {
     expect(endsAfter({ minutes: 5 })).toBe(300_000);
+  });
+});
+
+describe("speaker and secret vote (design: dakheel)", () => {
+  const five = [1, 2, 3, 4, 5].map((i) => ({ id: `p${i}`, name: `P${i}` }));
+  const start = () => {
+    const r = setup(five, { categoryId: "food", spies: 1 }, createRng(8), 0);
+    if (!r.ok) throw new Error(r.error);
+    return r.state;
+  };
+  it("the host passes the turn to speak around the table", () => {
+    let s = start();
+    const first = hostView(s).speaker;
+    s = act(s, "tv", true, "nextSpeaker")!;
+    expect(hostView(s).speaker).not.toBe(first);
+    expect(act(s, "p1", false, "nextSpeaker")).toBeNull();
+  });
+  it("catching the spy by majority means the citizens win", () => {
+    let s = act(start(), "tv", true, "startVote")!;
+    const spy = s.spyIds[0];
+    for (const p of five) if (p.id !== spy) s = act(s, p.id, false, "vote", { target: spy })!;
+    s = act(s, "tv", true, "reveal")!;
+    expect(s.accusedId).toBe(spy);
+    expect(s.winner).toBe("citizens");
+  });
+  it("no majority, or the wrong player, means the spies win", () => {
+    let s = act(start(), "tv", true, "startVote")!;
+    const spy = s.spyIds[0];
+    const citizens = five.filter((p) => p.id !== spy).map((p) => p.id);
+    s = act(s, citizens[0], false, "vote", { target: citizens[1] })!;
+    s = act(s, citizens[1], false, "vote", { target: citizens[0] })!;
+    s = act(s, "tv", true, "reveal")!;
+    expect(s.accusedId).toBeNull();
+    expect(s.winner).toBe("spies");
+  });
+  it("a player cannot vote for themselves, and votes stay secret until the reveal", () => {
+    let s = act(start(), "tv", true, "startVote")!;
+    expect(act(s, "p1", false, "vote", { target: "p1" })).toBeNull();
+    s = act(s, "p1", false, "vote", { target: "p2" })!;
+    const tv = hostView(s);
+    expect(tv.votedCount).toBe(1);
+    expect(tv.counts).toBeUndefined();
+    expect(JSON.stringify(playerView(s, "p3"))).not.toContain('"myVote":"p2"');
+    expect((playerView(s, "p1") as { myVote: string }).myVote).toBe("p2");
   });
 });

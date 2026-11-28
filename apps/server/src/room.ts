@@ -428,7 +428,7 @@ export class Room {
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "mafiaApp", state: next });
       } else {
-        const next = dakheel.act(game.state, isHost, msg.action);
+        const next = dakheel.act(game.state, att.playerId, isHost, msg.action, msg.payload);
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "dakheel", state: next });
       }

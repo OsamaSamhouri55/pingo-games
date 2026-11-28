@@ -356,3 +356,10 @@ button.waiting { width: 100%; }
 .mafia-tile .name { font-weight: 800; }
 .mafia-tile.dead { opacity: 0.4; }
 .mafia-over { display: flex; align-items: center; gap: 24px; }
+
+/* Al-Dakheel (design: dakheel): the word card, and the TV tile of the player speaking */
+.word-card { display: grid; justify-items: center; gap: 8px; padding: 28px 16px; border-radius: var(--radius-lg); background: var(--color-primary); color: var(--color-on-primary); text-align: center; }
+.word-card strong { font-size: 34px; font-weight: 800; }
+.word-card.spy { background: var(--color-text); color: var(--color-bg); }
+.word-card.spy strong { color: var(--color-accent); }
+.mafia-tile.speaking { border-color: var(--color-accent); border-width: 3px; }
