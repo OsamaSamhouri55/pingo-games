@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { AppHostView, AppPlayerView, AppPublicPlayer, MafiaRole, Prompt } from "@pingo/game-mafia";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { fmt, Reveal, useCountdown } from "./ui";
 
-// Mafia with the app as the narrator: TV (table) and phone screens.
+// Mafia with the app as the narrator: TV (table) and phone screens (design: mafia-final-v2).
+// Layout: a phase chip and timer at the top, a title and hint, player rows to choose from, and the action at the bottom.
 
 type Strings = (typeof STRINGS)[Lang];
 type Send = (msg: object) => void;
@@ -15,9 +16,54 @@ const namer = (players: AppPublicPlayer[]) => {
 };
 const joiner = (lang: Lang) => (lang === "ar" ? "، " : ", ");
 
-function Timer({ endsAt, t, small }: { endsAt: number; t: Strings; small?: boolean }) {
+// ---------------------------------------------------------------- shared pieces
+
+function TimerChip({ endsAt, t }: { endsAt: number; t: Strings }) {
   const { left, text } = useCountdown(endsAt);
-  return <p className={`timer ${small ? "small-timer" : ""}`}>{left > 0 ? text : t.timeUp}</p>;
+  return <span className="tv-chip">{left > 0 ? text : t.timeUp}</span>;
+}
+
+// The phase chip, and the timer when the phase has a deadline.
+function PhaseBar({ chip, endsAt, t }: { chip: string; endsAt?: number | null; t: Strings }) {
+  return (
+    <div className="row-between">
+      <span className="chip">{chip}</span>
+      {endsAt ? <TimerChip endsAt={endsAt} t={t} /> : null}
+    </div>
+  );
+}
+
+// A round avatar with the player's first letter, coloured by their place in the room.
+function Avatar({ name, index }: { name: string; index: number }) {
+  return <span className="avatar" style={{ background: `var(--color-team-${(index % 10) + 1})` }} aria-hidden="true">{[...name][0]}</span>;
+}
+
+// Players to choose from: full-width rows; the chosen one is outlined in red.
+function PlayerRows({ ids, selected, name, indexOf, onPick }: {
+  ids: string[]; selected: string | null; name: (id: string) => string; indexOf: (id: string) => number; onPick: (id: string) => void;
+}) {
+  return (
+    <div className="pick-rows">
+      {ids.map((id) => (
+        <button key={id} className={`pick-row ${selected === id ? "picked" : ""}`} aria-pressed={selected === id} onClick={() => onPick(id)}>
+          <Avatar name={name(id)} index={indexOf(id)} />
+          <span className="name">{name(id)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// A full screen with Pingo, a title and a hint (sleep, eliminated, no one eliminated).
+function StateCard({ img, title, hint, children }: { img: string; title: string; hint?: string; children?: ReactNode }) {
+  return (
+    <div className="state-screen">
+      <img src={img} alt="" width={120} height={150} />
+      <h2>{title}</h2>
+      {hint && <p className="muted">{hint}</p>}
+      {children}
+    </div>
+  );
 }
 
 function PlayersPanel({ players, t }: { players: AppPublicPlayer[]; t: Strings }) {
@@ -53,16 +99,35 @@ function ResultSummary({ v, t, lang }: { v: Pick<AppHostView, "result" | "player
 
 // ---------------------------------------------------------------- TV
 
+// Everyone in the game as tiles; eliminated players are greyed; roles show once revealed.
+function TvTiles({ players, t }: { players: AppPublicPlayer[]; t: Strings }) {
+  return (
+    <div className="mafia-tiles">
+      {players.map((p, i) => (
+        <div key={p.id} className={`mafia-tile ${p.alive ? "" : "dead"}`}>
+          <Avatar name={p.name} index={i} />
+          <span className="name">{p.name}{p.silenced ? " 🤐" : ""}</span>
+          {p.role && <span className={`tag ${MAFIA_TEAM.has(p.role) ? "tag-mafia" : ""}`}>{t.mafiaRoles[p.role]}</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function MafiaAppTable({ view: v, t, lang, send }: { view: AppHostView; t: Strings; lang: Lang; send: Send }) {
   const name = namer(v.players);
   const advance = () => send({ type: "action", action: "advance" });
+  const alive = v.players.filter((p) => p.alive).length;
 
-  let body: React.ReactNode = null;
+  let chip = "";
+  let endsAt: number | null = null;
+  let body: ReactNode = null;
   switch (v.phase) {
     case "night":
+      chip = fmt(t.mafiaChipNight, { n: v.round });
       body = (
         <>
-          <p className="phase-title">🌙 {t.night}</p>
+          <h2 className="tv-headline">🌙 {t.night}</h2>
           <p className="muted">{t.nightReady}</p>
           {v.ready && <p className="big">{fmt(t.readyCount, v.ready)}</p>}
           <button className="ghost" onClick={advance}>{t.skipWaiting}</button>
@@ -70,22 +135,23 @@ export function MafiaAppTable({ view: v, t, lang, send }: { view: AppHostView; t
       );
       break;
     case "revenge":
+      chip = t.mafiaChipRevenge;
       body = (
         <>
-          <p className="phase-title small-title">{name(v.revengeBy)} {t.revengeTitle}</p>
+          <h2 className="tv-headline">{name(v.revengeBy)} {t.revengeTitle}</h2>
           <ResultSummary v={v} t={t} lang={lang} />
           <button className="ghost" onClick={advance}>{t.skip}</button>
         </>
       );
       break;
     case "day": {
+      chip = fmt(t.mafiaChipDay, { n: v.round });
+      endsAt = v.dayEndsAt;
       const silenced = v.players.filter((p) => p.silenced);
       body = (
         <>
-          <p className="phase-title">☀️ {t.day}</p>
-          <p className="big">{v.nightDeaths.length ? `${t.diedTonight}: ${v.nightDeaths.map(name).join(joiner(lang))}` : t.nobodyDied}</p>
+          <h2 className="tv-headline">{v.nightDeaths.length ? `${t.diedTonight}: ${v.nightDeaths.map(name).join(joiner(lang))}` : t.nobodyDied}</h2>
           {silenced.map((p) => <p key={p.id} className="hint">🤐 {p.name}: {t.silencedToday}</p>)}
-          <Timer endsAt={v.dayEndsAt} t={t} />
           <div className="row-gap">
             <button className="ghost" onClick={() => send({ type: "action", action: "extend" })}>{t.addMinute}</button>
             <button className="primary" onClick={advance}>{t.startNominations}</button>
@@ -95,9 +161,10 @@ export function MafiaAppTable({ view: v, t, lang, send }: { view: AppHostView; t
       break;
     }
     case "nominate":
+      chip = fmt(t.mafiaChipNominate, { n: v.round });
       body = (
         <>
-          <p className="phase-title small-title">{t.nominateTitle}</p>
+          <h2 className="tv-headline">{v.nominations.length ? fmt(t.mafiaNominated, { names: v.nominations.map((n) => name(n.id)).join(" · ") }) : t.nominateTitle}</h2>
           <p className="muted">{t.nominateHint}</p>
           {v.nominations.map((n) => (
             <p key={n.id} className="tally">
@@ -110,20 +177,22 @@ export function MafiaAppTable({ view: v, t, lang, send }: { view: AppHostView; t
       );
       break;
     case "defence":
+      chip = t.mafiaChipDefence;
+      endsAt = v.defence?.endsAt ?? null;
       body = v.defence && (
         <>
-          <p className="muted">{t.defenceTitle} ({v.defence.index + 1}/{v.defence.total})</p>
-          <p className="phase-title">{name(v.defence.id)}</p>
-          <Timer endsAt={v.defence.endsAt} t={t} />
+          <h2 className="tv-headline">{fmt(t.mafiaDefends, { name: name(v.defence.id) })}</h2>
+          <p className="muted">{t.defenceTitle} ({v.defence.index + 1}/{v.defence.total}) · {t.mafiaVoteAfter}</p>
           <button className="primary" onClick={advance}>{v.defence.index + 1 < v.defence.total ? t.next : t.startVote}</button>
         </>
       );
       break;
     case "vote":
+      chip = t.mafiaChipVote;
       body = v.vote && (
         <>
-          <p className="phase-title small-title">{v.vote.revote ? t.revoteTitle : t.voteTitle}</p>
-          <p className="big">{v.vote.candidates.map(name).join(joiner(lang))}</p>
+          <h2 className="tv-headline">{fmt(t.mafiaMajority, { need: Math.floor(alive / 2) + 1, n: alive })}</h2>
+          <p className="big">{v.vote.revote ? t.revoteTitle : t.voteTitle}: {v.vote.candidates.map(name).join(joiner(lang))}</p>
           {v.ready && <p className="muted">{fmt(t.votedCount, v.ready)}</p>}
           {v.vote.revote && <ResultSummary v={v} t={t} lang={lang} />}
           <button className="ghost" onClick={advance}>{t.revealVotes}</button>
@@ -131,26 +200,30 @@ export function MafiaAppTable({ view: v, t, lang, send }: { view: AppHostView; t
       );
       break;
     case "result":
+      chip = v.result?.eliminated ? t.mafiaChipEliminated : t.mafiaChipTie;
       body = (
         <>
-          <p className="phase-title small-title">{t.resultTitle}</p>
           <ResultSummary v={v} t={t} lang={lang} />
           <button className="primary" onClick={advance}>{t.toNight}</button>
         </>
       );
       break;
     case "ended":
-      body = <p className="phase-title">{v.winner === "mafia" ? t.mafiaWin : v.winner === "citizens" ? t.citizensWin : t.endGame}</p>;
+      chip = t.mafiaChipOver;
+      body = (
+        <div className="mafia-over">
+          <img src={v.winner === "mafia" ? "/pingo/expr-sad.svg" : "/pingo/pose-wave.svg"} alt="" width={130} height={163} />
+          <h2 className="tv-headline">{v.winner === "mafia" ? t.mafiaWin : v.winner === "citizens" ? t.citizensWin : t.endGame}</h2>
+        </div>
+      );
       break;
   }
 
   return (
-    <section className="stack">
-      <div className={`phase ${v.phase === "night" ? "night" : "day"} stack`}>
-        <p className="muted">{t.round} {v.round}</p>
-        {body}
-      </div>
-      <PlayersPanel players={v.players} t={t} />
+    <section className="stack mafia-tv">
+      <PhaseBar chip={chip} endsAt={endsAt} t={t} />
+      <TvTiles players={v.players} t={t} />
+      <div className="stack">{body}</div>
       <div className="row-gap">
         {v.phase === "ended"
           ? <button className="primary" onClick={() => send({ type: "endGame" })}>{t.backToLobby}</button>
@@ -166,57 +239,53 @@ const PROMPT_TITLE: Record<Prompt["kind"], keyof Strings> = {
   kill: "promptKill", silence: "promptSilence", protect: "promptProtect", check: "promptCheck", shoot: "promptShoot",
 };
 
-function PickList({ options, selected, name, onPick }: { options: string[]; selected: string | null; name: (id: string) => string; onPick: (id: string) => void }) {
-  return (
-    <div className="chips">
-      {options.map((id) => (
-        <button key={id} className={selected === id ? "primary" : "ghost"} aria-pressed={selected === id} onClick={() => onPick(id)}>{name(id)}</button>
-      ))}
-    </div>
-  );
-}
-
 export function MafiaAppPhone({ view: v, t, lang, send }: { view: AppPlayerView; t: Strings; lang: Lang; send: Send }) {
   const name = namer(v.players);
+  const indexOf = (id: string) => Math.max(0, v.players.findIndex((p) => p.id === id));
   const me = v.me;
   const [pick, setPick] = useState<string | null>(null);
   useEffect(() => setPick(null), [v.phase, v.round, v.vote?.revote]);
 
   const night = v.night;
-  let body: React.ReactNode = null;
+  let chip: string = v.phase === "night" ? t.night : t.day;
+  let endsAt: number | null = null;
+  let body: ReactNode = null;
 
   if (v.revenge) {
+    chip = t.mafiaChipRevenge;
     body = (
-      <div className="card stack">
-        <p className="big">{t.revengePrompt}</p>
-        <PickList options={v.revenge.options} selected={pick} name={name} onPick={setPick} />
-        <button className="primary" disabled={!pick} onClick={() => send({ type: "action", action: "revenge", payload: { target: pick } })}>{t.confirm}</button>
-      </div>
+      <>
+        <h2 className="phone-title">{t.revengePrompt}</h2>
+        <PlayerRows ids={v.revenge.options} selected={pick} name={name} indexOf={indexOf} onPick={setPick} />
+        <div className="phone-actions">
+          <button className="primary" disabled={!pick} onClick={() => send({ type: "action", action: "revenge", payload: { target: pick } })}>{t.confirm}</button>
+        </div>
+      </>
     );
+  } else if (!me.alive && v.phase !== "ended") {
+    body = <StateCard img="/pingo/expr-sad.svg" title={t.mafiaOutTitle} hint={t.mafiaOutHint} />;
   } else if (v.phase === "night" && night) {
     const choice = night.choice;
     if (choice?.confirmed) {
-      body = <p className="card big">{t.waitingCity}</p>;
+      body = <StateCard img="/pingo/pose-sleep.svg" title={t.mafiaSleep} hint={t.waitingCity} />;
     } else if (night.prompts.length === 0) {
-      // Citizens: their role and one Ready button.
+      // Citizens sleep; their Ready lets the night end as soon as everyone is ready.
       body = (
-        <div className="card stack">
-          <p className="big" style={{ margin: 0 }}>{t.mafiaRoles[me.role]}</p>
-          <p className="muted" style={{ margin: 0 }}>{t.readyHint}</p>
-          <button className="primary" onClick={() => send({ type: "action", action: "night", payload: { confirm: true } })}>{t.ready}</button>
-        </div>
+        <StateCard img="/pingo/pose-sleep.svg" title={t.mafiaSleep} hint={t.mafiaSleepHint}>
+          <button className="ghost" onClick={() => send({ type: "action", action: "night", payload: { confirm: true } })}>{t.ready}</button>
+        </StateCard>
       );
     } else {
       const missing = night.prompts.some((p) => !p.optional && !choice?.[p.field]);
       body = (
-        <div className="card stack">
+        <>
           {night.prompts.map((p) => (
             <div key={p.field} className="stack">
-              <p className="big" style={{ margin: 0 }}>{t[PROMPT_TITLE[p.kind]] as string}</p>
-              <PickList options={p.options} selected={choice?.[p.field] ?? null} name={name}
+              <h2 className="phone-title">{t[PROMPT_TITLE[p.kind]] as string}</h2>
+              <PlayerRows ids={p.options} selected={choice?.[p.field] ?? null} name={name} indexOf={indexOf}
                 onPick={(id) => send({ type: "action", action: "night", payload: { [p.field]: id } })} />
               {p.optional && (
-                <button className={choice?.[p.field] ? "ghost" : "primary"} onClick={() => send({ type: "action", action: "night", payload: { [p.field]: null } })}>{t.noShot}</button>
+                <button className="ghost" aria-pressed={!choice?.[p.field]} onClick={() => send({ type: "action", action: "night", payload: { [p.field]: null } })}>{t.noShot}</button>
               )}
             </div>
           ))}
@@ -233,59 +302,73 @@ export function MafiaAppPhone({ view: v, t, lang, send }: { view: AppPlayerView;
               })}
             </div>
           )}
-          <button className="primary" disabled={missing} onClick={() => send({ type: "action", action: "night", payload: { confirm: true } })}>{t.confirm}</button>
-        </div>
+          <div className="phone-actions">
+            <button className="primary" disabled={missing} onClick={() => send({ type: "action", action: "night", payload: { confirm: true } })}>{t.confirm}</button>
+          </div>
+        </>
       );
     }
   } else if (v.phase === "day") {
+    endsAt = v.dayEndsAt;
     body = (
-      <div className="card stack">
-        <p className="big">{v.nightDeaths.length ? `${t.diedTonight}: ${v.nightDeaths.map(name).join(joiner(lang))}` : t.nobodyDied}</p>
+      <>
+        <h2 className="phone-title">{v.nightDeaths.length ? `${t.diedTonight}: ${v.nightDeaths.map(name).join(joiner(lang))}` : t.nobodyDied}</h2>
         {me.silenced && <p className="hint big">{t.youSilenced}</p>}
-        <Timer endsAt={v.dayEndsAt} t={t} small />
-      </div>
+      </>
     );
   } else if (v.phase === "nominate") {
+    chip = t.mafiaChipNominateShort;
     const others = v.players.filter((p) => p.alive && p.id !== me.id).map((p) => p.id);
+    body = me.canVote ? (
+      <>
+        <h2 className="phone-title">{t.nominatePrompt}</h2>
+        {v.nominations.length > 0 && <p className="muted">{fmt(t.mafiaNominated, { names: v.nominations.map((n) => name(n.id)).join(" · ") })}</p>}
+        <PlayerRows ids={others} selected={v.myNomination} name={name} indexOf={indexOf}
+          onPick={(id) => send({ type: "action", action: "nominate", payload: { target: id } })} />
+        {v.myNomination && (
+          <div className="phone-actions">
+            <button className="ghost" onClick={() => send({ type: "action", action: "nominate", payload: { target: null } })}>{t.withdraw}</button>
+          </div>
+        )}
+      </>
+    ) : <p className="hint">{t.cantVote}</p>;
+  } else if (v.phase === "defence" && v.defence) {
+    chip = t.mafiaChipDefence;
+    endsAt = v.defence.endsAt;
     body = (
-      <div className="card stack">
-        {me.alive && me.canVote ? (
-          <>
-            <p className="big" style={{ margin: 0 }}>{t.nominatePrompt}</p>
-            <PickList options={others} selected={v.myNomination} name={name} onPick={(id) => send({ type: "action", action: "nominate", payload: { target: id } })} />
-            {v.myNomination && <button className="ghost" onClick={() => send({ type: "action", action: "nominate", payload: { target: null } })}>{t.withdraw}</button>}
-          </>
-        ) : me.alive ? <p className="hint">{t.cantVote}</p> : null}
-        {v.nominations.map((n) => <p key={n.id} className="tally"><strong>{name(n.id)}</strong> ← {n.by.map(name).join(joiner(lang))}</p>)}
+      <div className="defence-card">
+        <h2>{fmt(t.mafiaDefends, { name: name(v.defence.id) })}</h2>
+        <p>{t.mafiaDefenceHint}</p>
       </div>
     );
-  } else if (v.phase === "defence" && v.defence) {
-    body = <div className="card"><p className="muted">{t.defenceNow}</p><p className="big"><strong>{name(v.defence.id)}</strong></p></div>;
   } else if (v.phase === "vote" && v.vote) {
-    body = (
-      <div className="card stack">
-        {!me.alive ? null : !me.canVote ? <p className="hint">{t.cantVote}</p> : v.myVote ? <p className="big">{t.voteSent}</p> : (
-          <>
-            <p className="big" style={{ margin: 0 }}>{v.vote.revote ? t.revoteTitle : t.votePrompt}</p>
-            <PickList options={[...v.vote.candidates, "skip"]} selected={pick} name={(id) => (id === "skip" ? t.abstain : name(id))} onPick={setPick} />
-            <button className="primary" disabled={!pick} onClick={() => send({ type: "action", action: "vote", payload: { target: pick } })}>{t.confirm}</button>
-          </>
-        )}
-      </div>
+    chip = t.mafiaChipVote;
+    const alive = v.players.filter((p) => p.alive).length;
+    body = !me.canVote ? <p className="hint">{t.cantVote}</p> : v.myVote ? <StateCard img="/pingo/pose-sleep.svg" title={t.voteSent} /> : (
+      <>
+        <h2 className="phone-title">{v.vote.revote ? t.revoteTitle : t.votePrompt}</h2>
+        <p className="muted">{fmt(t.mafiaMajorityShort, { need: Math.floor(alive / 2) + 1, n: alive })}</p>
+        <PlayerRows ids={v.vote.candidates} selected={pick} name={name} indexOf={indexOf} onPick={setPick} />
+        <div className="phone-actions">
+          <button className="primary" disabled={!pick} onClick={() => send({ type: "action", action: "vote", payload: { target: pick } })}>{t.confirm}</button>
+          <button className="ghost" onClick={() => send({ type: "action", action: "vote", payload: { target: "skip" } })}>{t.abstain}</button>
+        </div>
+      </>
     );
   } else if (v.phase === "result") {
-    body = <div className="card"><ResultSummary v={v} t={t} lang={lang} /></div>;
+    chip = v.result?.eliminated ? t.mafiaChipEliminated : t.mafiaChipTie;
+    body = v.result?.eliminated
+      ? <div className="card"><ResultSummary v={v} t={t} lang={lang} /></div>
+      : <StateCard img="/pingo/expr-sad.svg" title={t.mafiaNoOneOut}><ResultSummary v={v} t={t} lang={lang} /></StateCard>;
   } else if (v.phase === "ended") {
-    body = <p className="card big">{v.winner === "mafia" ? t.mafiaWin : v.winner === "citizens" ? t.citizensWin : t.endGame}</p>;
+    chip = t.mafiaChipOver;
+    body = <StateCard img={v.winner === "mafia" ? "/pingo/expr-sad.svg" : "/pingo/pose-wave.svg"} title={v.winner === "mafia" ? t.mafiaWin : v.winner === "citizens" ? t.citizensWin : t.endGame} />;
   }
 
   const seeRoles = v.players.some((p) => p.role);
   return (
-    <div className="stack">
-      <div className={`phase ${v.phase === "night" ? "night" : "day"}`}>
-        <p className="phase-title small-title">{v.phase === "night" ? `🌙 ${t.night}` : `☀️ ${t.day}`}</p>
-        <p className="muted">{t.round} {v.round}</p>
-      </div>
+    <div className="stack mafia-phone">
+      <PhaseBar chip={`${chip} · ${t.round} ${v.round}`} endsAt={endsAt} t={t} />
       <Reveal hiddenLabel={t.tapToReveal} hideLabel={t.tapToHide}>
         <span className="muted">{t.yourRole}</span>
         <span className={`role ${MAFIA_TEAM.has(me.role) ? "role-mafia" : ""}`}>{t.mafiaRoles[me.role]}</span>
@@ -296,7 +379,6 @@ export function MafiaAppPhone({ view: v, t, lang, send }: { view: AppPlayerView;
         )}
         {v.bulletUsed !== null && <span className="team">{v.bulletUsed ? t.bulletGone : t.bulletLeft}</span>}
       </Reveal>
-      {!me.alive && v.phase !== "ended" && !v.revenge && <p className="card">☠️ {t.youAreDead}</p>}
       {body}
       {seeRoles && (
         <div>

@@ -337,3 +337,22 @@ button.waiting { width: 100%; }
 .role-card:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 /* segment rows fit their options: 3 in a row for three choices, 2 per row on a phone */
 .choice .chips { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+
+/* Mafia (design: mafia-final-v2): phone player rows, actions, defence card; TV player tiles */
+.pick-rows { display: grid; gap: 8px; }
+.pick-row { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); box-shadow: none; text-align: start; font-weight: 700; }
+.pick-row.picked { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface)); }
+.pick-row .avatar, .mafia-tile .avatar { color: var(--color-on-accent); }
+.pick-row .avatar { width: 36px; height: 36px; font-size: 16px; }
+.pick-row:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.phone-title { font-size: 22px; font-weight: 800; margin: 4px 0; text-align: center; }
+.phone-actions { display: grid; gap: 8px; margin-top: 12px; }
+.defence-card { background: var(--color-text); color: var(--color-bg); border-radius: var(--radius-lg); padding: 32px 16px; text-align: center; }
+.defence-card h2 { margin: 0 0 8px; font-size: 26px; font-weight: 800; }
+.defence-card p { margin: 0; }
+.mafia-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.mafia-tile { display: grid; justify-items: center; gap: 6px; padding: 12px; border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.mafia-tile .avatar { width: 48px; height: 48px; font-size: 20px; }
+.mafia-tile .name { font-weight: 800; }
+.mafia-tile.dead { opacity: 0.4; }
+.mafia-over { display: flex; align-items: center; gap: 24px; }
