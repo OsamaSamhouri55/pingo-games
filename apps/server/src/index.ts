@@ -14,6 +14,10 @@ export interface Env {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    // www.pingoapp.me sends everyone to the main domain, keeping the path and query.
+    if (url.hostname === "www.pingoapp.me") {
+      return Response.redirect(`https://pingoapp.me${url.pathname}${url.search}`, 301);
+    }
 
     const account = await handleAccount(request, env, url);
     if (account) return account;

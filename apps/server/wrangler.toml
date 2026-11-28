@@ -6,6 +6,7 @@ compatibility_date = "2024-12-01"
 routes = [
   { pattern = "pingoapp.me/api/*", zone_name = "pingoapp.me" },
   { pattern = "pingoapp.me/ws/*", zone_name = "pingoapp.me" },
+  { pattern = "www.pingoapp.me/*", zone_name = "pingoapp.me" },
 ]
 
 # Free plan: SQLite-backed Durable Objects only.
