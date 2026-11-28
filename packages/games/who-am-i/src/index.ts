@@ -1,4 +1,4 @@
-import { unseenFirst, type Rng } from "@pingo/engine";
+import { matchAnswer, unseenFirst, type Rng } from "@pingo/engine";
 import { CARDS, type Card, type CardCategory } from "./cards";
 
 // أنا مين (who am I): each player holds a secret card that only the others can see. Players ask yes/no questions
@@ -9,12 +9,15 @@ import { CARDS, type Card, type CardCategory } from "./cards";
 // player has to say their answer after pressing "I know". Running out counts as a wrong guess.
 export type WAICategory = "all" | CardCategory;
 export const CATEGORIES: WAICategory[] = ["all", "people", "things", "places", "animals"];
-export interface WAIConfig { rounds: number; category?: WAICategory; guessSeconds?: number }
+// askMode: "aloud" = questions and guesses out loud, the host judges; "typed" = questions are sent to a player who
+// answers Yes or No on their phone, and the guess is typed and checked against the card (the host can still judge).
+export type AskMode = "aloud" | "typed";
+export interface WAIConfig { rounds: number; category?: WAICategory; guessSeconds?: number; askMode?: AskMode }
 export const parseConfig = (raw: unknown): WAIConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const clamp = (v: unknown, min: number, max: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d);
   const category = CATEGORIES.includes(r.category as WAICategory) ? (r.category as WAICategory) : "all";
-  return { rounds: clamp(r.rounds, 1, 10, 3), category, guessSeconds: clamp(r.guessSeconds, 15, 120, 45) };
+  return { rounds: clamp(r.rounds, 1, 10, 3), category, guessSeconds: clamp(r.guessSeconds, 15, 120, 45), askMode: r.askMode === "typed" ? "typed" : "aloud" };
 };
 const poolOf = (config: WAIConfig): Card[] => {
   const c = config.category ?? "all";
@@ -31,6 +34,8 @@ export interface WAIState {
   round: number;
   done: boolean;
   guessEndsAt?: number;           // when the guesser's time to answer runs out
+  questions?: { from: string; to: string; text: string; answer: "yes" | "no" | null }[];   // typed mode, this round
+  lastGuess?: { by: string; text: string; correct: boolean; card: Card } | null;          // typed mode
   avoid: string[];                // keys of cards seen before this game (other games)
   used: string[];                 // keys of cards dealt in this game
 }
@@ -49,6 +54,7 @@ function deal(players: { id: string }[], rng: Rng, avoid: ReadonlySet<string>, p
 // Deals a fresh set of cards and remembers them, so a card does not come back in this game until the list runs out.
 function dealTo(s: WAIState, rng: Rng) {
   s.cards = deal(s.players, rng, new Set([...s.avoid, ...s.used]), poolOf(s.config));
+  s.questions = [];
   s.used.push(...Object.values(s.cards).map(cardKey));
 }
 
@@ -89,6 +95,44 @@ export function act(state: WAIState, actor: string, isHost: boolean, action: str
       s.guessEndsAt = (ctx.now ?? 0) + (s.config.guessSeconds ?? 45) * 1000;
       ok = true;
       break;
+    case "ask": { // typed mode: send a yes/no question to another player (one open question at a time)
+      const to = p.to;
+      if ((s.config.askMode ?? "aloud") !== "typed" || s.out.includes(actor) || !s.players.some((x) => x.id === actor)) break;
+      if (typeof to !== "string" || to === actor || !s.players.some((x) => x.id === to) || typeof p.text !== "string") break;
+      const text = p.text.trim().slice(0, 80);
+      if (!text || (s.questions ?? []).some((q) => q.from === actor && q.answer === null)) break;
+      s.questions = [...(s.questions ?? []), { from: actor, to, text, answer: null }];
+      ok = true;
+      break;
+    }
+    case "answer": { // typed mode: the player asked answers Yes or No (the oldest open question to them)
+      const q = (s.questions ?? []).find((x) => x.to === actor && x.answer === null);
+      if (!q || typeof p.yes !== "boolean") break;
+      q.answer = p.yes ? "yes" : "no";
+      ok = true;
+      break;
+    }
+    case "guess": { // typed mode: the player who said "I know" types their guess; it is checked against their card
+      if ((s.config.askMode ?? "aloud") !== "typed" || actor !== s.guesser || typeof p.text !== "string") break;
+      const text = p.text.trim().slice(0, 40);
+      if (!text) break;
+      const card = s.cards[actor];
+      const correct = matchAnswer(text, [{ index: 0, spellings: [card.ar, card.en] }]) === 0;
+      s.lastGuess = { by: actor, text, correct, card };
+      if (correct) {
+        s.scores[actor] += 1;
+        dealTo(s, ctx.rng);
+        s.guesser = null;
+        s.guessEndsAt = undefined;
+        s.out = [];
+        s.round += 1;
+        if (s.round > s.config.rounds) s.done = true;
+      } else {
+        wrongGuess(s, ctx.rng);
+      }
+      ok = true;
+      break;
+    }
     case "judge": // the host marks the guess
       if (!isHost || !s.guesser) break;
       if (p.correct === true) {
@@ -127,10 +171,15 @@ export interface WAIHostView {
   guessEndsAt: number;            // 0 when nobody is guessing
   done: boolean;
   winners: string[];
+  askMode: AskMode;
+  questions: { from: string; to: string; text: string; answer: "yes" | "no" | null }[];   // names, this round
+  lastGuess: { by: string; text: string; correct: boolean; card: Card } | null;          // the card is shown once judged
 }
 export interface WAIPlayerView extends Omit<WAIHostView, "kind"> {
   kind: "player";
   me: { id: string; out: boolean; isGuesser: boolean };
+  askedMe: { from: string; text: string } | null;   // typed mode: a question waiting for my Yes or No
+  myOpenQuestion: boolean;                          // typed mode: I asked and the answer has not come yet
   canKnow: boolean;
   cardsOfOthers: { id: string; name: string; card: Card }[];   // everyone else's card, but never my own
 }
@@ -144,10 +193,15 @@ function base(s: WAIState): WAIHostView {
     rounds: s.config.rounds,
     guesser: s.guesser,
     guessEndsAt: s.guesser ? s.guessEndsAt ?? 0 : 0,
+    askMode: s.config.askMode ?? "aloud",
+    questions: (s.questions ?? []).slice(-6).map((q) => ({ from: nameOf(s, q.from), to: nameOf(s, q.to), text: q.text, answer: q.answer })),
+    lastGuess: s.lastGuess ? { ...s.lastGuess, by: nameOf(s, s.lastGuess.by) } : null,
     done: s.done,
     winners: s.done ? s.players.filter((p) => s.scores[p.id] === best).map((p) => p.id) : [],
   };
 }
+
+const nameOf = (s: WAIState, id: string) => s.players.find((p) => p.id === id)?.name ?? "";
 
 export function hostView(s: WAIState): WAIHostView { return base(s); }
 
@@ -158,6 +212,11 @@ export function playerView(s: WAIState, id: string): WAIPlayerView | WAIHostView
     kind: "player",
     me: { id, out: s.out.includes(id), isGuesser: s.guesser === id },
     canKnow: !s.done && !s.guesser && !s.out.includes(id),
+    askedMe: (() => {
+      const q = (s.questions ?? []).find((x) => x.to === id && x.answer === null);
+      return q ? { from: nameOf(s, q.from), text: q.text } : null;
+    })(),
+    myOpenQuestion: (s.questions ?? []).some((x) => x.from === id && x.answer === null),
     cardsOfOthers: s.players.filter((p) => p.id !== id).map((p) => ({ id: p.id, name: p.name, card: s.cards[p.id] })),
   };
 }

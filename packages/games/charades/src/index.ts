@@ -1,4 +1,4 @@
-import { makeTeams, unseenFirst, type Rng } from "@pingo/engine";
+import { makeTeams, matchAnswer, unseenFirst, type Rng } from "@pingo/engine";
 import { WORDS, type Word, type WordCategory } from "./words";
 
 export { WORDS };
@@ -8,11 +8,14 @@ export type { Word, WordCategory };
 // without speaking. The team guesses aloud; the host marks a correct guess (one point). Everyone else never sees the word.
 
 export const TEAM_COUNT = 2;
-export interface CharadesConfig { seconds: number; rounds: number }
+// guessMode: "aloud" = the team shouts guesses and the host marks them; "typed" = the team types guesses on their
+// phones and a right one scores at once (the host can still mark or skip).
+export type GuessMode = "aloud" | "typed";
+export interface CharadesConfig { seconds: number; rounds: number; guessMode?: GuessMode }
 export const parseConfig = (raw: unknown): CharadesConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const clamp = (v: unknown, min: number, max: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d);
-  return { seconds: clamp(r.seconds, 30, 180, 60), rounds: clamp(r.rounds, 1, 10, 3) };
+  return { seconds: clamp(r.seconds, 30, 180, 60), rounds: clamp(r.rounds, 1, 10, 3), guessMode: r.guessMode === "typed" ? "typed" : "aloud" };
 };
 
 export interface CTeam { id: string; name: string; members: string[]; colour: number; score: number }
@@ -31,6 +34,8 @@ export interface CharadesState {
   turnsPlayed: number;
   totalTurns: number;           // every team gets this many turns
   done: boolean;
+  guesses?: { playerId: string; text: string; correct: boolean }[];   // this turn's typed guesses
+  lastGot?: { word: Word; by: string } | null;                       // the last word guessed by typing, and who
 }
 
 export type SetupResult = { ok: true; state: CharadesState } | { ok: false; error: "too_few_players" };
@@ -64,6 +69,24 @@ export function act(state: CharadesState, actor: string, isHost: boolean, action
       s.used.push(wordKey(word));
       const actor = team.members[s.actorIndex[s.turn] % team.members.length];
       s.current = { word, actor, team: s.turn, endsAt: ctx.now + s.config.seconds * 1000 };
+      s.guesses = [];
+      s.lastGot = null;
+      ok = true;
+      break;
+    }
+    case "guess": { // typed mode: a member of the acting team (not the actor) types a guess
+      const cur = s.current;
+      if (s.config.guessMode !== "typed" || !cur || actor === cur.actor || ctx.now > cur.endsAt + 1500) break;
+      if (!s.teams[cur.team].members.includes(actor) || typeof p.text !== "string") break;
+      const text = p.text.trim().slice(0, 40);
+      if (!text) break;
+      const correct = matchAnswer(text, [{ index: 0, spellings: [cur.word.ar, cur.word.en] }]) === 0;
+      s.guesses = [...(s.guesses ?? []), { playerId: actor, text, correct }];
+      if (correct) {
+        s.teams[cur.team].score += 1;
+        s.lastGot = { word: cur.word, by: actor };
+        finishTurn(s);
+      }
       ok = true;
       break;
     }
@@ -107,6 +130,9 @@ export interface CharadesHostView {
   turnsLeft: number;
   done: boolean;
   winners: string[];
+  guessMode: GuessMode;
+  guesses: { name: string; text: string; correct: boolean }[];   // typed guesses this turn (never the word otherwise)
+  lastGot: { word: Word; by: string } | null;                    // shown after a typed guess is right
 }
 export interface CharadesPlayerView extends Omit<CharadesHostView, "kind"> {
   kind: "player";
@@ -127,6 +153,9 @@ const base = (s: CharadesState): CharadesHostView => {
     turnsLeft: Math.max(0, s.totalTurns - s.turnsPlayed),
     done: s.done,
     winners: s.done ? s.teams.filter((t) => t.score === best).map((t) => t.id) : [],
+    guessMode: s.config.guessMode ?? "aloud",
+    guesses: (s.guesses ?? []).map((g) => ({ name: s.players.find((p) => p.id === g.playerId)?.name ?? "", text: g.text, correct: g.correct })),
+    lastGot: s.lastGot ? { word: s.lastGot.word, by: s.players.find((p) => p.id === s.lastGot!.by)?.name ?? "" } : null,
   };
 };
 

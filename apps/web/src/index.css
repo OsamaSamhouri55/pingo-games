@@ -390,3 +390,6 @@ button.waiting { width: 100%; }
 .draw-tv { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start; }
 .card-row.correct { border-color: var(--color-accent); color: var(--color-accent); }
 @media (max-width: 800px) { .draw-tv { grid-template-columns: 1fr; } }
+
+/* A plain picker (who to ask) */
+.select { min-height: 48px; padding: 0 12px; border: 2px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 16px; }

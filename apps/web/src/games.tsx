@@ -61,6 +61,8 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
   const [wcLives, setWcLives] = useState(3);
   const [ltSeconds, setLtSeconds] = useState(90);
   const [auRounds, setAuRounds] = useState(6);
+  const [chMode, setChMode] = useState<"aloud" | "typed">("aloud");
+  const [waMode, setWaMode] = useState<"aloud" | "typed">("aloud");
   const [waCategory, setWaCategory] = useState<"all" | "people" | "things" | "places" | "animals">("all");
   const [waSeconds, setWaSeconds] = useState(45);
   const [drCategory, setDrCategory] = useState<"all" | "food" | "house" | "animals" | "actions">("all");
@@ -181,16 +183,18 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
           <Choice label={t.category} value={waCategory} options={[["all", t.catAll], ["people", t.catPeople], ["things", t.catThings], ["places", t.catPlaces], ["animals", t.catAnimals]]} onChange={setWaCategory} />
           <Stepper label={t.waRounds} value={waRounds} min={1} max={10} onChange={setWaRounds} />
           <Stepper label={t.waGuessSeconds} value={waSeconds} min={15} max={120} step={5} onChange={setWaSeconds} />
+          <Choice label={t.waAskMode} value={waMode} options={[["aloud", t.guessAloud], ["typed", t.guessTyped]]} onChange={setWaMode} />
           <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
-          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "whoAmI", config: { rounds: waRounds, category: waCategory, guessSeconds: waSeconds } })}>{t.startGame}</button>
+          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "whoAmI", config: { rounds: waRounds, category: waCategory, guessSeconds: waSeconds, askMode: waMode } })}>{t.startGame}</button>
         </>
       ) : game === "charades" ? (
         <>
           <Stepper label={t.chRounds} value={chRounds} min={1} max={10} onChange={setChRounds} />
           <Stepper label={t.chSeconds} value={chSeconds} min={30} max={180} step={10} onChange={setChSeconds} />
+          <Choice label={t.guessModeLabel} value={chMode} options={[["aloud", t.guessAloud], ["typed", t.guessTyped]]} onChange={setChMode} />
           <SettingNote>{t.chNote}</SettingNote>
           <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
-          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "charades", config: { rounds: chRounds, seconds: chSeconds } })}>{t.startGame}</button>
+          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "charades", config: { rounds: chRounds, seconds: chSeconds, guessMode: chMode } })}>{t.startGame}</button>
         </>
       ) : game === "boardQuiz" ? (
         <>

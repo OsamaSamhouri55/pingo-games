@@ -74,8 +74,8 @@ describe("settings (design: setups, Who am I)", () => {
   const four = [1, 2, 3, 4].map((i) => ({ id: `p${i}`, name: `P${i}` }));
   it("reads rounds, category and guess time with the defaults", async () => {
     const { parseConfig } = await import("./index");
-    expect(parseConfig({})).toEqual({ rounds: 3, category: "all", guessSeconds: 45 });
-    expect(parseConfig({ category: "places", guessSeconds: 500 })).toEqual({ rounds: 3, category: "places", guessSeconds: 120 });
+    expect(parseConfig({})).toEqual({ rounds: 3, category: "all", guessSeconds: 45, askMode: "aloud" });
+    expect(parseConfig({ category: "places", guessSeconds: 500 })).toEqual({ rounds: 3, category: "places", guessSeconds: 120, askMode: "aloud" });
     expect(parseConfig({ category: "aliens" }).category).toBe("all");
   });
   it("deals only cards from the chosen category", async () => {
@@ -97,3 +97,37 @@ describe("settings (design: setups, Who am I)", () => {
     expect(after.guesser).toBeNull();
   });
 });
+
+describe("typed questions and guesses (ask mode: typed)", () => {
+  const three = [1, 2, 3].map((i) => ({ id: `p${i}`, name: `P${i}` }));
+  const begin = () => {
+    const r = setup(three, parseConfig({ askMode: "typed" }), createRng(6));
+    if (!r.ok) throw new Error(r.error);
+    return r.state;
+  };
+  const rng = createRng(1);
+  it("a question goes to one player, who answers yes or no; it shows on the TV", () => {
+    let s = begin();
+    s = act(s, "p1", false, "ask", { to: "p2", text: "Am I an animal?" }, { rng, now: 0 })!;
+    expect((playerView(s, "p2") as WAIPlayerViewLike).askedMe).toEqual({ from: "P1", text: "Am I an animal?" });
+    expect(act(s, "p1", false, "ask", { to: "p3", text: "Again?" }, { rng, now: 0 })).toBeNull(); // one open question
+    s = act(s, "p2", false, "answer", { yes: false }, { rng, now: 0 })!;
+    expect(hostView(s).questions).toEqual([{ from: "P1", to: "P2", text: "Am I an animal?", answer: "no" }]);
+  });
+  it("a typed guess is checked against the guesser's own card", () => {
+    let s = begin();
+    s = act(s, "p1", false, "know", {}, { rng, now: 0 })!;
+    const card = s.cards.p1;
+    const right = act(s, "p1", false, "guess", { text: card.en }, { rng, now: 0 })!;
+    expect(right.scores.p1).toBe(1);
+    expect(hostView(right).lastGuess?.correct).toBe(true);
+    const wrong = act(s, "p1", false, "guess", { text: "zzzz" }, { rng, now: 0 })!;
+    expect(wrong.out).toContain("p1");
+  });
+  it("out-loud mode refuses typed questions and guesses", () => {
+    const r = setup(three, parseConfig({}), createRng(6));
+    if (!r.ok) throw new Error(r.error);
+    expect(act(r.state, "p1", false, "ask", { to: "p2", text: "x" }, { rng, now: 0 })).toBeNull();
+  });
+});
+type WAIPlayerViewLike = { askedMe: { from: string; text: string } | null };

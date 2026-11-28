@@ -1,6 +1,6 @@
 import type { WAIHostView, WAIPlayerView } from "@pingo/game-who-am-i";
 import type { Lang, STRINGS } from "./lib/i18n";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fmt, useCountdown } from "./ui";
 import { PhaseBar, StateCard } from "./game-ui";
 
@@ -30,6 +30,10 @@ export function WhoAmITable({ view: v, t, send }: { view: WAIHostView; t: String
           <span key={p.id} className={`name-chip ${p.guessing ? "on" : ""} ${p.out ? "out" : ""}`}>{p.name} · {p.score}</span>
         ))}
       </div>
+      {v.askMode === "typed" && <QuestionLog v={v} t={t} />}
+      {v.lastGuess && (
+        <p className="big" style={{ margin: 0 }}>{fmt(v.lastGuess.correct ? t.waGuessRight : t.waGuessWrong, { name: v.lastGuess.by, text: v.lastGuess.text, card: v.lastGuess.card.ar })}</p>
+      )}
       {v.done ? (
         <p className="phase-title">🏆 {v.winners.map(name).join(" · ")}</p>
       ) : (
@@ -55,8 +59,27 @@ export function WhoAmITable({ view: v, t, send }: { view: WAIHostView; t: String
   );
 }
 
+// Typed mode: the questions this round with their answers.
+function QuestionLog({ v, t }: { v: WAIHostView | WAIPlayerView; t: Strings }) {
+  if (v.questions.length === 0) return null;
+  return (
+    <div className="stack">
+      {v.questions.map((q, i) => (
+        <div key={i} className="card-row">
+          <span className="name">{fmt(t.waAsked, { from: q.from, to: q.to, text: q.text })}</span>
+          <span>{q.answer === "yes" ? t.yes : q.answer === "no" ? t.no : "…"}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function WhoAmIPhone({ view: v, t, send }: { view: WAIPlayerView; t: Strings; send: Send }) {
   const act = (action: string) => send({ type: "action", action });
+  const [askTo, setAskTo] = useState("");
+  const [question, setQuestion] = useState("");
+  const [guess, setGuess] = useState("");
+  const typed = v.askMode === "typed";
   const cardCards = v.cardsOfOthers;
   const guesserName = v.players.find((p) => p.id === v.guesser)?.name ?? "";
   if (v.done) return <StateCard img="/pingo/pose-wave.svg" title={`🏆 ${v.winners.map((w) => v.players.find((p) => p.id === w)?.name ?? "").join(" · ")}`} />;
@@ -72,7 +95,38 @@ export function WhoAmIPhone({ view: v, t, send }: { view: WAIPlayerView; t: Stri
         <div className="card-row"><span className="name">{t.you}</span><span className="card-tag">?</span></div>
       </div>
       {v.me.out && <p className="hint big">{t.waYouOut}</p>}
-      {v.me.isGuesser && <p className="hint big">{t.waSayIt}</p>}
+      {typed && v.askedMe && (
+        <div className="card stack" role="alert">
+          <h2 className="phone-title">{fmt(t.waAsksYou, { from: v.askedMe.from, text: v.askedMe.text })}</h2>
+          <p className="muted" style={{ margin: 0, textAlign: "center" }}>{t.waAnswerHonestly}</p>
+          <div className="quick-bids" style={{ gridTemplateColumns: "1fr 1fr" }}>
+            <button className="ghost" onClick={() => send({ type: "action", action: "answer", payload: { yes: true } })}>{t.yes}</button>
+            <button className="ghost" onClick={() => send({ type: "action", action: "answer", payload: { yes: false } })}>{t.no}</button>
+          </div>
+        </div>
+      )}
+      {typed && v.me.isGuesser && (
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); if (guess.trim()) { send({ type: "action", action: "guess", payload: { text: guess } }); setGuess(""); } }}>
+          <h2 className="phone-title">{t.waGuessYourCard}</h2>
+          <input value={guess} maxLength={40} placeholder={t.waGuessPlaceholder} onChange={(e) => setGuess(e.target.value)} />
+          <button className="primary" type="submit" disabled={!guess.trim()}>{t.drSendGuess}</button>
+        </form>
+      )}
+      {typed && !v.me.isGuesser && !v.me.out && (
+        v.myOpenQuestion ? <p className="muted big">{t.waWaitAnswer}</p> : (
+          <form className="stack" onSubmit={(e) => { e.preventDefault(); if (askTo && question.trim()) { send({ type: "action", action: "ask", payload: { to: askTo, text: question } }); setQuestion(""); } }}>
+            <label className="stepper-label" htmlFor="wai-to">{t.waAskWho}</label>
+            <select id="wai-to" value={askTo} onChange={(e) => setAskTo(e.target.value)} className="select">
+              <option value="">—</option>
+              {v.cardsOfOthers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <input value={question} maxLength={80} placeholder={t.waQuestionPlaceholder} onChange={(e) => setQuestion(e.target.value)} aria-label={t.waQuestionPlaceholder} />
+            <button className="ghost" type="submit" disabled={!askTo || !question.trim()}>{t.waSendQuestion}</button>
+          </form>
+        )
+      )}
+      {typed && <QuestionLog v={v} t={t} />}
+      {!typed && v.me.isGuesser && <p className="hint big">{t.waSayIt}</p>}
       {!v.me.isGuesser && v.guesser && <p className="muted big">{fmt(t.waGuessing, { name: guesserName })}</p>}
       <div className="phone-actions">
         {v.canKnow && <button className="primary" onClick={() => act("know")}>{t.waKnow}</button>}

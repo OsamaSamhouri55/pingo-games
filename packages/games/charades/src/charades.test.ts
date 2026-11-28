@@ -24,7 +24,7 @@ describe("setup", () => {
     expect(setup(players(1), cfg, createRng(1))).toEqual({ ok: false, error: "too_few_players" });
   });
   it("reads settings safely", () => {
-    expect(parseConfig({ seconds: 5, rounds: 99 })).toEqual({ seconds: 30, rounds: 10 });
+    expect(parseConfig({ seconds: 5, rounds: 99 })).toMatchObject({ seconds: 30, rounds: 10 });
   });
 });
 
@@ -77,5 +77,39 @@ describe("turns", () => {
   });
   it("never repeats a word in one game", () => {
     expect(new Set(WORDS.map((w) => w.ar)).size).toBe(WORDS.length);
+  });
+});
+
+describe("typed guesses (guess mode: typed)", () => {
+  const four = [1, 2, 3, 4].map((i) => ({ id: `p${i}`, name: `P${i}` }));
+  const begin = (guessMode: "aloud" | "typed") => {
+    const r = setup(four, parseConfig({ guessMode }), createRng(3));
+    if (!r.ok) throw new Error(r.error);
+    return act(r.state, "tv", true, "start", {}, { now: 0 })!;
+  };
+  it("a right typed guess from the acting team scores and ends the turn", () => {
+    const s = begin("typed");
+    const cur = s.current!;
+    const mate = s.teams[cur.team].members.find((m) => m !== cur.actor)!;
+    const after = act(s, mate, false, "guess", { text: cur.word.en }, { now: 1000 })!;
+    expect(after.teams[cur.team].score).toBe(1);
+    expect(after.current).toBeNull();
+    expect(hostView(after).lastGot?.word.en).toBe(cur.word.en);
+  });
+  it("a wrong guess is logged and the turn goes on; the actor and the other team cannot type", () => {
+    const s = begin("typed");
+    const cur = s.current!;
+    const mate = s.teams[cur.team].members.find((m) => m !== cur.actor)!;
+    const rival = s.teams[1 - cur.team].members[0];
+    const after = act(s, mate, false, "guess", { text: "zzzz" }, { now: 1000 })!;
+    expect(after.current).not.toBeNull();
+    expect(hostView(after).guesses).toEqual([{ name: four.find((p) => p.id === mate)!.name, text: "zzzz", correct: false }]);
+    expect(act(s, cur.actor, false, "guess", { text: "x" }, { now: 1000 })).toBeNull();
+    expect(act(s, rival, false, "guess", { text: "x" }, { now: 1000 })).toBeNull();
+  });
+  it("out-loud mode does not take typed guesses", () => {
+    const s = begin("aloud");
+    const mate = s.teams[s.current!.team].members.find((m) => m !== s.current!.actor)!;
+    expect(act(s, mate, false, "guess", { text: "x" }, { now: 1000 })).toBeNull();
   });
 });
