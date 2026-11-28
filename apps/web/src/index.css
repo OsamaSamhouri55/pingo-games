@@ -309,3 +309,15 @@ button.waiting { width: 100%; }
 .seat-row.pickable:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .seat-sheet { position: sticky; bottom: 12px; display: grid; gap: 10px; border: 2px solid var(--color-text); box-shadow: var(--shadow-hard); }
 .seat-sheet h3 { margin: 0; font-size: 20px; font-weight: 800; }
+
+/* Setup forms (design: setups): bordered setting rows, round steppers, switches, segments, notes */
+.stepper, .choice { border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); padding: 10px 12px; border-bottom-width: 2px; }
+.stepper-label { font-size: 17px; font-weight: 700; }
+.stepper-controls button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; border: 2px solid var(--color-text); background: var(--color-surface); box-shadow: none; font-size: 22px; font-weight: 800; }
+.choice .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.choice .chips button { min-height: 48px; box-shadow: none; }
+.switch { width: 52px; min-width: 52px; height: 30px; min-height: 30px; padding: 0; border-radius: var(--radius-full); border: 2px solid var(--color-border-strong); background: var(--color-border); position: relative; box-shadow: none; }
+.switch.on { background: var(--color-primary); border-color: var(--color-primary); }
+.switch-knob { position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--color-surface); transition: inset-inline-start var(--motion-micro) var(--ease-standard); }
+.switch.on .switch-knob { inset-inline-start: 25px; }
+.setting-note { margin: 0; padding: 8px 12px; border: 2px dashed var(--color-error); border-radius: var(--radius-md); color: var(--color-error); font-weight: 700; font-size: 14px; text-align: center; }

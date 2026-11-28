@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Choice, fmt, Reveal, Stepper, useCountdown } from "./ui";
+import { Choice, fmt, Reveal, SettingNote, Stepper, Toggle, useCountdown } from "./ui";
 import { MafiaAppPhone, MafiaAppTable } from "./mafia-app";
 import { reloadForNewVersion } from "./lib/version";
 import { SeenJeemPhone, SeenJeemTable, SJ_DEFAULTS, type SJSetupValue } from "./seen-jeem";
@@ -45,6 +45,9 @@ const MAFIA_TEAM = new Set<MafiaRole>(["mafia", "secretMafia", "mafiaJack"]);
 export function GameSetup({ t, players, send, error }: { t: Strings; players: LobbyPlayer[]; send: Send; error: string }) {
   const [game, setGame] = useState<"mafia" | "dakheel" | "seenJeem" | "fillList" | "secretHitler" | "boardQuiz" | "charades" | "whoAmI" | "drawing" | "wordChain" | "fiveRight" | "letters" | "scale" | "oneHint">("seenJeem");
   const [scRounds, setScRounds] = useState(4);
+  const [wcLives, setWcLives] = useState(3);
+  const [wcSeconds, setWcSeconds] = useState(12);
+  const [wcLoose, setWcLoose] = useState(true);
   const [ohRounds, setOhRounds] = useState(5);
   const lang: Lang = localStorage.getItem("pingo.lang") === "en" ? "en" : "ar";
   const [bqCats, setBqCats] = useState<string[]>([]);
@@ -122,8 +125,12 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
       ) : game === "wordChain" ? (
         <>
           <p className="muted small" style={{ margin: 0 }}>{t.wcRule}</p>
-          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
-          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "wordChain", config: {} })}>{t.startGame}</button>
+          <Stepper label={t.wcLivesSetting} value={wcLives} min={1} max={5} onChange={setWcLives} />
+          <Stepper label={t.wcTurnSeconds} value={wcSeconds} min={5} max={60} onChange={setWcSeconds} />
+          <Toggle label={t.wcLooseRule} value={wcLoose} onChange={setWcLoose} />
+          {wcLoose && <SettingNote>{t.wcLooseNote}</SettingNote>}
+          <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "wordChain", config: { lives: wcLives, turnSeconds: wcSeconds, loose: wcLoose } })}>{t.startGame}</button>
         </>
       ) : game === "drawing" ? (
         <>

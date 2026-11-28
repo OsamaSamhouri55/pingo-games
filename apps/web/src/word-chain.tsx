@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { WordChainHostView, WordChainPlayerView } from "@pingo/game-word-chain";
 import type { STRINGS } from "./lib/i18n";
-import { fmt } from "./ui";
+import { fmt, useCountdown } from "./ui";
 
 // سلسلة الكلمات (word chain). Players say the word out loud and type it.
 
@@ -12,6 +12,15 @@ export function WordChainTable({ view: v, t, send }: { view: WordChainHostView; 
   const act = (action: string) => send({ type: "action", action });
   const name = (id: string) => v.players.find((p) => p.id === id)?.name ?? "";
   const current = v.players.find((p) => p.current);
+  const { left, text } = useCountdown(v.endsAt);
+  // When the turn's time runs out, the big screen reports it once; the server checks the clock and takes a life.
+  const sentFor = useRef(0);
+  useEffect(() => {
+    if (!v.done && left <= 0 && sentFor.current !== v.endsAt) {
+      sentFor.current = v.endsAt;
+      act("timeout");
+    }
+  });
   return (
     <section className="stack">
       <p className="sj-question" style={{ margin: 0 }}>{t.wcRule}</p>
@@ -29,7 +38,7 @@ export function WordChainTable({ view: v, t, send }: { view: WordChainHostView; 
         <div className="phase day stack">
           <p className="big" style={{ margin: 0 }}>{current ? fmt(t.wcTurnOf, { name: current.name }) : ""}</p>
           <p className="sj-hint" style={{ fontSize: 48 }}>{v.lastLetter ? fmt(t.wcStarts, { letter: v.lastLetter }) : t.wcAnyWord}</p>
-          <div className="row-gap"><button className="ghost" onClick={() => act("timeout")}>{t.wcTimeout}</button></div>
+          <p className="timer small-timer" aria-live="off">{text}</p>
         </div>
       )}
       <div className="card stack">

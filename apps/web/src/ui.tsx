@@ -30,6 +30,23 @@ export function Choice<T extends string>({ label, value, options, onChange }: {
   );
 }
 
+// An on/off setting (design: setups). A real switch for screen readers.
+export function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="stepper">
+      <span className="stepper-label">{label}</span>
+      <button className={`switch ${value ? "on" : ""}`} role="switch" aria-checked={value} aria-label={label} onClick={() => onChange(!value)}>
+        <span className="switch-knob" />
+      </button>
+    </div>
+  );
+}
+
+// A short rule or hint under the settings (design: dashed red note).
+export function SettingNote({ children }: { children: ReactNode }) {
+  return <p className="setting-note">{children}</p>;
+}
+
 export function useCountdown(endsAt: number) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {

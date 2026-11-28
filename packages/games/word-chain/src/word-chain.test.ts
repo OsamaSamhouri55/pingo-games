@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { act, firstLetterOf, hostView, lastLetterOf, playerView, setup, type WordChainState } from "./index";
+import { act, endLetters, firstLetterOf, hostView, lastLetterOf, parseConfig, playerView, setup, startLetter, type WordChainState } from "./index";
 
 const ctx = { now: 0 };
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
@@ -9,7 +9,8 @@ function start(n = 3): WordChainState {
   return r.state;
 }
 const go = (s: WordChainState, actor: string, isHost: boolean, action: string, payload?: unknown) => {
-  const n = act(s, actor, isHost, action, payload, ctx);
+  // a timeout is only accepted once the turn's time has run out, so it is sent at the deadline
+  const n = act(s, actor, isHost, action, payload, action === "timeout" ? { now: s.endsAt } : ctx);
   if (!n) throw new Error(`${actor} ${action} refused`);
   return n;
 };
@@ -74,5 +75,49 @@ describe("hidden information (leak test)", () => {
       const extra = Object.keys(v).filter((k) => !(k in tv));
       expect(extra.every((k) => k === "me")).toBe(true);
     }
+  });
+});
+
+describe("settings (design: setups, Word chain)", () => {
+  it("reads lives, turn time and the loose rule safely, with the design defaults", () => {
+    expect(parseConfig({})).toEqual({ lives: 3, turnSeconds: 12, loose: true });
+    expect(parseConfig({ lives: 9, turnSeconds: 1, loose: false })).toEqual({ lives: 5, turnSeconds: 5, loose: false });
+  });
+  it("starts every player with the chosen lives and the turn clock running", () => {
+    const r = setup(players(2), parseConfig({ lives: 2, turnSeconds: 20 }), 1000);
+    if (!r.ok) throw new Error(r.error);
+    expect(Object.values(r.state.lives)).toEqual([2, 2]);
+    expect(r.state.endsAt).toBe(1000 + 20_000);
+  });
+  it("refuses a timeout before the turn's time has run out", () => {
+    const s = start();
+    expect(act(s, "tv", true, "timeout", {}, { now: s.endsAt - 5000 })).toBeNull();
+  });
+});
+
+describe("loose last-letter rule (spec 5.10)", () => {
+  it("lets ة be followed by ه or ت, and ى by ي", () => {
+    expect(endLetters("مدرسة", true)).toEqual(["ه", "ت"]);
+    expect(endLetters("مستشفى", true)).toEqual(["ي"]);
+    expect(startLetter("يوم", true)).toBe("ي");
+  });
+  it("ignores hamza: a final ء does not count, and hamza seats count as their letter", () => {
+    expect(endLetters("سماء", true)).toEqual(["ا"]);
+    expect(startLetter("أرنب", true)).toBe("ا");
+  });
+  it("with the rule off, the letter as written must match", () => {
+    expect(endLetters("مدرسة", false)).toEqual(["ة"]);
+    expect(startLetter("أرنب", false)).toBe("أ");
+  });
+  it("accepts a word starting with ت after a word ending in ة, only with the loose rule", () => {
+    const loose = setup(players(2), parseConfig({ loose: true }));
+    const strict = setup(players(2), parseConfig({ loose: false }));
+    if (!loose.ok || !strict.ok) throw new Error("setup");
+    let a = go(loose.state, "p0", false, "word", { text: "مدرسة" });
+    a = go(a, "p1", false, "word", { text: "تفاح" });
+    expect(a.lives.p1).toBe(3);
+    let b = go(strict.state, "p0", false, "word", { text: "مدرسة" });
+    b = go(b, "p1", false, "word", { text: "تفاح" });
+    expect(b.lives.p1).toBe(2);
   });
 });

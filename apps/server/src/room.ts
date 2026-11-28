@@ -306,7 +306,7 @@ export class Room {
         if (!r.ok) return this.send(ws, { type: "error", message: r.error });
         await this.saveGame({ id: "fiveRight", state: r.state });
       } else if (msg.game === "wordChain") {
-        const r = wc.setup(players);
+        const r = wc.setup(players, wc.parseConfig(msg.config), Date.now());
         if (!r.ok) return this.send(ws, { type: "error", message: r.error });
         await this.saveGame({ id: "wordChain", state: r.state });
       } else if (msg.game === "drawing") {
