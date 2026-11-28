@@ -1,6 +1,6 @@
 # Pingo progress
 
-Last updated: 28 Nov 2026
+Last updated: 29 Nov 2026
 
 ## Live (pingoapp.me)
 - Web: Cloudflare Pages project `pingo-web`, production branch `production`.
@@ -14,6 +14,13 @@ Last updated: 28 Nov 2026
 - Milestone 1 (platform): partly done. Done: TV host screen with code and QR, phone join, seats kept on reconnect, reconnect and heartbeat,
   kick, Arabic and English, rooms expire after 12 hours idle, accounts and sign-in, saved games per player, signed-in user shown in the top bar.
   Not done: admin PIN, phones-only and pass-and-play modes, saved setups, remote-friends TV view, Playwright tests.
+
+## Design plan (M0–M8, from the Pingo App Game Assets folder)
+- M0–M4 done. M5 (game screens): Mafia, Al-Dakheel, Fill the list, Charades, Who am I, Drawing, Word chain, Five right, Letters and
+  Secret Hitler redesigned (29 Nov). Letters gained tile exchange, a "word not accepted" notice (only that player sees it) and a bingo screen;
+  the Letters board is always right to left so Arabic words read correctly in English mode.
+- Next: Cipher (new game), then the Answer Right and board quiz screens; then M6 (results, history, state screens), M7, M8.
+- Letters design shows premium squares (green corners, red diagonals); our scoring has only the centre double, so they are not drawn. Owner call.
 
 ## Games
 - Answer Right (جاوب صح), board quiz (جاوب بالرقم), Letters (حروف), Five right, Fill the list, Al-Dakheel, Charades, Who am I, Drawing,
