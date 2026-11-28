@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { createRng } from "@pingo/engine";
+import { act, CATEGORIES, hostView, playerView, setup } from "./index";
+
+const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `Player ${i}` }));
+function start(n: number, opts: { spies?: number; categoryId?: string } = {}, seed = 5) {
+  const r = setup(players(n), opts, createRng(seed), 1_000);
+  if (!r.ok) throw new Error(r.error);
+  return r.state;
+}
+
+describe("Al-Dakheel word lists", () => {
+  it("has 4 categories with 50 unique bilingual items each", () => {
+    expect(CATEGORIES.length).toBeGreaterThanOrEqual(4);
+    for (const c of CATEGORIES) {
+      expect(c.items).toHaveLength(50);
+      expect(new Set(c.items.map((i) => i.ar)).size).toBe(50);
+      expect(c.items.every((i) => i.ar && i.en)).toBe(true);
+    }
+  });
+});
+
+describe("Al-Dakheel rules", () => {
+  it("one spy by default; the host can choose more, leaving at least 2 who share the word", () => {
+    expect(start(6).spyIds).toHaveLength(1);
+    expect(start(6, { spies: 2 }).spyIds).toHaveLength(2);
+    expect(start(6, { spies: 3 }).spyIds).toHaveLength(3);
+    expect(start(5, { spies: 9 }).spyIds).toHaveLength(3);
+    expect(start(5, { spies: 0 }).spyIds).toHaveLength(1);
+  });
+  it("spies are picked at random", () => {
+    const picked = new Set(Array.from({ length: 30 }, (_, seed) => start(6, {}, seed).spyIds[0]));
+    expect(picked.size).toBeGreaterThan(3);
+  });
+  it("uses the category the host picked", () => {
+    for (const c of CATEGORIES) expect(start(5, { categoryId: c.id }).categoryId).toBe(c.id);
+    expect(setup(players(5), { categoryId: "nope" }, createRng(1), 0)).toEqual({ ok: false, error: "bad_category" });
+  });
+  it("everyone except the spy gets the same word", () => {
+    const s = start(7);
+    const words = s.players.filter((p) => !s.spyIds.includes(p.id)).map((p) => JSON.stringify((playerView(s, p.id) as { word?: unknown }).word));
+    expect(new Set(words).size).toBe(1);
+    expect(words[0]).not.toBe(undefined);
+  });
+  it("the spy only learns they are the spy: no word, no list", () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const s = start(6, { categoryId: "food" }, seed);
+      const v = playerView(s, s.spyIds[0]);
+      const word = CATEGORIES.find((c) => c.id === "food")!.items[s.itemIndex];
+      expect(v.kind === "player" && v.spy).toBe(true);
+      const json = JSON.stringify(v);
+      expect(json).not.toContain(word.ar);
+      expect(json).not.toContain(word.en);
+      expect(json).not.toContain("items");
+    }
+  });
+  it("the TV shows the category but neither spy nor word until the host reveals", () => {
+    const s = start(5, { categoryId: "places" });
+    const before = hostView(s);
+    expect(before.category.en).toBe("Places");
+    expect(before.spies).toBeUndefined();
+    expect(before.word).toBeUndefined();
+    expect(act(s, false, "reveal")).toBeNull();
+    const after = hostView(act(s, true, "reveal")!);
+    expect(after.spies).toHaveLength(1);
+    expect(after.word).toEqual(CATEGORIES[0].items[s.itemIndex]);
+  });
+  it("rejects fewer than 3 players", () => {
+    expect(setup(players(2), {}, createRng(1), 0)).toEqual({ ok: false, error: "too_few_players" });
+  });
+});

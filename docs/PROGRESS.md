@@ -1,0 +1,47 @@
+# Pingo progress
+
+Last updated: 28 Nov 2026
+
+## Live (pingoapp.me)
+- Web: Cloudflare Pages project `pingo-web`, production branch `production`.
+- Server: Worker `pingo-server` with the `Room` Durable Object and D1 `pingo-db`. Routes `pingoapp.me/api/*` and `/ws/*` go to the Worker.
+- Google sign-in is configured (client ID and secret set as Worker secrets; `PUBLIC_ORIGIN` = https://pingoapp.me).
+- Login rate limit is live (5 failed attempts per username or IP in 15 minutes).
+
+## Milestones
+- Milestone −1 (domain): done. pingoapp.me is active; www still needs redirecting to the root.
+- Milestone 0 (setup): accepted. Not done: Playwright, lint and format config.
+- Milestone 1 (platform): partly done. Done: TV host screen with code and QR, phone join, seats kept on reconnect, reconnect and heartbeat,
+  kick, Arabic and English, rooms expire after 12 hours idle, accounts and sign-in, saved games per player, signed-in user shown in the top bar.
+  Not done: admin PIN, phones-only and pass-and-play modes, saved setups, remote-friends TV view, Playwright tests.
+
+## Games
+- Answer Right (جاوب صح), board quiz (جاوب بالرقم), Letters (حروف), Five right, Fill the list, Al-Dakheel, Charades, Who am I, Drawing,
+  Word chain, Secret Hitler, Mafia (human and app narrator): built and tested.
+- The Scale (المقياس), the first original game: built, live, not playtested on phones.
+- One Hint (تلميح واحد), the second original game: built, live, not playtested on phones.
+- No-repeat rules (28 Nov): Answer Right, board quiz, charades, drawing, who am I, five right, fill the list, Al-Dakheel. Seen items are
+  stored per logged-in player and excluded from the next game (falls back to a new cycle when the bank runs out). One Hint is also no-repeat.
+
+## Question bank
+- Capitals batch from Wikidata (CC0): 192 new questions. Owner reviewed.
+- Batch 5 (28 Nov): 67 new questions for riddles, proverbs, languages, Arab film, World Cup, Champions League, coaches, careers, numbers,
+  leagues, captains, Messi, Ronaldo, El Clásico, Barcelona, Real Madrid. Facts marked for review still need the owner's check.
+- Not yet: English letters, clue categories (which country, which city, guess the player), more original logo badges,
+  map outlines for 18 countries.
+
+## Tests
+- All packages pass: engine 22, shared 6, games (mafia 50, board quiz 13, secret Hitler 22, seen Jeem 22, Scale 7, One Hint 7, and the rest), server 9.
+- End-to-end socket scripts in `tests/e2e` (7 scripts) pass against a local server, with each simulated player signed in as its own test account. They run locally only; live checks need Playwright.
+
+## Known issues
+- The top bar may crowd on narrow phones (name, sign-out, status, language toggle).
+- Repeat rules are "seen by any logged-in player in the room" (stricter than per-phone tracking).
+
+## Next
+- Playwright (`pnpm test:browser`, local only): sign-in name and sign-out; One Hint happy path (host + 3 phones); The Scale happy path. All pass. More games to add.
+- Phone join bug (since sign-in): phones could not see themselves in the lobby. Fixed and deployed 28 Nov.
+- Owner playtests on real phones (The Scale, One Hint, no-repeat rules, Letters, board quiz, Answer Right).
+- Owner review of flagged facts; Secret Hitler and board game rule notes; flags licence; logo approach.
+- Remaining games (auction, Codenames-style, Telestrations-style, Jackbox-style), admin PIN, phones-only and pass-and-play modes, saved setups,
+  www redirect, first git commit (repository initialised, nothing committed).

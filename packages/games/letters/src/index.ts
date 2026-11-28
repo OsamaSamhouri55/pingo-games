@@ -1,0 +1,176 @@
+import type { Rng } from "@pingo/engine";
+import { TILES, POINTS } from "./tiles";
+
+// Word tiles (حروف): a 15 × 15 board, players build words from their rack of seven letters. Every word must be in the
+// dictionary. The first word covers the centre square. Points: each letter's value, the centre square doubles the
+// first word, and using all seven tiles earns 10 extra points. The game ends when a player has used all tiles and
+// the bag is empty, or after everyone has passed twice.
+
+export const SIZE = 15;
+export const CENTER = 7;
+export const RACK = 7;
+export const BINGO = 10;
+
+export type Board = (string | null)[][];
+export interface Placement { row: number; col: number; ch: string }
+export interface LettersState {
+  players: { id: string; name: string }[];
+  board: Board;
+  racks: Record<string, string[]>;
+  bag: string[];
+  scores: Record<string, number>;
+  turn: number;
+  passes: number;
+  moves: { playerId: string; words: string[]; points: number }[];
+  done: boolean;
+}
+
+export type SetupResult = { ok: true; state: LettersState } | { ok: false; error: "too_few_players" };
+
+export function freshBag(rng: Rng): string[] {
+  return rng.shuffle(TILES.flatMap((t) => Array.from({ length: t.count }, () => t.ch)));
+}
+
+export function setup(players: { id: string; name: string }[], rng: Rng): SetupResult {
+  if (players.length < 2) return { ok: false, error: "too_few_players" };
+  const bag = freshBag(rng);
+  const racks: Record<string, string[]> = {};
+  for (const p of players) racks[p.id] = bag.splice(0, RACK);
+  return {
+    ok: true,
+    state: {
+      players, board: Array.from({ length: SIZE }, () => Array<string | null>(SIZE).fill(null)), racks, bag,
+      scores: Object.fromEntries(players.map((p) => [p.id, 0])), turn: 0, passes: 0, moves: [], done: false,
+    },
+  };
+}
+
+// Takes letters from a rack (as a multiset). Returns the remaining rack, or null if a letter is missing.
+function takeFromRack(rack: string[], letters: string[]): string[] | null {
+  const left = [...rack];
+  for (const ch of letters) {
+    const i = left.indexOf(ch);
+    if (i < 0) return null;
+    left.splice(i, 1);
+  }
+  return left;
+}
+
+const inside = (r: number, c: number) => r >= 0 && c >= 0 && r < SIZE && c < SIZE;
+
+// The word running through (row, col) in a direction, as a list of positions and letters.
+function run(board: Board, row: number, col: number, dr: number, dc: number) {
+  let r = row, c = col;
+  while (inside(r - dr, c - dc) && board[r - dr][c - dc]) { r -= dr; c -= dc; }
+  const cells: { row: number; col: number; ch: string }[] = [];
+  while (inside(r, c) && board[r][c]) { cells.push({ row: r, col: c, ch: board[r][c]! }); r += dr; c += dc; }
+  return cells;
+}
+
+export interface Ctx { dictionary: Set<string> }
+
+export function act(state: LettersState, actor: string, action: string, payload: unknown, ctx: Ctx): LettersState | null {
+  if (state.done) return null;
+  const s = JSON.parse(JSON.stringify(state)) as LettersState;
+  if (s.players[s.turn].id !== actor) return null;
+  const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;
+
+  if (action === "pass") {
+    s.passes += 1;
+    s.turn = (s.turn + 1) % s.players.length;
+    if (s.passes >= s.players.length * 2) s.done = true;
+    return s;
+  }
+  if (action !== "play" || !Array.isArray(p.placements)) return null;
+  const placements = (p.placements as unknown[]).filter((x): x is Placement => !!x && typeof x === "object")
+    .map((x) => ({ row: Number((x as Placement).row), col: Number((x as Placement).col), ch: String((x as Placement).ch) }));
+  if (placements.length === 0 || placements.some((x) => !inside(x.row, x.col) || !POINTS[x.ch] || s.board[x.row][x.col])) return null;
+  const seen = new Set(placements.map((x) => `${x.row},${x.col}`));
+  if (seen.size !== placements.length) return null;
+
+  const rows = new Set(placements.map((x) => x.row));
+  const cols = new Set(placements.map((x) => x.col));
+  if (rows.size > 1 && cols.size > 1) return null;          // all tiles in one line
+  const rest = takeFromRack(s.racks[actor], placements.map((x) => x.ch));
+  if (!rest) return null;                                    // letters not in the rack
+
+  // Place the tiles, then check the main word and every cross word.
+  const board = s.board.map((r) => [...r]);
+  for (const x of placements) board[x.row][x.col] = x.ch;
+  const firstMove = s.board.every((r) => r.every((c) => !c));
+  const horizontal = rows.size === 1 && placements.length > 1 ? true : rows.size === 1 && cols.size === 1 ? true : false;
+  const dr = horizontal ? 0 : 1, dc = horizontal ? 1 : 0;
+  const main = run(board, placements[0].row, placements[0].col, dr, dc);
+  const mainWord = main.map((c) => c.ch).join("");
+  const covered = main.filter((c) => seen.has(`${c.row},${c.col}`)).length;
+  if (covered !== placements.length) return null;            // tiles must form one unbroken word
+  if (firstMove && !main.some((c) => c.row === CENTER && c.col === CENTER)) return null;
+  if (!firstMove && !main.some((c) => !seen.has(`${c.row},${c.col}`)) && placements.every((x) => !adjacentOld(s.board, x.row, x.col))) return null;
+  if (mainWord.length < 2 || !ctx.dictionary.has(mainWord)) return null;
+
+  const words = [mainWord];
+  let points = 0;
+  const cells = new Set<string>();
+  const scoreCells = (list: { row: number; col: number; ch: string }[]) => list.reduce((n, c) => n + POINTS[c.ch], 0);
+  const wordCells = [...main];
+  let multiplier = firstMove && main.some((c) => c.row === CENTER && c.col === CENTER) ? 2 : 1;
+  points += scoreCells(wordCells) * multiplier;
+  wordCells.forEach((c) => cells.add(`${c.row},${c.col}`));
+  for (const x of placements) {
+    const cross = run(board, x.row, x.col, horizontal ? 1 : 0, horizontal ? 0 : 1);
+    if (cross.length > 1) {
+      const w = cross.map((c) => c.ch).join("");
+      if (!ctx.dictionary.has(w)) return null;
+      words.push(w);
+      points += scoreCells(cross) * (firstMove ? 1 : 1);
+    }
+  }
+  if (placements.length === RACK) points += BINGO;
+
+  s.board = board;
+  s.racks[actor] = rest;
+  const need = Math.min(RACK - rest.length, s.bag.length);
+  s.racks[actor].push(...s.bag.splice(0, need));
+  s.scores[actor] += points;
+  s.moves.push({ playerId: actor, words, points });
+  s.passes = 0;
+  if (s.racks[actor].length === 0 && s.bag.length === 0) s.done = true;
+  s.turn = (s.turn + 1) % s.players.length;
+  return s;
+}
+
+// True if a square next to (row,col) already has a tile.
+function adjacentOld(board: Board, row: number, col: number): boolean {
+  return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dr, dc]) => inside(row + dr, col + dc) && !!board[row + dr][col + dc]);
+}
+
+export interface LettersHostView {
+  game: "letters"; kind: "table";
+  board: Board;
+  players: { id: string; name: string; score: number; tiles: number; turn: boolean }[];
+  bagLeft: number;
+  lastMoves: { name: string; words: string[]; points: number }[];
+  done: boolean;
+  winners: string[];
+}
+export interface LettersPlayerView extends Omit<LettersHostView, "kind"> { kind: "player"; me: { id: string; rack: string[]; isMyTurn: boolean } }
+
+function base(s: LettersState): LettersHostView {
+  const name = (id: string) => s.players.find((p) => p.id === id)?.name ?? "";
+  const best = Math.max(...Object.values(s.scores));
+  return {
+    game: "letters", kind: "table",
+    board: s.board,
+    players: s.players.map((p, i) => ({ id: p.id, name: p.name, score: s.scores[p.id], tiles: s.racks[p.id].length, turn: !s.done && i === s.turn })),
+    bagLeft: s.bag.length,
+    lastMoves: s.moves.slice(-5).map((m) => ({ name: name(m.playerId), words: m.words, points: m.points })),
+    done: s.done,
+    winners: s.done ? s.players.filter((p) => s.scores[p.id] === best).map((p) => p.id) : [],
+  };
+}
+export function hostView(s: LettersState): LettersHostView { return base(s); }
+export function playerView(s: LettersState, id: string): LettersPlayerView | LettersHostView {
+  if (!s.racks[id]) return base(s);
+  return { ...base(s), kind: "player", me: { id, rack: s.racks[id], isMyTurn: !s.done && s.players[s.turn].id === id } };
+}
+export { DICTIONARY, STARTER_WORDS } from "./dictionary";

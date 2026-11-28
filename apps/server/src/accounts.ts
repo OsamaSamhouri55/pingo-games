@@ -1,0 +1,142 @@
+import { clearCookie, hashPassword, hashToken, newSessionToken, sessionCookie, SESSION_DAYS, tokenFromCookie, validPassword, validUsername, verifyPassword } from "./auth";
+
+// Account routes: /api/auth/*. Passwords are hashed; sessions are HTTP-only cookies whose tokens are stored hashed.
+
+export interface AccountEnv { DB: D1Database; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string }
+
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
+
+async function startSession(env: AccountEnv, userId: string): Promise<string> {
+  const token = newSessionToken();
+  const expires = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
+  await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(await hashToken(token), userId, expires).run();
+  return token;
+}
+
+// The logged-in user for a request, or null.
+export async function currentUser(env: AccountEnv, request: Request): Promise<{ id: string; displayName: string; username: string | null } | null> {
+  const token = tokenFromCookie(request.headers.get("cookie"));
+  if (!token) return null;
+  const row = await env.DB.prepare(
+    "SELECT u.id, u.display_name AS displayName, u.username FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?",
+  ).bind(await hashToken(token), Math.floor(Date.now() / 1000)).first<{ id: string; displayName: string; username: string | null }>();
+  return row ?? null;
+}
+
+export async function handleAccount(request: Request, env: AccountEnv, url: URL): Promise<Response | null> {
+  if (!url.pathname.startsWith("/api/auth/")) return null;
+  const path = url.pathname;
+
+  if (path === "/api/auth/register" && request.method === "POST") {
+    const body = (await request.json().catch(() => null)) as { username?: string; password?: string; displayName?: string } | null;
+    const username = body?.username?.trim() ?? "";
+    const password = body?.password ?? "";
+    const displayName = (body?.displayName?.trim() || username).slice(0, 20);
+    if (!validUsername(username)) return json({ error: "bad_username" }, 400);
+    if (!validPassword(password)) return json({ error: "bad_password" }, 400);
+    const { hash, salt } = await hashPassword(password);
+    const id = crypto.randomUUID();
+    try {
+      await env.DB.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt) VALUES (?, ?, ?, ?, ?)")
+        .bind(id, username, displayName, hash, salt).run();
+    } catch (e) {
+      // only a clash on the username is "taken"; any other database fault is a server error
+      if (String(e).includes("UNIQUE")) return json({ error: "username_taken" }, 409);
+      return json({ error: "server_error" }, 500);
+    }
+    const token = await startSession(env, id);
+    return json({ id, username, displayName }, 201, { "set-cookie": sessionCookie(token) });
+  }
+
+  if (path === "/api/auth/login" && request.method === "POST") {
+    const body = (await request.json().catch(() => null)) as { username?: string; password?: string } | null;
+    const username = (body?.username ?? "").trim().toLowerCase();
+    const keys = [`u:${username}`, `ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`];
+    if (await isLocked(env, keys)) return json({ error: "too_many_attempts" }, 429);
+    const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE username = ?")
+      .bind(body?.username ?? "").first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null }>();
+    // same answer whether the username or the password is wrong
+    if (!user || !user.hash || !user.salt || !(await verifyPassword(body?.password ?? "", user.hash, user.salt))) {
+      await recordFailure(env, keys);
+      return json({ error: "wrong_credentials" }, 401);
+    }
+    await clearFailures(env, keys);
+    const token = await startSession(env, user.id);
+    return json({ id: user.id, username: user.username, displayName: user.displayName }, 200, { "set-cookie": sessionCookie(token) });
+  }
+
+  if (path === "/api/auth/logout" && request.method === "POST") {
+    const token = tokenFromCookie(request.headers.get("cookie"));
+    if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await hashToken(token)).run();
+    return json({ ok: true }, 200, { "set-cookie": clearCookie() });
+  }
+
+  if (path === "/api/auth/me" && request.method === "GET") {
+    const user = await currentUser(env, request);
+    return user ? json(user) : json({ error: "not_logged_in" }, 401);
+  }
+
+  // Google sign-in. Needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (set as secrets once the owner creates them).
+  if (path === "/api/auth/google" && request.method === "GET") {
+    if (!env.GOOGLE_CLIENT_ID) return json({ error: "google_not_configured" }, 503);
+    const state = newSessionToken();
+    const redirect = `${env.PUBLIC_ORIGIN ?? url.origin}/api/auth/google/callback`;
+    const params = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: redirect, response_type: "code", scope: "openid profile", state });
+    return new Response(null, { status: 302, headers: { location: `https://accounts.google.com/o/oauth2/v2/auth?${params}`, "set-cookie": `pingo_oauth=${state}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600` } });
+  }
+
+  if (path === "/api/auth/google/callback" && request.method === "GET") {
+    if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return json({ error: "google_not_configured" }, 503);
+    const code = url.searchParams.get("code");
+    const state = url.searchParams.get("state");
+    const cookieState = request.headers.get("cookie")?.match(/pingo_oauth=([0-9a-f]{64})/)?.[1];
+    if (!code || !state || state !== cookieState) return json({ error: "bad_state" }, 400);
+    const redirect = `${env.PUBLIC_ORIGIN ?? url.origin}/api/auth/google/callback`;
+    const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: redirect, grant_type: "authorization_code" }),
+    });
+    if (!tokenRes.ok) return json({ error: "google_exchange_failed" }, 502);
+    const { access_token } = (await tokenRes.json()) as { access_token: string };
+    const info = (await (await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { authorization: `Bearer ${access_token}` } })).json()) as { sub: string; name?: string };
+    let user = await env.DB.prepare("SELECT id FROM users WHERE google_sub = ?").bind(info.sub).first<{ id: string }>();
+    if (!user) {
+      const id = crypto.randomUUID();
+      await env.DB.prepare("INSERT INTO users (id, display_name, google_sub) VALUES (?, ?, ?)").bind(id, (info.name ?? "Player").slice(0, 20), info.sub).run();
+      user = { id };
+    }
+    const token = await startSession(env, user.id);
+    return new Response(null, { status: 302, headers: { location: "/", "set-cookie": sessionCookie(token) } });
+  }
+
+  return json({ error: "not_found" }, 404);
+}
+
+// Login rate limit: after MAX_FAILS failed sign-ins for a username or an IP within WINDOW_MS, sign-ins are refused until the window passes.
+const MAX_FAILS = 5;
+const WINDOW_MS = 15 * 60 * 1000;
+
+async function isLocked(env: AccountEnv, keys: string[]): Promise<boolean> {
+  const now = Date.now();
+  for (const key of keys) {
+    const row = await env.DB.prepare("SELECT fails, window_start AS start FROM login_attempts WHERE key = ?").bind(key).first<{ fails: number; start: number }>();
+    if (row && now - row.start < WINDOW_MS && row.fails >= MAX_FAILS) return true;
+  }
+  return false;
+}
+
+async function recordFailure(env: AccountEnv, keys: string[]): Promise<void> {
+  const now = Date.now();
+  for (const key of keys) {
+    await env.DB.prepare(`INSERT INTO login_attempts (key, fails, window_start) VALUES (?, 1, ?)
+      ON CONFLICT(key) DO UPDATE SET
+        fails = CASE WHEN ? - window_start < ? THEN fails + 1 ELSE 1 END,
+        window_start = CASE WHEN ? - window_start < ? THEN window_start ELSE ? END`)
+      .bind(key, now, now, WINDOW_MS, now, WINDOW_MS, now).run();
+  }
+}
+
+async function clearFailures(env: AccountEnv, keys: string[]): Promise<void> {
+  for (const key of keys) await env.DB.prepare("DELETE FROM login_attempts WHERE key = ?").bind(key).run();
+}

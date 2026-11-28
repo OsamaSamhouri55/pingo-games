@@ -1,0 +1,135 @@
+import { unseenFirst, type Rng } from "@pingo/engine";
+import { CARDS, type Card } from "./cards";
+
+// أنا مين (who am I): each player holds a secret card that only the others can see. Players ask yes/no questions
+// out loud. The first player who says "I know" guesses; the host marks it right (one point, new round) or wrong
+// (that player is out for the round). A player's own card is never sent to their own phone.
+
+export interface WAIConfig { rounds: number }
+export const parseConfig = (raw: unknown): WAIConfig => {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return { rounds: typeof r.rounds === "number" && Number.isFinite(r.rounds) ? Math.min(10, Math.max(1, Math.round(r.rounds))) : 3 };
+};
+
+export interface WAIState {
+  config: WAIConfig;
+  players: { id: string; name: string }[];
+  scores: Record<string, number>;
+  cards: Record<string, Card>;     // playerId → their secret card
+  guesser: string | null;         // who said "I know" this round
+  out: string[];                  // players whose guess was wrong this round
+  round: number;
+  done: boolean;
+  avoid: string[];                // keys of cards seen before this game (other games)
+  used: string[];                 // keys of cards dealt in this game
+}
+
+export type SetupResult = { ok: true; state: WAIState } | { ok: false; error: "too_few_players" };
+
+export const cardKey = (c: Card) => "card:" + c.en;
+
+function deal(players: { id: string }[], rng: Rng, avoid: ReadonlySet<string>): Record<string, Card> {
+  return Object.fromEntries(unseenFirst(CARDS, cardKey, avoid, rng).slice(0, players.length).map((c, i) => [players[i].id, c]));
+}
+
+// Deals a fresh set of cards and remembers them, so a card does not come back in this game until the list runs out.
+function dealTo(s: WAIState, rng: Rng) {
+  s.cards = deal(s.players, rng, new Set([...s.avoid, ...s.used]));
+  s.used.push(...Object.values(s.cards).map(cardKey));
+}
+
+export function setup(players: { id: string; name: string }[], config: WAIConfig, rng: Rng, avoid: ReadonlySet<string> = new Set()): SetupResult {
+  if (players.length < 2) return { ok: false, error: "too_few_players" };
+  const s: WAIState = {
+    config, players, scores: Object.fromEntries(players.map((p) => [p.id, 0])), cards: {}, guesser: null, out: [], round: 1, done: false,
+    avoid: [...avoid], used: [],
+  };
+  dealTo(s, rng);
+  return { ok: true, state: s };
+}
+
+export interface Ctx { rng: Rng }
+
+export function act(state: WAIState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): WAIState | null {
+  if (state.done) return null;
+  const s = JSON.parse(JSON.stringify(state)) as WAIState;
+  const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;
+  let ok = false;
+  switch (action) {
+    case "know": // a player says "I know who I am"
+      if (s.guesser || s.out.includes(actor) || !s.players.some((x) => x.id === actor)) break;
+      s.guesser = actor;
+      ok = true;
+      break;
+    case "judge": // the host marks the guess
+      if (!isHost || !s.guesser) break;
+      if (p.correct === true) {
+        s.scores[s.guesser] += 1;
+        dealTo(s, ctx.rng); // a new round: new cards
+        s.guesser = null;
+        s.out = [];
+        s.round += 1;
+        if (s.round > s.config.rounds) s.done = true;
+      } else {
+        s.out.push(s.guesser);
+        s.guesser = null;
+        // everyone who is out has guessed wrong: the round is over, so new cards
+        if (s.out.length >= s.players.length) {
+          dealTo(s, ctx.rng);
+          s.out = [];
+          s.round += 1;
+          if (s.round > s.config.rounds) s.done = true;
+        }
+      }
+      ok = true;
+      break;
+    case "end":
+      if (!isHost) break;
+      s.done = true;
+      ok = true;
+      break;
+  }
+  return ok ? s : null;
+}
+
+export interface WAIHostView {
+  game: "whoAmI"; kind: "table";
+  players: { id: string; name: string; score: number; out: boolean; guessing: boolean }[];
+  round: number;
+  rounds: number;
+  guesser: string | null;
+  done: boolean;
+  winners: string[];
+}
+export interface WAIPlayerView extends Omit<WAIHostView, "kind"> {
+  kind: "player";
+  me: { id: string; out: boolean; isGuesser: boolean };
+  canKnow: boolean;
+  cardsOfOthers: { id: string; name: string; card: Card }[];   // everyone else's card, but never my own
+}
+
+function base(s: WAIState): WAIHostView {
+  const best = Math.max(...Object.values(s.scores));
+  return {
+    game: "whoAmI", kind: "table",
+    players: s.players.map((p) => ({ id: p.id, name: p.name, score: s.scores[p.id], out: s.out.includes(p.id), guessing: s.guesser === p.id })),
+    round: Math.min(s.round, s.config.rounds),
+    rounds: s.config.rounds,
+    guesser: s.guesser,
+    done: s.done,
+    winners: s.done ? s.players.filter((p) => s.scores[p.id] === best).map((p) => p.id) : [],
+  };
+}
+
+export function hostView(s: WAIState): WAIHostView { return base(s); }
+
+export function playerView(s: WAIState, id: string): WAIPlayerView | WAIHostView {
+  if (!s.players.some((p) => p.id === id)) return base(s);
+  return {
+    ...base(s),
+    kind: "player",
+    me: { id, out: s.out.includes(id), isGuesser: s.guesser === id },
+    canKnow: !s.done && !s.guesser && !s.out.includes(id),
+    cardsOfOthers: s.players.filter((p) => p.id !== id).map((p) => ({ id: p.id, name: p.name, card: s.cards[p.id] })),
+  };
+}

@@ -1,0 +1,458 @@
+import { useEffect, useState } from "react";
+import { Choice, fmt, Reveal, Stepper, useCountdown } from "./ui";
+import { MafiaAppPhone, MafiaAppTable } from "./mafia-app";
+import { reloadForNewVersion } from "./lib/version";
+import { SeenJeemPhone, SeenJeemTable, SJ_DEFAULTS, type SJSetupValue } from "./seen-jeem";
+import type { SJHostView, SJPlayerView } from "@pingo/game-seen-jeem";
+import type { FLHostView, FLPlayerView } from "@pingo/game-fill-the-list";
+import { FillListPhone, FillListTable } from "./fill-the-list";
+import { SecretHitlerPhone, SecretHitlerTable } from "./secret-hitler";
+import { BoardQuizPhone, BoardQuizTable, bqPlayableCategories } from "./board-quiz";
+import { CharadesPhone, CharadesTable } from "./charades";
+import { WhoAmIPhone, WhoAmITable } from "./who-am-i";
+import { DrawingPhone, DrawingTable } from "./drawing";
+import { WordChainPhone, WordChainTable } from "./word-chain";
+import { FiveRightPhone, FiveRightTable } from "./five-right";
+import { ScalePhone, ScaleTable } from "./scale";
+import { OneHintPhone, OneHintTable } from "./one-hint";
+import type { HintHostView, HintPlayerView } from "@pingo/game-one-hint";
+import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale";
+import { LettersPhone, LettersTable } from "./letters";
+import type { LettersHostView, LettersPlayerView } from "@pingo/game-letters";
+import type { FiveHostView, FivePlayerView } from "@pingo/game-five-right";
+import type { WordChainHostView, WordChainPlayerView } from "@pingo/game-word-chain";
+import type { DrawHostView, DrawPlayerView } from "@pingo/game-drawing";
+import type { WAIHostView, WAIPlayerView } from "@pingo/game-who-am-i";
+import type { CharadesHostView, CharadesPlayerView } from "@pingo/game-charades";
+import type { BQHostView, BQPlayerView } from "@pingo/game-board-quiz";
+import type { SHHostView, SHPlayerView } from "@pingo/game-secret-hitler";
+import {
+  auto, SPECIAL_ROLES, suggestCounts,
+  type AppHostView, type AppPlayerView, type AppRules, type MafiaHostView, type MafiaNarratorView, type MafiaPlayerView, type MafiaRole, type RoleCounts,
+} from "@pingo/game-mafia";
+import type { DakheelHostView, DakheelPlayerView } from "@pingo/game-dakheel";
+import type { Lang, STRINGS } from "./lib/i18n";
+
+type Strings = (typeof STRINGS)[Lang];
+type Send = (msg: object) => void;
+type LobbyPlayer = { playerId: string; name: string };
+type Name = { ar: string; en: string };
+
+const CATEGORY_IDS = ["places", "food", "people", "things"] as const;
+const MAFIA_TEAM = new Set<MafiaRole>(["mafia", "secretMafia", "mafiaJack"]);
+
+// ---------------- TV: choose a game and its settings ----------------
+export function GameSetup({ t, players, send, error }: { t: Strings; players: LobbyPlayer[]; send: Send; error: string }) {
+  const [game, setGame] = useState<"mafia" | "dakheel" | "seenJeem" | "fillList" | "secretHitler" | "boardQuiz" | "charades" | "whoAmI" | "drawing" | "wordChain" | "fiveRight" | "letters" | "scale" | "oneHint">("seenJeem");
+  const [scRounds, setScRounds] = useState(4);
+  const [ohRounds, setOhRounds] = useState(5);
+  const lang: Lang = localStorage.getItem("pingo.lang") === "en" ? "en" : "ar";
+  const [bqCats, setBqCats] = useState<string[]>([]);
+  const [chRounds, setChRounds] = useState(3);
+  const [waRounds, setWaRounds] = useState(3);
+  const [drRounds, setDrRounds] = useState(2);
+  const [frPrompts, setFrPrompts] = useState(3);
+  const [frSeconds, setFrSeconds] = useState(60);
+  const [drSeconds, setDrSeconds] = useState(90);
+  const [chSeconds, setChSeconds] = useState(60);
+  const [bqNames, setBqNames] = useState<[string, string]>(["", ""]);
+  const [flc, setFlc] = useState({ mode: "race" as "race" | "turns", teams: 2, lists: 3, raceSeconds: 90, turnSeconds: 15 });
+  const flProblem = players.length < 2 || (flc.teams > 0 && players.length < 2) ? fmt(t.needMin, { min: 2, have: players.length }) : "";
+  const [sj, setSj] = useState<SJSetupValue>(SJ_DEFAULTS);
+  const sjPlayers = players.length - (sj.judgeId ? 1 : 0);
+  const sjProblem = sjPlayers < 2 ? fmt(t.needMin, { min: sj.judgeId ? 3 : 2, have: players.length })
+    : !(sj.quick || sj.board || sj.final) ? t.roundsLabel : "";
+  const [mode, setMode] = useState<"app" | "human">("app");
+  const [rules, setRules] = useState<AppRules>(auto.DEFAULT_RULES);
+  const [narratorId, setNarratorId] = useState("");
+  const playing = mode === "app" ? players.length : Math.max(0, players.length - (narratorId ? 1 : 0));
+  const [counts, setCounts] = useState<RoleCounts>(() => suggestCounts(players.length));
+  const [categoryId, setCategoryId] = useState<string>("places");
+  const [spies, setSpies] = useState(1);
+  const [minutes, setMinutes] = useState(8);
+
+  useEffect(() => {
+    if (narratorId && !players.some((p) => p.playerId === narratorId)) setNarratorId("");
+  }, [players, narratorId]);
+
+  const specials = SPECIAL_ROLES.reduce((n, r) => n + counts[r], 0);
+  const mafiaTeam = counts.mafia + counts.secretMafia + counts.mafiaJack;
+  const citizens = playing - specials;
+  const mafiaMin = mode === "app" ? 4 : 5; // 4 players with roles (+1 narrator in human mode)
+  const mafiaProblem = players.length < mafiaMin ? fmt(t.needMin, { min: mafiaMin, have: players.length })
+    : mode === "human" && !narratorId ? t.pickNarrator : playing < 4 ? fmt(t.needMin, { min: mafiaMin, have: players.length }) : mafiaTeam < 1 ? t.noMafia
+    : citizens < 0 ? t.tooManyRoles : mafiaTeam >= playing - mafiaTeam ? t.tooManyMafia : "";
+  const maxSpies = Math.max(1, players.length - 2);
+  const dakheelProblem = players.length < 3 ? fmt(t.needMin, { min: 3, have: players.length }) : "";
+
+  return (
+    <section className="card stack setup">
+      <div className="chips" role="tablist">
+        {(["seenJeem", "boardQuiz", "letters", "fiveRight", "scale", "oneHint", "drawing", "wordChain", "charades", "whoAmI", "fillList", "secretHitler", "dakheel", "mafia"] as const).map((g) => (
+          <button key={g} role="tab" aria-selected={game === g} className={game === g ? "primary" : "ghost"} onClick={() => setGame(g)}>{t[g]}</button>
+        ))}
+      </div>
+
+      {game === "letters" ? (
+        <>
+          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "letters", config: {} })}>{t.startGame}</button>
+        </>
+      ) : game === "oneHint" ? (
+        <>
+          <p className="muted small" style={{ margin: 0 }}>{t.ohRule}</p>
+          <Stepper label={t.ohRounds} value={ohRounds} min={1} max={10} onChange={setOhRounds} />
+          <p className="error" role="alert">{players.length < 3 ? fmt(t.needMin, { min: 3, have: players.length }) : error}</p>
+          <button className="primary" disabled={players.length < 3} onClick={() => send({ type: "start", game: "oneHint", config: { rounds: ohRounds } })}>{t.startGame}</button>
+        </>
+      ) : game === "scale" ? (
+        <>
+          <p className="muted small" style={{ margin: 0 }}>{t.scRule}</p>
+          <Stepper label={t.scRounds} value={scRounds} min={1} max={10} onChange={setScRounds} />
+          <p className="error" role="alert">{players.length < 3 ? fmt(t.needMin, { min: 3, have: players.length }) : error}</p>
+          <button className="primary" disabled={players.length < 3} onClick={() => send({ type: "start", game: "scale", config: { rounds: scRounds } })}>{t.startGame}</button>
+        </>
+      ) : game === "fiveRight" ? (
+        <>
+          <Stepper label={t.frPrompts} value={frPrompts} min={1} max={9} onChange={setFrPrompts} />
+          <Choice label={t.frSeconds} value={String(frSeconds)} options={[["30", "30"], ["60", "60"], ["90", "90"]]} onChange={(v) => setFrSeconds(Number(v))} />
+          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "fiveRight", config: { teams: 2, prompts: frPrompts, seconds: frSeconds } })}>{t.startGame}</button>
+        </>
+      ) : game === "wordChain" ? (
+        <>
+          <p className="muted small" style={{ margin: 0 }}>{t.wcRule}</p>
+          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "wordChain", config: {} })}>{t.startGame}</button>
+        </>
+      ) : game === "drawing" ? (
+        <>
+          <Stepper label={t.drRounds} value={drRounds} min={1} max={10} onChange={setDrRounds} />
+          <Choice label={t.drSeconds} value={String(drSeconds)} options={[["60", "60"], ["90", "90"], ["120", "120"]]} onChange={(v) => setDrSeconds(Number(v))} />
+          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "drawing", config: { rounds: drRounds, seconds: drSeconds } })}>{t.startGame}</button>
+        </>
+      ) : game === "whoAmI" ? (
+        <>
+          <Stepper label={t.waRounds} value={waRounds} min={1} max={10} onChange={setWaRounds} />
+          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "whoAmI", config: { rounds: waRounds } })}>{t.startGame}</button>
+        </>
+      ) : game === "charades" ? (
+        <>
+          <Stepper label={t.chRounds} value={chRounds} min={1} max={10} onChange={setChRounds} />
+          <Choice label={t.chSeconds} value={String(chSeconds)} options={[["30", "30"], ["60", "60"], ["90", "90"], ["120", "120"]]} onChange={(v) => setChSeconds(Number(v))} />
+          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "charades", config: { rounds: chRounds, seconds: chSeconds } })}>{t.startGame}</button>
+        </>
+      ) : game === "boardQuiz" ? (
+        <>
+          <p className="big" style={{ margin: 0 }}>{fmt(t.bqCategories, { n: bqCats.length })}</p>
+          <div className="chips">
+            {bqPlayableCategories().map((c) => {
+              const on = bqCats.includes(c.id);
+              return (
+                <button key={c.id} className={on ? "primary" : "ghost"} disabled={!on && bqCats.length >= 6}
+                  onClick={() => setBqCats(on ? bqCats.filter((x) => x !== c.id) : [...bqCats, c.id])}>{c[lang]}</button>
+              );
+            })}
+          </div>
+          <label className="muted">{t.bqNames}</label>
+          {[0, 1].map((i) => (
+            <input key={i} value={bqNames[i]} maxLength={16} placeholder={fmt(t.bqTeamName, { n: i + 1 })}
+              onChange={(e) => setBqNames(i === 0 ? [e.target.value, bqNames[1]] : [bqNames[0], e.target.value])} />
+          ))}
+          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : bqCats.length !== 6 ? fmt(t.bqCategories, { n: bqCats.length }) : error}</p>
+          <button className="primary" disabled={players.length < 2 || bqCats.length !== 6}
+            onClick={() => send({ type: "start", game: "boardQuiz", config: { categories: bqCats, names: bqNames } })}>{t.startGame}</button>
+        </>
+      ) : game === "secretHitler" ? (
+        <>
+          <p className="error" role="alert">{players.length < 5 ? fmt(t.needMin, { min: 5, have: players.length }) : players.length > 10 ? t.shTooMany : error}</p>
+          <button className="primary" disabled={players.length < 5 || players.length > 10} onClick={() => send({ type: "start", game: "secretHitler", config: {} })}>{t.startGame}</button>
+        </>
+      ) : game === "fillList" ? (
+        <>
+          <Choice label={t.flMode} value={flc.mode} options={[["race", t.flRace], ["turns", t.flTurns]]} onChange={(v) => setFlc({ ...flc, mode: v })} />
+          <Choice label={t.teamsCount} value={String(flc.teams)}
+            options={[["0", t.soloPlay], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"]]}
+            onChange={(v) => setFlc({ ...flc, teams: Number(v) })} />
+          <Stepper label={t.flLists} value={flc.lists} min={1} max={10} onChange={(n) => setFlc({ ...flc, lists: n })} />
+          {flc.mode === "race"
+            ? <Choice label={t.flRaceSeconds} value={String(flc.raceSeconds)} options={[["60", "60"], ["90", "90"], ["120", "120"], ["180", "180"]]} onChange={(v) => setFlc({ ...flc, raceSeconds: Number(v) })} />
+            : <Choice label={t.flTurnSeconds} value={String(flc.turnSeconds)} options={[["10", "10"], ["15", "15"], ["20", "20"], ["30", "30"]]} onChange={(v) => setFlc({ ...flc, turnSeconds: Number(v) })} />}
+          <p className="error" role="alert">{flProblem || error}</p>
+          <button className="primary" disabled={!!flProblem} onClick={() => send({ type: "start", game: "fillList", config: flc })}>{t.startGame}</button>
+        </>
+      ) : game === "seenJeem" ? (
+        <>
+          <Choice label={t.teamsCount} value={String(sj.teams)}
+            options={[["0", t.soloPlay], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"]]}
+            onChange={(v) => setSj({ ...sj, teams: Number(v) })} />
+          <Choice label={t.roundQuick} value={sj.quick ? "yes" : "no"} options={[["yes", t.yes], ["no", t.no]]} onChange={(v) => setSj({ ...sj, quick: v === "yes" })} />
+          {sj.quick && <Stepper label={t.quickCount} value={sj.quickCount} min={3} max={15} onChange={(n) => setSj({ ...sj, quickCount: n })} />}
+          <Choice label={t.roundBoard} value={sj.board ? "yes" : "no"} options={[["yes", t.yes], ["no", t.no]]} onChange={(v) => setSj({ ...sj, board: v === "yes" })} />
+          {sj.board && <Stepper label={t.doublesLabel} value={sj.doubles} min={0} max={2} onChange={(n) => setSj({ ...sj, doubles: n })} />}
+          <Choice label={t.roundFinal} value={sj.final ? "yes" : "no"} options={[["yes", t.yes], ["no", t.no]]} onChange={(v) => setSj({ ...sj, final: v === "yes" })} />
+          <Choice label={t.answerSeconds} value={String(sj.answerSeconds)} options={[["15", "15"], ["30", "30"], ["45", "45"], ["60", "60"]]}
+            onChange={(v) => setSj({ ...sj, answerSeconds: Number(v) })} />
+          <Choice label={t.judgeLabel} value={sj.judgeId ?? ""} options={[["", t.judgeScreen], ...players.map((p) => [p.playerId, p.name] as [string, string])]}
+            onChange={(v) => setSj({ ...sj, judgeId: v || null })} />
+          <p className="error" role="alert">{sjProblem || error}</p>
+          <button className="primary" disabled={!!sjProblem} onClick={() => send({ type: "start", game: "seenJeem", config: sj })}>{t.startGame}</button>
+        </>
+      ) : game === "mafia" ? (
+        <>
+          <Choice label={t.narratorMode} value={mode} options={[["app", t.narratorApp], ["human", t.narratorHuman]]} onChange={setMode} />
+          {mode === "app" ? (
+            <p className="muted" style={{ margin: 0 }}>{t.appNarratorHint}</p>
+          ) : (
+            <>
+              <label className="muted">{t.chooseNarrator}</label>
+              <div className="chips">
+                {players.map((p) => (
+                  <button key={p.playerId} className={narratorId === p.playerId ? "primary" : "ghost"} onClick={() => setNarratorId(p.playerId)}>{p.name}</button>
+                ))}
+              </div>
+            </>
+          )}
+          <div className="row-between">
+            <strong>{t.roles}</strong>
+            <span className="muted">{t.playersCount}: {playing}</span>
+          </div>
+          {SPECIAL_ROLES.map((r) => (
+            <Stepper key={r} label={t.mafiaRoles[r]} value={counts[r]} min={0} max={20}
+              onChange={(n) => setCounts({ ...counts, [r]: n })} />
+          ))}
+          <div className="stepper"><span className="stepper-label">{t.citizensAuto}</span><span className="stepper-value">{Math.max(0, citizens)}</span></div>
+          <button className="ghost" onClick={() => setCounts(suggestCounts(playing))}>{t.suggest}</button>
+          {mode === "app" && <AppRulesForm t={t} rules={rules} onChange={setRules} />}
+          <p className="error" role="alert">{mafiaProblem || error}</p>
+          <button className="primary" disabled={!!mafiaProblem}
+            onClick={() => send({ type: "start", game: "mafia", config: mode === "app" ? { mode: "app", counts, rules } : { counts, narratorId } })}>{t.startGame}</button>
+        </>
+      ) : (
+        <>
+          <label className="muted">{t.category}</label>
+          <div className="chips">
+            {CATEGORY_IDS.map((id) => (
+              <button key={id} className={categoryId === id ? "primary" : "ghost"} onClick={() => setCategoryId(id)}>{t.categories[id]}</button>
+            ))}
+          </div>
+          <Stepper label={t.spies} value={Math.min(spies, maxSpies)} min={1} max={maxSpies} onChange={setSpies} />
+          <Stepper label={t.minutes} value={minutes} min={3} max={15} onChange={setMinutes} />
+          <p className="error" role="alert">{dakheelProblem || error}</p>
+          <button className="primary" disabled={!!dakheelProblem}
+            onClick={() => send({ type: "start", game: "dakheel", config: { categoryId, spies: Math.min(spies, maxSpies), minutes } })}>{t.startGame}</button>
+        </>
+      )}
+    </section>
+  );
+}
+
+function AppRulesForm({ t, rules, onChange }: { t: Strings; rules: AppRules; onChange: (r: AppRules) => void }) {
+  const set = (patch: Partial<AppRules>) => onChange({ ...rules, ...patch });
+  const yesNo = (label: string, value: boolean, key: keyof AppRules) => (
+    <Choice label={label} value={value ? "yes" : "no"} options={[["yes", t.yes], ["no", t.no]]} onChange={(v) => set({ [key]: v === "yes" } as Partial<AppRules>)} />
+  );
+  return (
+    <details className="rules">
+      <summary>{t.houseRules}</summary>
+      <div className="stack">
+        <Stepper label={t.ruleDiscussion} value={rules.discussionMinutes} min={1} max={15} onChange={(n) => set({ discussionMinutes: n })} />
+        <Choice label={t.ruleReveal} value={rules.revealRoleOnDeath} options={[["none", t.revealNone], ["team", t.revealTeam], ["full", t.revealFull]]} onChange={(v) => set({ revealRoleOnDeath: v })} />
+        {yesNo(t.ruleSilencedVote, rules.silencedCanVote, "silencedCanVote")}
+        {yesNo(t.ruleSilenceTwice, rules.silenceSameTwice, "silenceSameTwice")}
+        <Choice label={t.ruleQueenSelf} value={rules.queenSelfSave} options={[["never", t.never], ["once", t.once], ["always", t.always]]} onChange={(v) => set({ queenSelfSave: v })} />
+        {yesNo(t.ruleQueenTwice, rules.queenSameTargetTwice, "queenSameTargetTwice")}
+        {yesNo(t.ruleSniperBlocked, rules.sniperBlockedByQueen, "sniperBlockedByQueen")}
+        <Choice label={t.ruleJack} value={rules.jackTrigger} options={[["voted", t.jackVoted], ["either", t.jackEither]]} onChange={(v) => set({ jackTrigger: v })} />
+        {yesNo(t.ruleSecond, rules.needSecond, "needSecond")}
+        <Choice label={t.ruleVote} value={rules.voteRule} options={[["majority", t.voteMajority], ["plurality", t.votePlurality]]} onChange={(v) => set({ voteRule: v })} />
+        <Choice label={t.ruleTie} value={rules.tieRule} options={[["revote", t.tieRevote], ["nobody", t.tieNobody]]} onChange={(v) => set({ tieRule: v })} />
+        {yesNo(t.ruleDeadSee, rules.deadSeeRoles, "deadSeeRoles")}
+      </div>
+    </details>
+  );
+}
+
+const nameOf = (n: Name | undefined, lang: Lang) => (n ? n[lang] : "");
+
+// ---------------- TV views ----------------
+export function GameTable({ view, t, lang, send }: { view: MafiaHostView | AppHostView | DakheelHostView | SJHostView | FLHostView | SHHostView | BQHostView | CharadesHostView | WAIHostView | DrawHostView | WordChainHostView | FiveHostView | LettersHostView | ScaleHostView | HintHostView; t: Strings; lang: Lang; send: Send }) {
+  if (view.game === "scale") return <ScaleTable view={view} t={t} lang={lang} send={send} />;
+  if (view.game === "oneHint") return <OneHintTable view={view} t={t} send={send} />;
+  if (view.game === "letters") return <LettersTable view={view} t={t} send={send} />;
+  if (view.game === "fiveRight") return <FiveRightTable view={view} t={t} send={send} />;
+  if (view.game === "wordChain") return <WordChainTable view={view} t={t} send={send} />;
+  if (view.game === "drawing") return <DrawingTable view={view} t={t} send={send} />;
+  if (view.game === "whoAmI") return <WhoAmITable view={view} t={t} send={send} />;
+  if (view.game === "charades") return <CharadesTable view={view} t={t} send={send} />;
+  if (view.game === "boardQuiz") return <BoardQuizTable view={view} t={t} lang={lang} send={send} />;
+  if (view.game === "secretHitler") return <SecretHitlerTable view={view} t={t} lang={lang} send={send} />;
+  if (view.game === "fillList") return <FillListTable view={view} t={t} lang={lang} send={send} />;
+  if (view.game === "seenJeem") return <SeenJeemTable view={view} t={t} lang={lang} send={send} />;
+  if (view.game === "mafiaApp") return <MafiaAppTable view={view} t={t} lang={lang} send={send} />;
+  if (view.game === "mafia") {
+    return (
+      <section className="stack">
+        <div className={`phase ${view.phase}`}>
+          <p className="phase-title">{view.ended ? (view.winner === "mafia" ? t.mafiaWin : view.winner === "citizens" ? t.citizensWin : t.endGame) : view.phase === "night" ? `🌙 ${t.night}` : `☀️ ${t.day}`}</p>
+          <p className="muted">{t.round} {view.round} · {t.narrator}: {view.narratorName}</p>
+        </div>
+        <div className="card tv-players">
+          {view.players.map((p) => (
+            <div key={p.id} className={`player ${p.alive ? "" : "offline"}`}>
+              <span className="name">{p.alive ? "" : "☠️ "}{p.name}</span>
+              {p.role && <span className={`tag ${MAFIA_TEAM.has(p.role) ? "tag-mafia" : ""}`}>{t.mafiaRoles[p.role]}</span>}
+            </div>
+          ))}
+        </div>
+        <button className="ghost" onClick={() => send({ type: "endGame" })}>{t.backToLobby}</button>
+      </section>
+    );
+  }
+  return <DakheelTable view={view} t={t} lang={lang} send={send} />;
+}
+
+function DakheelTable({ view, t, lang, send }: { view: DakheelHostView; t: Strings; lang: Lang; send: Send }) {
+  const { left, text } = useCountdown(view.endsAt);
+  return (
+    <section className="stack">
+      <div className="phase day">
+        <p className="muted">{t.category}: {nameOf(view.category, lang)}</p>
+        <p className="timer">{left > 0 ? text : t.timeUp}</p>
+        <p className="muted">{t.firstAsker}: <strong>{view.firstAsker}</strong></p>
+      </div>
+      {view.revealed ? (
+        <div className="card stack">
+          <p className="big">{t.theSpies}: <strong>{view.spies?.join("، ")}</strong></p>
+          <p className="big">{t.theWord}: <strong>{nameOf(view.word, lang)}</strong></p>
+        </div>
+      ) : (
+        <button className="primary" onClick={() => send({ type: "action", action: "reveal" })}>{t.reveal}</button>
+      )}
+      <div className="row-gap">
+        <button className="ghost" onClick={() => send({ type: "endGame" })}>{t.backToLobby}</button>
+      </div>
+    </section>
+  );
+}
+
+// ---------------- phone views ----------------
+export function GamePhone({ view, t, lang, send }: {
+  view: MafiaPlayerView | MafiaNarratorView | MafiaHostView | AppPlayerView | AppHostView | DakheelPlayerView | DakheelHostView
+    | SJPlayerView | SJHostView | FLPlayerView | FLHostView | SHPlayerView | SHHostView | BQPlayerView | BQHostView | CharadesPlayerView | CharadesHostView | WAIPlayerView | WAIHostView | DrawPlayerView | DrawHostView | WordChainPlayerView | WordChainHostView | FivePlayerView | FiveHostView | LettersPlayerView | LettersHostView | ScalePlayerView | ScaleHostView | HintPlayerView | HintHostView;
+  t: Strings; lang: Lang; send: Send;
+}) {
+  if (view.kind === "table") return <p className="card">{t.watching}</p>;
+  if (view.game === "scale") return <ScalePhone view={view} t={t} lang={lang} send={send} />;
+  if (view.game === "oneHint") return <OneHintPhone view={view} t={t} send={send} />;
+  if (view.game === "letters") return <LettersPhone view={view} t={t} send={send} />;
+  if (view.game === "fiveRight") return <FiveRightPhone view={view} t={t} send={send} />;
+  if (view.game === "wordChain") return <WordChainPhone view={view} t={t} send={send} />;
+  if (view.game === "drawing") return <DrawingPhone view={view} t={t} send={send} />;
+  if (view.game === "whoAmI") return <WhoAmIPhone view={view} t={t} send={send} />;
+  if (view.game === "charades") return <CharadesPhone view={view} t={t} send={send} />;
+  if (view.game === "boardQuiz") return <BoardQuizPhone view={view} t={t} lang={lang} send={send} />;
+  if (view.game === "secretHitler") return <SecretHitlerPhone view={view} t={t} lang={lang} send={send} />;
+  if (view.game === "fillList") return <FillListPhone view={view} t={t} lang={lang} send={send} />;
+  if (view.game === "seenJeem") return <SeenJeemPhone view={view} t={t} lang={lang} send={send} />;
+  if (view.game === "mafiaApp") return <MafiaAppPhone view={view} t={t} lang={lang} send={send} />;
+
+  if (view.game === "mafia" && view.kind === "narrator") {
+    return (
+      <div className="stack">
+        <div className={`phase ${view.phase}`}>
+          <p className="phase-title small-title">{t.youAreNarrator}</p>
+          <p className="muted">{t.round} {view.round} · {view.phase === "night" ? t.night : t.day}</p>
+          {view.winner && !view.ended && <p className="hint">{t.winHint}: {view.winner === "mafia" ? t.mafiaWin : t.citizensWin}</p>}
+        </div>
+        <div className="row-gap">
+          <button className={view.phase === "night" ? "primary" : "ghost"} onClick={() => send({ type: "action", action: "setPhase", payload: { phase: "night" } })}>🌙 {t.setNight}</button>
+          <button className={view.phase === "day" ? "primary" : "ghost"} onClick={() => send({ type: "action", action: "setPhase", payload: { phase: "day" } })}>☀️ {t.setDay}</button>
+        </div>
+        <div className="card">
+          {view.players.map((p) => (
+            <div key={p.id} className={`player ${p.alive ? "" : "offline"}`}>
+              <span className="name">{p.name}</span>
+              <span className={`tag ${MAFIA_TEAM.has(p.role) ? "tag-mafia" : ""}`}>{t.mafiaRoles[p.role]}</span>
+              <button className={p.alive ? "ghost" : "danger"} disabled={view.ended}
+                onClick={() => send({ type: "action", action: "toggleAlive", payload: { playerId: p.id } })}>
+                {p.alive ? t.alive : t.dead}
+              </button>
+            </div>
+          ))}
+        </div>
+        {!view.ended && <button className="danger" onClick={() => send({ type: "action", action: "end" })}>{t.endGame}</button>}
+      </div>
+    );
+  }
+
+  if (view.game === "mafia" && view.kind === "player") {
+    return (
+      <div className="stack">
+        <div className={`phase ${view.phase}`}>
+          <p className="phase-title small-title">{view.phase === "night" ? `🌙 ${t.night}` : `☀️ ${t.day}`}</p>
+          {!view.alive && <p className="hint">☠️ {t.youAreDead}</p>}
+        </div>
+        <Reveal hiddenLabel={t.tapToReveal} hideLabel={t.tapToHide}>
+          <span className="muted">{t.yourRole}</span>
+          <span className={`role ${MAFIA_TEAM.has(view.role) ? "role-mafia" : ""}`}>{t.mafiaRoles[view.role]}</span>
+          <span className="muted">{t.mafiaRoleHints[view.role]}</span>
+          {view.teammates.length > 0 && (
+            <span className="team">{t.yourTeam}: {view.teammates.map((m) => `${m.name} (${t.mafiaRoles[m.role]})`).join("، ")}</span>
+          )}
+        </Reveal>
+        {view.ended && (
+          <div className="card">
+            {view.players.map((p) => (
+              <div key={p.id} className="player"><span className="name">{p.name}</span>{p.role && <span className="tag">{t.mafiaRoles[p.role]}</span>}</div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (view.game === "dakheel" && view.kind === "player") {
+    return <DakheelPhone view={view} t={t} lang={lang} />;
+  }
+  return <UpdateNeeded t={t} />;
+}
+
+function UpdateNeeded({ t }: { t: Strings }) {
+  useEffect(() => reloadForNewVersion(), []);
+  return <p className="card">{t.updateNeeded}</p>;
+}
+
+function DakheelPhone({ view, t, lang }: { view: DakheelPlayerView; t: Strings; lang: Lang }) {
+  const { left, text } = useCountdown(view.endsAt);
+  return (
+    <div className="stack">
+      <div className="phase day">
+        <p className="timer small-timer">{left > 0 ? text : t.timeUp}</p>
+        <p className="muted">{t.firstAsker}: <strong>{view.firstAsker}</strong></p>
+      </div>
+      <Reveal hiddenLabel={t.tapToReveal} hideLabel={t.tapToHide}>
+        {view.spy ? (
+          <>
+            <span className="role role-mafia">{t.youAreSpy}</span>
+            <span className="muted">{t.spyHint}</span>
+          </>
+        ) : (
+          <>
+            <span className="muted">{t.theWord}</span>
+            <span className="role">{nameOf(view.word, lang)}</span>
+          </>
+        )}
+      </Reveal>
+      {view.revealed && (
+        <div className="card stack">
+          <p>{t.theSpies}: <strong>{view.spies?.join("، ")}</strong></p>
+          <p>{t.theWord}: <strong>{nameOf(view.word, lang)}</strong></p>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,49 @@
+# Pingo (بينجو)
+
+Party games platform: a shared screen (TV or laptop) plus players' phones. Arabic (RTL) is the default; English is available.
+See [PLAN.md](PLAN.md) for the full plan, [CLAUDE.md](CLAUDE.md) for the rules, [docs/APP-SPEC.md](docs/APP-SPEC.md) for the screen and game spec,
+and [docs/PROGRESS.md](docs/PROGRESS.md) and [docs/REMAINING.md](docs/REMAINING.md) for status.
+
+## Layout
+- `apps/web`: React + Vite frontend (TV and phone screens, setup forms, login screen).
+- `apps/server`: Cloudflare Worker (`src/index.ts`) with the `Room` Durable Object (`src/room.ts`, WebSocket Hibernation),
+  account routes (`src/accounts.ts`, `src/auth.ts`), and D1 migrations in `migrations/`.
+- `packages/shared`: protocol types and zod schemas.
+- `packages/engine`: lobby, seeded RNG, teams, answer matching, unseen-first draws.
+- `packages/games/*`: one pure TypeScript package per game (rules, hidden-information views, tests).
+- `tests/e2e`: socket end-to-end scripts (see its README).
+
+## Games
+Answer Right (`seen-jeem`), board quiz, Letters (tiles), Five right, Fill the list, Al-Dakheel, Charades, Who am I, Drawing,
+Word chain, Secret Hitler, Mafia (human and app narrator), The Scale (المقياس), One Hint (تلميح واحد).
+
+## Accounts and sign-in
+- Every player signs in first: username and password, or Google. Sessions last 30 days (`pingo_session` cookie).
+- Five failed sign-ins for a username or an IP within 15 minutes are refused for the rest of that window.
+- Finished games are saved per logged-in player, and the questions and words they saw are remembered so they don't repeat.
+- Google sign-in needs the Worker secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `PUBLIC_ORIGIN`.
+
+## Run locally
+```sh
+pnpm install
+cd apps/server && pnpm db:migrate:local   # first time only
+pnpm dev:server                           # Worker on :8787
+pnpm dev:web                              # Vite on :5173 (proxies /ws and /api)
+```
+
+## Test
+```sh
+pnpm -r test                              # Vitest: engine, shared, every game, server
+pnpm typecheck
+pnpm --filter @pingo/web build
+pnpm test:browser                         # Playwright in Chromium; starts the local server and web app itself
+```
+Socket scripts: see [tests/e2e/README.md](tests/e2e/README.md).
+
+## Deploy (live: pingoapp.me)
+1. Migrations: `cd apps/server && npx wrangler d1 migrations apply pingo-db --remote`.
+2. Worker: `cd apps/server && npx wrangler deploy`. The routes `pingoapp.me/api/*` and `pingoapp.me/ws/*` are in `wrangler.toml`.
+3. Web: `VITE_WS_BASE=wss://pingoapp.me pnpm --filter @pingo/web build`, then
+   `cd apps/web && npx wrangler pages deploy dist --project-name pingo-web --branch production`.
+   The production branch is `production`; deploying to any other branch only creates a preview.
+4. Check: `https://pingoapp.me/api/health` returns `{"ok":true,...}`.

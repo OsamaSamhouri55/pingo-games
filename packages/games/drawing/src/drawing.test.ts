@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { createRng } from "@pingo/engine";
+import { act, hostView, parseConfig, playerView, setup, type DrawState } from "./index";
+
+const ctx = { now: 1000 };
+const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
+function start(n = 3, rounds = 1): DrawState {
+  const r = setup(players(n), { rounds, seconds: 90 }, createRng(5), 1000);
+  if (!r.ok) throw new Error(r.error);
+  return r.state;
+}
+const go = (s: DrawState, actor: string, isHost: boolean, action: string, payload?: unknown) => {
+  const n = act(s, actor, isHost, action, payload, ctx);
+  if (!n) throw new Error(`${actor} ${action} refused`);
+  return n;
+};
+
+describe("secrecy", () => {
+  it("only the drawer sees the word; guessers and the TV never do", () => {
+    const s = start();
+    const d = s.order[0];
+    expect((playerView(s, d) as { word: unknown }).word).not.toBeNull();
+    for (const p of s.players.filter((x) => x.id !== d)) expect((playerView(s, p.id) as { word: unknown }).word).toBeNull();
+    expect(JSON.stringify(hostView(s))).not.toContain(s.word!.en);
+  });
+});
+
+describe("drawing", () => {
+  it("only the drawer's strokes are accepted", () => {
+    const s = start();
+    const d = s.order[0];
+    const other = s.players.find((p) => p.id !== d)!.id;
+    expect(act(s, other, false, "stroke", { points: [[0.1, 0.1], [0.2, 0.2]] }, ctx)).toBeNull();
+    const drawn = go(s, d, false, "stroke", { points: [[0.1, 0.1], [0.2, 0.2]] });
+    expect(drawn.strokes).toHaveLength(1);
+  });
+  it("rejects malformed strokes", () => {
+    const s = start();
+    expect(act(s, s.order[0], false, "stroke", { points: [[2, 0.5], [0.1, 0.1]] }, ctx)).toBeNull();
+    expect(act(s, s.order[0], false, "stroke", { points: [[0.1, 0.1]] }, ctx)).toBeNull();
+  });
+  it("a correct guess scores for the guesser and the drawer, then the next player draws", () => {
+    const s = start();
+    const d = s.order[0];
+    const g = s.players.find((p) => p.id !== d)!.id;
+    const after = go(s, g, false, "guess", { text: s.word!.ar });
+    expect(after.scores[g]).toBe(1);
+    expect(after.scores[d]).toBe(1);
+    expect(after.turnIndex).toBe(1);
+  });
+  it("a wrong guess scores nothing and the turn stays", () => {
+    const s = start();
+    const g = s.players.find((p) => p.id !== s.order[0])!.id;
+    const after = go(s, g, false, "guess", { text: "shouldnotmatch" });
+    expect(after.scores[g]).toBe(0);
+    expect(after.turnIndex).toBe(0);
+    expect(after.guesses).toHaveLength(1);
+  });
+  it("the drawer cannot guess their own word", () => {
+    const s = start();
+    expect(act(s, s.order[0], false, "guess", { text: s.word!.ar }, ctx)).toBeNull();
+  });
+  it("the game ends after every player has drawn the set number of rounds", () => {
+    let s = start(2, 1);
+    s = go(s, "tv", true, "skip");
+    s = go(s, "tv", true, "skip");
+    expect(s.done).toBe(true);
+  });
+  it("reads settings safely", () => {
+    expect(parseConfig({ rounds: 99, seconds: 1 })).toEqual({ rounds: 10, seconds: 30 });
+  });
+});

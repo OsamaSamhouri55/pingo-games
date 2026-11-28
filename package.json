@@ -1,0 +1,23 @@
+{
+  "name": "pingo",
+  "private": true,
+  "scripts": {
+    "dev:server": "pnpm --filter @pingo/server dev",
+    "dev:web": "pnpm --filter @pingo/web dev",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm -r build",
+    "test:e2e": "echo \"socket scripts: see tests/e2e/README.md (run locally)\"",
+    "test:browser": "playwright test"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "workerd",
+      "sharp"
+    ]
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}

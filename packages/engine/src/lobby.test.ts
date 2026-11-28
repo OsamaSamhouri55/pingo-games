@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import { claimHost, createLobby, joinLobby, kick, moveSeat, normaliseName, setConnected, canHostCommand } from "./lobby";
+
+function withPlayers(names: string[]) {
+  let lobby = createLobby("ABCD");
+  names.forEach((n, i) => {
+    const r = joinLobby(lobby, `id-${i}`, n);
+    if (!r.ok) throw new Error("setup failed");
+    lobby = r.lobby;
+  });
+  return lobby;
+}
+
+describe("names", () => {
+  it("accepts Arabic, Latin and emoji between 2 and 16 characters", () => {
+    expect(normaliseName("  عمر  ")).toBe("عمر");
+    expect(normaliseName("Osama")).toBe("Osama");
+    expect(normaliseName("🎉🎉")).toBe("🎉🎉");
+  });
+  it("rejects names shorter than 2 or longer than 16", () => {
+    expect(normaliseName("a")).toBeNull();
+    expect(normaliseName("a".repeat(17))).toBeNull();
+    expect(normaliseName("a".repeat(16))).not.toBeNull();
+  });
+  it("counts emoji as one character", () => {
+    expect(normaliseName("🎉".repeat(16))).not.toBeNull();
+    expect(normaliseName("🎉".repeat(17))).toBeNull();
+  });
+});
+
+describe("joining", () => {
+  it("first player becomes host and gets seat 0", () => {
+    const r = joinLobby(createLobby("ABCD"), "p1", "Osama");
+    expect(r.ok && r.lobby.hostId).toBe("p1");
+    expect(r.ok && r.player.seat).toBe(0);
+  });
+  it("numbers duplicate names", () => {
+    const lobby = withPlayers(["Sara", "Sara", "Sara"]);
+    expect(lobby.players.map((p) => p.name)).toEqual(["Sara", "Sara 2", "Sara 3"]);
+  });
+  it("rejoin with the same playerId keeps the same seat", () => {
+    const lobby = withPlayers(["Ali", "Basel", "Chady"]);
+    const offline = setConnected(lobby, "id-1", false);
+    const back = joinLobby(offline, "id-1", "Basel");
+    expect(back.ok && back.rejoined).toBe(true);
+    expect(back.ok && back.player.seat).toBe(1);
+    expect(back.ok && back.lobby.players.find((p) => p.playerId === "id-1")?.connected).toBe(true);
+    expect(back.ok && back.lobby.players).toHaveLength(3);
+  });
+  it("rejects invalid names", () => {
+    expect(joinLobby(createLobby("ABCD"), "p", "x")).toEqual({ ok: false, error: "invalid_name" });
+  });
+  it("caps the room at 20 players", () => {
+    const names = Array.from({ length: 20 }, (_, i) => `Player${i}`);
+    const full = withPlayers(names);
+    expect(joinLobby(full, "extra", "Extra")).toEqual({ ok: false, error: "room_full" });
+  });
+});
+
+describe("host commands", () => {
+  it("only the host can kick", () => {
+    const lobby = withPlayers(["Host", "Guest", "Other"]);
+    expect(kick(lobby, "id-1", "id-2")).toBeNull();
+    const after = kick(lobby, "id-0", "id-1");
+    expect(after?.players.map((p) => p.name)).toEqual(["Host", "Other"]);
+    expect(after?.players.map((p) => p.seat)).toEqual([0, 1]);
+  });
+  it("host cannot kick themselves", () => {
+    expect(kick(withPlayers(["Host", "Guest"]), "id-0", "id-0")).toBeNull();
+  });
+  it("host can reorder seats and seats are renumbered", () => {
+    const lobby = withPlayers(["Anas", "Basel", "Chady"]);
+    const moved = moveSeat(lobby, "id-0", "id-2", 0);
+    expect(moved?.players.map((p) => p.name)).toEqual(["Chady", "Anas", "Basel"]);
+    expect(moved?.players.map((p) => p.seat)).toEqual([0, 1, 2]);
+  });
+  it("non-host cannot reorder", () => {
+    expect(moveSeat(withPlayers(["Anas", "Basel"]), "id-1", "id-0", 1)).toBeNull();
+  });
+  it("canHostCommand is false for unknown actors", () => {
+    expect(canHostCommand(withPlayers(["Anas"]), "nobody")).toBe(false);
+  });
+});
+
+describe("screen host", () => {
+  it("the creating screen claims host before any phone joins", () => {
+    const lobby = claimHost(createLobby("ABCD"), "tv");
+    const r = joinLobby(lobby, "phone", "Osama");
+    expect(r.ok && r.lobby.hostId).toBe("tv");
+    expect(r.ok && r.lobby.players).toHaveLength(1);
+  });
+  it("cannot take host from an existing host", () => {
+    const lobby = claimHost(claimHost(createLobby("ABCD"), "tv"), "other");
+    expect(lobby.hostId).toBe("tv");
+  });
+});

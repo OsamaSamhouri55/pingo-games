@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { ClientMessage, RoomCode, generateRoomCode, ROOM_CODE_ALPHABET } from "./index";
+
+describe("room codes", () => {
+  it("never contains confusing characters", () => {
+    expect(ROOM_CODE_ALPHABET).not.toMatch(/[O0I1]/);
+  });
+  it("generates valid 4-letter codes", () => {
+    for (let i = 0; i < 200; i++) expect(RoomCode.safeParse(generateRoomCode()).success).toBe(true);
+  });
+  it("rejects codes with O, 0, I or 1", () => {
+    expect(RoomCode.safeParse("AB0C").success).toBe(false);
+    expect(RoomCode.safeParse("ABIC").success).toBe(false);
+  });
+});
+
+describe("client messages", () => {
+  it("accepts a valid join", () => {
+    expect(ClientMessage.safeParse({ type: "join", name: "Osama" }).success).toBe(true);
+  });
+  it("rejects names over 16 characters", () => {
+    expect(ClientMessage.safeParse({ type: "join", name: "a".repeat(17) }).success).toBe(false);
+  });
+  it("rejects unknown message types", () => {
+    expect(ClientMessage.safeParse({ type: "hack" }).success).toBe(false);
+  });
+});

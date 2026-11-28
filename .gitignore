@@ -1,0 +1,15 @@
+node_modules
+dist
+.wrangler
+.vite
+.dev.vars
+*.log
+
+# macOS
+.DS_Store
+# Brand logos supplied by the owner (trademarks, not to be published)
+Images/
+# Local scratch data (capitals export etc.)
+scratchpad_cap/
+test-results/
+playwright-report/

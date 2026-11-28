@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+import { createRng } from "@pingo/engine";
+import { PLAYABLE_CATEGORIES, act, hostView, parseConfig, playerView, setup, type BQState } from "./index";
+
+const ctx = { now: 0 };
+const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
+const cats = PLAYABLE_CATEGORIES.slice(0, 6);
+function start(n = 4, names = ["الأحمر", "الأزرق"], seed = 2): BQState {
+  const r = setup(players(n), { categories: cats, names }, createRng(seed));
+  if (!r.ok) throw new Error(r.error);
+  return r.state;
+}
+const go = (s: BQState, actor: string, isHost: boolean, action: string, payload?: unknown) => {
+  const n = act(s, actor, isHost, action, payload, ctx);
+  if (!n) throw new Error(`${actor} ${action} refused`);
+  return n;
+};
+const refused = (s: BQState, actor: string, action: string, payload?: unknown, isHost = false) =>
+  expect(act(s, actor, isHost, action, payload, ctx)).toBeNull();
+
+describe("setup", () => {
+  it("has exactly two teams with the names chosen, and every player on one team", () => {
+    const s = start();
+    expect(s.teams.map((t) => t.name)).toEqual(["الأحمر", "الأزرق"]);
+    expect(s.teams.flatMap((t) => t.members).sort()).toEqual(["p0", "p1", "p2", "p3"]);
+  });
+  it("builds a 6 × 6 board: two cells each of 200, 400 and 600 per category", () => {
+    const s = start();
+    expect(s.cells).toHaveLength(6);
+    expect(s.cells.every((col) => col.map((c) => c.value).join() === "200,200,400,400,600,600")).toBe(true);
+  });
+  it("uses one different question per cell", () => {
+    expect(new Set(start().cells.flat().map((c) => c.qid)).size).toBe(36);
+  });
+  it("needs exactly six categories, all playable, and two or more players", () => {
+    expect(setup(players(4), { categories: cats.slice(0, 5), names: [] }, createRng(1))).toEqual({ ok: false, error: "bad_categories" });
+    expect(setup(players(1), { categories: cats, names: [] }, createRng(1))).toEqual({ ok: false, error: "too_few_players" });
+  });
+  it("gives default team names when none are typed, and reads settings safely", () => {
+    expect(start(4, [])).toMatchObject({ teams: [{ name: "الفريق 1" }, { name: "الفريق 2" }] });
+    expect(parseConfig({ categories: [1, "a"], names: ["  x  ", 5] })).toEqual({ categories: ["a"], names: ["x"] });
+  });
+});
+
+describe("picking and answering", () => {
+  it("the team on turn picks a number; only its members (or the host) may pick", () => {
+    const s = start();
+    refused(s, s.teams[1].members[0], "pick", { category: 0, row: 0 });
+    const picked = go(s, s.teams[0].members[0], false, "pick", { category: 0, row: 0 });
+    expect(picked.current?.value).toBe(200);
+    expect(picked.current?.stage).toBe("answer");
+  });
+  it("nobody can buzz: there is no buzz action", () => {
+    const s = go(start(), start().teams[0].members[0], false, "pick", { category: 0, row: 0 });
+    refused(s, s.teams[1].members[0], "buzz");
+  });
+  it("the host picks the team that answered correctly, and that team gets the value", () => {
+    let s = go(start(), start().teams[0].members[0], false, "pick", { category: 1, row: 2 });
+    s = go(s, "tv", true, "award", { teamId: s.teams[1].id });
+    expect(s.teams[1].score).toBe(400);
+    expect(s.teams[0].score).toBe(0);
+    expect(s.current?.stage).toBe("revealed");
+  });
+  it("if nobody answered correctly, no team gets the points", () => {
+    let s = go(start(), start().teams[0].members[0], false, "pick", { category: 0, row: 0 });
+    s = go(s, "tv", true, "award", { teamId: null });
+    expect(s.teams.map((t) => t.score)).toEqual([0, 0]);
+    expect(s.current?.winner).toBeNull();
+  });
+  it("the answer is hidden until the host shows it", () => {
+    let s = go(start(), start().teams[0].members[0], false, "pick", { category: 0, row: 0 });
+    expect(hostView(s).current?.answer).toBeNull();
+    expect(playerView(s, s.teams[1].members[0]).kind === "player" && (playerView(s, s.teams[1].members[0]) as { current: { answer: unknown } }).current.answer).toBeNull();
+    s = go(s, "tv", true, "show");
+    expect(hostView(s).current?.answer).not.toBeNull();
+  });
+  it("the turn alternates after every cell, whatever the answer", () => {
+    let s = go(start(), start().teams[0].members[0], false, "pick", { category: 0, row: 0 });
+    s = go(s, "tv", true, "award", { teamId: null });
+    s = go(s, "tv", true, "next");
+    expect(s.turn).toBe(1);
+    s = go(s, s.teams[1].members[0], false, "pick", { category: 0, row: 1 });
+    s = go(s, "tv", true, "award", { teamId: s.teams[1].id });
+    s = go(s, "tv", true, "next");
+    expect(s.turn).toBe(0);
+  });
+  it("the game ends after all 36 cells, with the higher score winning", () => {
+    let s = start();
+    for (let i = 0; i < 36; i++) {
+      const cell = s.cells.flatMap((col, ci) => col.map((c, ri) => ({ c, ci, ri }))).find((x) => !x.c.used)!;
+      s = go(s, s.teams[s.turn].members[0], false, "pick", { category: cell.ci, row: cell.ri });
+      s = go(s, "tv", true, "award", { teamId: s.teams[0].id });
+      s = go(s, "tv", true, "next");
+    }
+    expect(s.done).toBe(true);
+    expect(hostView(s).winners).toEqual([s.teams[0].id]);
+  });
+  it("only the host can award, show or move on", () => {
+    const s = go(start(), start().teams[0].members[0], false, "pick", { category: 0, row: 0 });
+    refused(s, s.teams[0].members[0], "award", { teamId: s.teams[0].id });
+    refused(s, s.teams[0].members[0], "next");
+  });
+});

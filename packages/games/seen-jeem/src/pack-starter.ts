@@ -1,0 +1,136 @@
+// The first 110 multiple-choice questions (owner's categories). No religious content.
+import { mcq, t, type Question } from "./kit";
+
+export const STARTER: Question[] = [
+  // ---------------- general
+  mcq("general", 1, t("كم يوماً في السنة الكبيسة؟", "How many days are in a leap year?"), t("366", "366"), [t("365", "365"), t("364", "364"), t("360", "360")]),
+  mcq("general", 1, t("كم لوناً في قوس قزح؟", "How many colours are in a rainbow?"), t("7", "7"), [t("6", "6"), t("5", "5"), t("8", "8")]),
+  mcq("general", 2, t("ما أكبر محيطات العالم؟", "What is the largest ocean?"), t("المحيط الهادئ", "Pacific"), [t("المحيط الأطلسي", "Atlantic"), t("المحيط الهندي", "Indian"), t("المحيط المتجمد الشمالي", "Arctic")]),
+  mcq("general", 2, t("أي حيوان يُلقّب بسفينة الصحراء؟", "Which animal is called the ship of the desert?"), t("الجمل", "Camel"), [t("الحصان", "Horse"), t("الحمار", "Donkey"), t("الماعز", "Goat")]),
+  mcq("general", 3, t("ما عملة اليابان؟", "What is the currency of Japan?"), t("الين", "Yen"), [t("الوون", "Won"), t("اليوان", "Yuan"), t("الرينغيت", "Ringgit")]),
+  mcq("general", 3, t("كم ضلعاً للشكل السداسي؟", "How many sides does a hexagon have?"), t("6", "6"), [t("5", "5"), t("7", "7"), t("8", "8")]),
+  mcq("general", 4, t("ما أطول نهر في العالم حسب أغلب المصادر؟", "By most sources, what is the longest river in the world?"), t("النيل", "Nile"), [t("الأمازون", "Amazon"), t("اليانغتسي", "Yangtze"), t("المسيسيبي", "Mississippi")], true),
+  mcq("general", 4, t("ما أسرع حيوان على اليابسة؟", "What is the fastest land animal?"), t("الفهد", "Cheetah"), [t("الأسد", "Lion"), t("الحصان", "Horse"), t("الغزال", "Gazelle")]),
+  mcq("general", 5, t("ما اللغة الأم الأكثر انتشاراً في العالم؟", "Which language has the most native speakers?"), t("الصينية (الماندرين)", "Mandarin Chinese"), [t("الإنجليزية", "English"), t("الإسبانية", "Spanish"), t("الهندية", "Hindi")]),
+  mcq("general", 5, t("كم منطقة زمنية في روسيا؟", "How many time zones does Russia have?"), t("11", "11"), [t("9", "9"), t("7", "7"), t("13", "13")]),
+
+  // ---------------- jordan & the levant
+  mcq("jordan", 1, t("ما عاصمة الأردن؟", "What is the capital of Jordan?"), t("عمّان", "Amman"), [t("إربد", "Irbid"), t("الزرقاء", "Zarqa"), t("العقبة", "Aqaba")]),
+  mcq("jordan", 1, t("ما المدينة الأردنية الوحيدة على البحر؟", "Which is Jordan's only city on the sea?"), t("العقبة", "Aqaba"), [t("إربد", "Irbid"), t("مادبا", "Madaba"), t("الكرك", "Karak")]),
+  mcq("jordan", 2, t("ما عاصمة لبنان؟", "What is the capital of Lebanon?"), t("بيروت", "Beirut"), [t("طرابلس", "Tripoli"), t("صيدا", "Sidon"), t("جبيل", "Byblos")]),
+  mcq("jordan", 2, t("أي مدينة أردنية تُلقّب بالمدينة الوردية؟", "Which Jordanian city is called the Rose City?"), t("البتراء", "Petra"), [t("جرش", "Jerash"), t("مادبا", "Madaba"), t("أم قيس", "Umm Qais")]),
+  mcq("jordan", 3, t("كم عدد محافظات الأردن؟", "How many governorates does Jordan have?"), t("12", "12"), [t("10", "10"), t("11", "11"), t("14", "14")]),
+  mcq("jordan", 3, t("ما أخفض نقطة على اليابسة في العالم؟", "What is the lowest point on land in the world?"), t("البحر الميت", "The Dead Sea"), [t("وادي الموت", "Death Valley"), t("بحر قزوين", "Caspian Sea"), t("بحيرة عسل", "Lake Assal")]),
+  mcq("jordan", 4, t("في أي سنة اختيرت البتراء من عجائب الدنيا السبع الجديدة؟", "In which year was Petra named one of the New 7 Wonders?"), t("2007", "2007"), [t("2000", "2000"), t("2005", "2005"), t("2010", "2010")]),
+  mcq("jordan", 4, t("من أول ملوك المملكة الأردنية الهاشمية؟", "Who was the first king of Jordan?"), t("الملك عبدالله الأول", "King Abdullah I"), [t("الملك طلال", "King Talal"), t("الملك الحسين", "King Hussein"), t("الملك فيصل الأول", "King Faisal I")]),
+  mcq("jordan", 5, t("في أي سنة استقل الأردن؟", "In which year did Jordan become independent?"), t("1946", "1946"), [t("1948", "1948"), t("1952", "1952"), t("1939", "1939")]),
+  mcq("jordan", 5, t("ما المعركة التي انتصر فيها الجيش الأردني سنة 1968؟", "Which battle did the Jordanian army win in 1968?"), t("الكرامة", "Karameh"), [t("ميسلون", "Maysalun"), t("السموع", "Samu"), t("العلمين", "El Alamein")]),
+
+  // ---------------- language & sayings
+  mcq("lang-lit", 1, t("كم عدد حروف اللغة العربية؟", "How many letters are in the Arabic alphabet?"), t("28", "28"), [t("26", "26"), t("29", "29"), t("30", "30")]),
+  mcq("lang-lit", 1, t("أكمل المثل: «اللي بدري بدري، واللي ما بدري…»", "Complete the saying: \"Those who know, know; and those who don't…\""), t("بقول كف عدس", "call it a handful of lentils"), [t("بضيع", "get lost"), t("بنام", "fall asleep"), t("بسكت", "stay quiet")]),
+  mcq("lang-lit", 2, t("ما جمع كلمة «كتاب»؟", "What is the plural of the Arabic word \"kitab\" (book)?"), t("كُتُب", "kutub"), [t("كتائب", "kata'ib"), t("كُتّاب", "kuttab"), t("مكاتب", "makatib")]),
+  mcq("lang-lit", 2, t("أكمل المثل: «الجار قبل…»", "Complete the saying: \"The neighbour before the…\""), t("الدار", "house"), [t("الطريق", "road"), t("الأهل", "family"), t("المال", "money")]),
+  mcq("lang-lit", 3, t("ما عكس كلمة «شجاع»؟", "What is the opposite of \"shuja'\" (brave)?"), t("جبان", "jaban (coward)"), [t("قوي", "qawi (strong)"), t("كريم", "karim (generous)"), t("بخيل", "bakhil (stingy)")]),
+  mcq("lang-lit", 3, t("أكمل: «إذا كان الكلام من فضة فالسكوت من…»", "Complete: \"If speech is silver, silence is…\""), t("ذهب", "gold"), [t("ألماس", "diamond"), t("حديد", "iron"), t("نحاس", "copper")]),
+  mcq("lang-lit", 4, t("ما معنى كلمة «الغيث»؟", "What does \"al-ghayth\" mean?"), t("المطر", "Rain"), [t("الريح", "Wind"), t("الثلج", "Snow"), t("الضباب", "Fog")]),
+  mcq("lang-lit", 4, t("أكمل المثل: «اللي ما بيعرف الصقر…»", "Complete the saying: \"Whoever doesn't know the falcon…\""), t("بيشويه", "grills it"), [t("بيطيّره", "lets it fly"), t("بيبيعه", "sells it"), t("بيخاف منه", "fears it")]),
+  mcq("lang-lit", 5, t("ما مفرد كلمة «أنامل»؟", "What is the singular of \"anamil\" (fingertips)?"), t("أُنْمُلة", "anmula"), [t("نملة", "namla"), t("إصبع", "isba'"), t("نمل", "naml")]),
+  mcq("lang-lit", 5, t("من الشاعر الملقّب بـ«أمير الشعراء»؟", "Which poet is called the \"Prince of Poets\"?"), t("أحمد شوقي", "Ahmed Shawqi"), [t("حافظ إبراهيم", "Hafez Ibrahim"), t("المتنبي", "Al-Mutanabbi"), t("نزار قباني", "Nizar Qabbani")]),
+
+  // ---------------- geography
+  mcq("geography", 1, t("ما عاصمة مصر؟", "What is the capital of Egypt?"), t("القاهرة", "Cairo"), [t("الإسكندرية", "Alexandria"), t("الجيزة", "Giza"), t("الأقصر", "Luxor")]),
+  mcq("geography", 1, t("ما أكبر قارة في العالم؟", "What is the largest continent?"), t("آسيا", "Asia"), [t("أفريقيا", "Africa"), t("أوروبا", "Europe"), t("أمريكا الشمالية", "North America")]),
+  mcq("geography", 2, t("ما عاصمة تركيا؟", "What is the capital of Turkey?"), t("أنقرة", "Ankara"), [t("إسطنبول", "Istanbul"), t("إزمير", "Izmir"), t("أنطاليا", "Antalya")]),
+  mcq("geography", 2, t("في أي قارة تقع البرازيل؟", "On which continent is Brazil?"), t("أمريكا الجنوبية", "South America"), [t("أفريقيا", "Africa"), t("أمريكا الشمالية", "North America"), t("أوروبا", "Europe")]),
+  mcq("geography", 3, t("ما أطول سلسلة جبال على اليابسة؟", "What is the longest mountain range on land?"), t("الأنديز", "The Andes"), [t("الهيمالايا", "The Himalayas"), t("الروكي", "The Rockies"), t("الألب", "The Alps")]),
+  mcq("geography", 3, t("ما عاصمة أستراليا؟", "What is the capital of Australia?"), t("كانبرا", "Canberra"), [t("سيدني", "Sydney"), t("ملبورن", "Melbourne"), t("بيرث", "Perth")]),
+  mcq("geography", 4, t("ما أكبر صحراء حارّة في العالم؟", "What is the largest hot desert in the world?"), t("الصحراء الكبرى", "The Sahara"), [t("الربع الخالي", "The Arabian Desert"), t("غوبي", "The Gobi"), t("كالاهاري", "The Kalahari")]),
+  mcq("geography", 4, t("ما عاصمة كندا؟", "What is the capital of Canada?"), t("أوتاوا", "Ottawa"), [t("تورنتو", "Toronto"), t("فانكوفر", "Vancouver"), t("مونتريال", "Montreal")]),
+  mcq("geography", 5, t("كم دولة في قارة أفريقيا؟", "How many countries are in Africa?"), t("54", "54"), [t("50", "50"), t("52", "52"), t("56", "56")]),
+  mcq("geography", 5, t("ما أعمق بحيرة في العالم؟", "What is the deepest lake in the world?"), t("بايكال", "Baikal"), [t("تنجانيقا", "Tanganyika"), t("سوبيريور", "Superior"), t("فكتوريا", "Victoria")]),
+
+  // ---------------- history
+  mcq("history", 1, t("من أول إنسان مشى على سطح القمر؟", "Who was the first person to walk on the Moon?"), t("نيل أرمسترونغ", "Neil Armstrong"), [t("يوري غاغارين", "Yuri Gagarin"), t("باز ألدرين", "Buzz Aldrin"), t("جون غلين", "John Glenn")]),
+  mcq("history", 1, t("من بنى أهرامات الجيزة؟", "Who built the pyramids of Giza?"), t("المصريون القدماء", "The ancient Egyptians"), [t("الرومان", "The Romans"), t("الإغريق", "The Greeks"), t("الفرس", "The Persians")]),
+  mcq("history", 2, t("من بنى مدينة البتراء؟", "Who built the city of Petra?"), t("الأنباط", "The Nabataeans"), [t("الرومان", "The Romans"), t("الإغريق", "The Greeks"), t("الفينيقيون", "The Phoenicians")]),
+  mcq("history", 2, t("في أي سنة بدأت الحرب العالمية الأولى؟", "In which year did World War I begin?"), t("1914", "1914"), [t("1918", "1918"), t("1939", "1939"), t("1905", "1905")]),
+  mcq("history", 3, t("في أي سنة انتهت الحرب العالمية الثانية؟", "In which year did World War II end?"), t("1945", "1945"), [t("1944", "1944"), t("1946", "1946"), t("1939", "1939")]),
+  mcq("history", 3, t("أي ملكة مصرية ارتبط اسمها بيوليوس قيصر ومارك أنطونيو؟", "Which Egyptian queen is linked with Julius Caesar and Mark Antony?"), t("كليوباترا", "Cleopatra"), [t("نفرتيتي", "Nefertiti"), t("حتشبسوت", "Hatshepsut"), t("زنوبيا", "Zenobia")]),
+  mcq("history", 4, t("ما المدينة الأردنية التي كانت تُعرف قديماً باسم «جراسا»؟", "Which Jordanian city was known in ancient times as Gerasa?"), t("جرش", "Jerash"), [t("عمّان", "Amman"), t("مادبا", "Madaba"), t("إربد", "Irbid")]),
+  mcq("history", 4, t("في أي سنة سقط جدار برلين؟", "In which year did the Berlin Wall fall?"), t("1989", "1989"), [t("1991", "1991"), t("1985", "1985"), t("1979", "1979")]),
+  mcq("history", 5, t("ما اسم عمّان في العهد الروماني؟", "What was Amman called in Roman times?"), t("فيلادلفيا", "Philadelphia"), [t("جراسا", "Gerasa"), t("جدارا", "Gadara"), t("بيلا", "Pella")]),
+  mcq("history", 5, t("في أي سنة تأسست جامعة الدول العربية؟", "In which year was the Arab League founded?"), t("1945", "1945"), [t("1948", "1948"), t("1950", "1950"), t("1958", "1958")]),
+
+  // ---------------- science
+  mcq("general", 1, t("ما أقرب كوكب إلى الشمس؟", "Which planet is closest to the Sun?"), t("عطارد", "Mercury"), [t("الزهرة", "Venus"), t("المريخ", "Mars"), t("الأرض", "Earth")]),
+  mcq("general", 1, t("أي غاز نتنفسه لنعيش؟", "Which gas do we breathe to live?"), t("الأكسجين", "Oxygen"), [t("النيتروجين", "Nitrogen"), t("ثاني أكسيد الكربون", "Carbon dioxide"), t("الهيدروجين", "Hydrogen")]),
+  mcq("general", 2, t("ما أكبر كواكب المجموعة الشمسية؟", "What is the largest planet in the solar system?"), t("المشتري", "Jupiter"), [t("زحل", "Saturn"), t("نبتون", "Neptune"), t("الأرض", "Earth")]),
+  mcq("general", 2, t("عند كم درجة مئوية يغلي الماء عند سطح البحر؟", "At what temperature (°C) does water boil at sea level?"), t("100", "100"), [t("90", "90"), t("80", "80"), t("120", "120")]),
+  mcq("general", 3, t("كم عظمة في جسم الإنسان البالغ؟", "How many bones are in an adult human body?"), t("206", "206"), [t("201", "201"), t("212", "212"), t("196", "196")]),
+  mcq("general", 3, t("ما الرمز الكيميائي للذهب؟", "What is the chemical symbol for gold?"), t("Au", "Au"), [t("Ag", "Ag"), t("Go", "Go"), t("Gd", "Gd")]),
+  mcq("general", 4, t("ما أكبر عضو في جسم الإنسان؟", "What is the largest organ of the human body?"), t("الجلد", "The skin"), [t("الكبد", "The liver"), t("الدماغ", "The brain"), t("الرئتان", "The lungs")]),
+  mcq("general", 4, t("كم يحتاج ضوء الشمس تقريباً ليصل إلى الأرض؟", "About how long does sunlight take to reach Earth?"), t("8 دقائق", "8 minutes"), [t("8 ثوانٍ", "8 seconds"), t("ساعة", "1 hour"), t("يوم", "1 day")]),
+  mcq("general", 5, t("ما أكثر غاز في الغلاف الجوي للأرض؟", "What is the most abundant gas in Earth's atmosphere?"), t("النيتروجين", "Nitrogen"), [t("الأكسجين", "Oxygen"), t("الأرغون", "Argon"), t("ثاني أكسيد الكربون", "Carbon dioxide")]),
+  mcq("general", 5, t("ما وحدة قياس شدة التيار الكهربائي؟", "What is the unit of electric current?"), t("الأمبير", "Ampere"), [t("الفولت", "Volt"), t("الأوم", "Ohm"), t("الواط", "Watt")]),
+
+  // ---------------- sports
+  mcq("world-football", 1, t("كم لاعباً لكل فريق داخل ملعب كرة القدم؟", "How many players does each football team have on the pitch?"), t("11", "11"), [t("10", "10"), t("9", "9"), t("12", "12")]),
+  mcq("general", 1, t("أي رياضة تُلعب بالمضرب والريشة؟", "Which sport is played with a racket and a shuttlecock?"), t("الريشة الطائرة", "Badminton"), [t("التنس", "Tennis"), t("الإسكواش", "Squash"), t("تنس الطاولة", "Table tennis")]),
+  mcq("world-football", 2, t("كم دقيقة مدة مباراة كرة القدم الأصلية؟", "How long is a regular football match, in minutes?"), t("90", "90"), [t("80", "80"), t("100", "100"), t("120", "120")]),
+  mcq("general", 2, t("كم حلقة في شعار الألعاب الأولمبية؟", "How many rings are in the Olympic symbol?"), t("5", "5"), [t("4", "4"), t("6", "6"), t("7", "7")]),
+  mcq("jo-football", 1, t("ما لقب منتخب الأردن لكرة القدم؟", "What is the nickname of Jordan's national football team?"), t("النشامى", "Al-Nashama"), [t("الفدائي", "Al-Fida'i"), t("الأسود", "The Lions"), t("الصقور", "The Falcons")]),
+  mcq("general", 3, t("كم لاعباً لكل فريق داخل ملعب كرة السلة؟", "How many players does each basketball team have on court?"), t("5", "5"), [t("6", "6"), t("7", "7"), t("4", "4")]),
+  mcq("wc2022", 1, t("من فاز بكأس العالم 2022؟", "Who won the 2022 World Cup?"), t("الأرجنتين", "Argentina"), [t("فرنسا", "France"), t("البرازيل", "Brazil"), t("كرواتيا", "Croatia")]),
+  mcq("jo-football", 2, t("أي بطولة وصل منتخب الأردن إلى نهائيها لأول مرة مطلع 2024؟", "In early 2024, Jordan reached the final of which tournament for the first time?"), t("كأس آسيا", "The AFC Asian Cup"), [t("كأس العالم", "The World Cup"), t("كأس العرب", "The Arab Cup"), t("الألعاب الأولمبية", "The Olympics")]),
+  mcq("world-cup", 4, t("من الهدّاف التاريخي لبطولات كأس العالم؟", "Who is the all-time top scorer at World Cups?"), t("ميروسلاف كلوزه", "Miroslav Klose"), [t("رونالدو البرازيلي", "Ronaldo Nazário"), t("بيليه", "Pelé"), t("ليونيل ميسي", "Lionel Messi")], true),
+  mcq("history", 4, t("أين أقيمت أول دورة ألعاب أولمبية حديثة سنة 1896؟", "Where were the first modern Olympic Games held in 1896?"), t("أثينا", "Athens"), [t("باريس", "Paris"), t("لندن", "London"), t("روما", "Rome")]),
+
+  // ---------------- food
+  mcq("hungry", 1, t("من ماذا يُصنع الحمّص بطحينة أساساً؟", "What is hummus mainly made from?"), t("الحمّص (الحبوب)", "Chickpeas"), [t("العدس", "Lentils"), t("الفول", "Fava beans"), t("البازيلاء", "Peas")]),
+  mcq("hungry", 1, t("ما اللبن المجفف الذي يُطبخ به المنسف؟", "Which dried yoghurt is used to cook mansaf?"), t("الجميد", "Jameed"), [t("اللبنة", "Labneh"), t("الجبنة", "Cheese"), t("الزبدة", "Butter")]),
+  mcq("hungry", 2, t("من أي حبوب يُصنع البرغل؟", "Which grain is bulgur made from?"), t("القمح", "Wheat"), [t("الأرز", "Rice"), t("الذرة", "Corn"), t("الشعير", "Barley")]),
+  mcq("hungry", 2, t("ما الحلوى النابلسية الشهيرة المصنوعة بالجبنة؟", "Which famous cheese dessert is associated with Nablus?"), t("الكنافة", "Knafeh"), [t("البقلاوة", "Baklava"), t("البسبوسة", "Basbousa"), t("الهريسة", "Harissa")]),
+  mcq("hungry", 3, t("من أي بلد أصل البيتزا؟", "Which country does pizza come from?"), t("إيطاليا", "Italy"), [t("فرنسا", "France"), t("أمريكا", "USA"), t("اليونان", "Greece")]),
+  mcq("hungry", 3, t("ما اسم الخبز الرقيق الذي يوضع تحت المنسف؟", "What is the thin bread laid under mansaf called?"), t("الشراك", "Shrak"), [t("الطابون", "Taboon"), t("الكماج", "Kmaj"), t("الصمّون", "Samoon")]),
+  mcq("hungry", 4, t("ما أكثر دولة إنتاجاً للقهوة في العالم؟", "Which country produces the most coffee?"), t("البرازيل", "Brazil"), [t("كولومبيا", "Colombia"), t("إثيوبيا", "Ethiopia"), t("فيتنام", "Vietnam")]),
+  mcq("hungry", 4, t("ما أغلى التوابل في العالم؟", "What is the most expensive spice in the world?"), t("الزعفران", "Saffron"), [t("الفانيلا", "Vanilla"), t("الهيل", "Cardamom"), t("القرفة", "Cinnamon")]),
+  mcq("hungry", 5, t("من أي حليب تُصنع الموزاريلا التقليدية؟", "Traditional mozzarella is made from which milk?"), t("حليب الجاموس", "Buffalo milk"), [t("حليب البقر", "Cow's milk"), t("حليب الماعز", "Goat's milk"), t("حليب الغنم", "Sheep's milk")]),
+  mcq("hungry", 5, t("ما الموطن الأصلي للشاي؟", "Where does tea originally come from?"), t("الصين", "China"), [t("الهند", "India"), t("سريلانكا", "Sri Lanka"), t("اليابان", "Japan")]),
+
+  // ---------------- films & music (facts, not lyrics)
+  mcq("arab-art", 1, t("من المطربة الملقّبة بـ«جارة القمر»؟", "Which singer is called the \"Neighbour of the Moon\"?"), t("فيروز", "Fairuz"), [t("صباح", "Sabah"), t("ماجدة الرومي", "Majida El Roumi"), t("نانسي عجرم", "Nancy Ajram")]),
+  mcq("arab-art", 1, t("في أي بلد يُقام مهرجان جرش للثقافة والفنون؟", "In which country is the Jerash Festival held?"), t("الأردن", "Jordan"), [t("لبنان", "Lebanon"), t("سوريا", "Syria"), t("مصر", "Egypt")]),
+  mcq("arab-art", 2, t("من المطربة الملقّبة بـ«كوكب الشرق»؟", "Which singer is called the \"Star of the East\"?"), t("أم كلثوم", "Umm Kulthum"), [t("فيروز", "Fairuz"), t("وردة", "Warda"), t("أسمهان", "Asmahan")]),
+  mcq("arab-art", 2, t("من الفنان الملقّب بـ«العندليب الأسمر»؟", "Which singer is called the \"Dark-skinned Nightingale\"?"), t("عبد الحليم حافظ", "Abdel Halim Hafez"), [t("فريد الأطرش", "Farid al-Atrash"), t("محمد عبد الوهاب", "Mohammed Abdel Wahab"), t("وديع الصافي", "Wadih El Safi")]),
+  mcq("arab-art", 3, t("من الممثل المصري الملقّب بـ«الزعيم»؟", "Which Egyptian actor is called \"Al-Za'eem\" (the Leader)?"), t("عادل إمام", "Adel Emam"), [t("محمد هنيدي", "Mohamed Henedy"), t("أحمد حلمي", "Ahmed Helmy"), t("فؤاد المهندس", "Fouad El-Mohandes")]),
+  mcq("arab-art", 3, t("ما أشهر آلة وترية في الموسيقى العربية؟", "What is the best-known string instrument in Arabic music?"), t("العود", "Oud"), [t("الناي", "Ney"), t("الطبلة", "Darbuka"), t("المجوز", "Mijwiz")]),
+  mcq("arab-art", 4, t("من الملقّب بـ«موسيقار الأجيال»؟", "Who is called the \"Musician of the Generations\"?"), t("محمد عبد الوهاب", "Mohammed Abdel Wahab"), [t("بليغ حمدي", "Baligh Hamdi"), t("رياض السنباطي", "Riad Al Sunbati"), t("سيد درويش", "Sayed Darwish")]),
+  mcq("arab-art", 4, t("أي فيلم لعادل إمام (1992) تدور أحداثه في مجمع حكومي؟", "Which 1992 Adel Emam film is set in a government building?"), t("الإرهاب والكباب", "Terrorism and Kebab"), [t("المنسي", "Al-Mansi"), t("شمس الزناتي", "Shams El Zanaty"), t("طيور الظلام", "Birds of Darkness")]),
+  mcq("arab-art", 5, t("في أي سنة عُرض الجزء الأول من «باب الحارة»؟", "In which year did the first season of \"Bab Al-Hara\" air?"), t("2006", "2006"), [t("2002", "2002"), t("2009", "2009"), t("2011", "2011")]),
+  mcq("arab-art", 5, t("من المطرب الملقّب بـ«القيصر»؟", "Which singer is called \"the Caesar\"?"), t("كاظم الساهر", "Kadim Al Sahir"), [t("ماجد المهندس", "Majid Al Mohandis"), t("إلهام المدفعي", "Ilham Al-Madfai"), t("سعدون جابر", "Saadoun Jaber")]),
+
+  // ---------------- tech
+  mcq("tech", 1, t("أي شركة تصنع هاتف آيفون؟", "Which company makes the iPhone?"), t("آبل", "Apple"), [t("سامسونج", "Samsung"), t("جوجل", "Google"), t("هواوي", "Huawei")]),
+  mcq("tech", 1, t("ما أشهر محرك بحث في العالم؟", "What is the world's most used search engine?"), t("جوجل", "Google"), [t("بينغ", "Bing"), t("ياهو", "Yahoo"), t("دك دك غو", "DuckDuckGo")]),
+  mcq("tech", 2, t("أي شركة تملك واتساب؟", "Which company owns WhatsApp?"), t("ميتا", "Meta"), [t("جوجل", "Google"), t("مايكروسوفت", "Microsoft"), t("آبل", "Apple")]),
+  mcq("tech", 2, t("من أسّس مايكروسوفت مع بول ألن؟", "Who founded Microsoft with Paul Allen?"), t("بيل غيتس", "Bill Gates"), [t("ستيف جوبز", "Steve Jobs"), t("مارك زوكربيرغ", "Mark Zuckerberg"), t("إيلون ماسك", "Elon Musk")]),
+  mcq("tech", 3, t("كم «بت» في «البايت» الواحد؟", "How many bits are in one byte?"), t("8", "8"), [t("4", "4"), t("16", "16"), t("10", "10")]),
+  mcq("tech", 3, t("ما نظام تشغيل الهواتف الذي تطوّره جوجل؟", "Which phone operating system does Google make?"), t("أندرويد", "Android"), [t("iOS", "iOS"), t("ويندوز فون", "Windows Phone"), t("سيمبيان", "Symbian")]),
+  mcq("tech", 4, t("في أي سنة أُطلق أول آيفون؟", "In which year was the first iPhone released?"), t("2007", "2007"), [t("2005", "2005"), t("2009", "2009"), t("2010", "2010")]),
+  mcq("tech", 4, t("ماذا يعني الاختصار CPU؟", "What does CPU stand for?"), t("وحدة المعالجة المركزية", "Central Processing Unit"), [t("وحدة الطاقة المركزية", "Central Power Unit"), t("وحدة الحاسوب الشخصي", "Computer Personal Unit"), t("برنامج التحكم المركزي", "Control Program Utility")]),
+  mcq("tech", 5, t("ما لغة البرمجة التي أنشأها جيمس غوسلينغ؟", "Which programming language did James Gosling create?"), t("جافا", "Java"), [t("بايثون", "Python"), t("سي", "C"), t("جافاسكريبت", "JavaScript")]),
+  mcq("tech", 5, t("ما أول متصفح ويب رسومي انتشر سنة 1993؟", "Which graphical web browser became popular in 1993?"), t("موزاييك", "Mosaic"), [t("نتسكيب", "Netscape"), t("إنترنت إكسبلورر", "Internet Explorer"), t("أوبرا", "Opera")]),
+
+  // ---------------- guess the number
+  mcq("general", 1, t("كم لاعباً في مباراة كرة قدم داخل الملعب (الفريقان معاً)؟", "How many players are on the pitch in a football match (both teams)?"), t("22", "22"), [t("20", "20"), t("24", "24"), t("18", "18")]),
+  mcq("general", 1, t("كم رجلاً للعنكبوت؟", "How many legs does a spider have?"), t("8", "8"), [t("6", "6"), t("10", "10"), t("12", "12")]),
+  mcq("general", 2, t("كم سناً للإنسان البالغ مع ضروس العقل؟", "How many teeth does an adult have, wisdom teeth included?"), t("32", "32"), [t("28", "28"), t("30", "30"), t("36", "36")]),
+  mcq("general", 2, t("كم مربعاً في رقعة الشطرنج؟", "How many squares are on a chessboard?"), t("64", "64"), [t("48", "48"), t("81", "81"), t("100", "100")]),
+  mcq("general", 3, t("كم دولة عضو في جامعة الدول العربية؟", "How many member states does the Arab League have?"), t("22", "22"), [t("20", "20"), t("21", "21"), t("24", "24")]),
+  mcq("general", 3, t("كم قلباً للأخطبوط؟", "How many hearts does an octopus have?"), t("3", "3"), [t("1", "1"), t("2", "2"), t("8", "8")]),
+  mcq("general", 4, t("كم يبلغ ارتفاع برج خليفة تقريباً بالمتر؟", "About how tall is the Burj Khalifa, in metres?"), t("828", "828"), [t("628", "628"), t("728", "728"), t("1028", "1028")]),
+  mcq("general", 4, t("كم سنة استمرت «حرب المئة عام» فعلياً؟", "How many years did the Hundred Years' War actually last?"), t("116", "116"), [t("100", "100"), t("99", "99"), t("120", "120")]),
+  mcq("general", 5, t("كم عدد سكان الأردن تقريباً؟", "About how many people live in Jordan?"), t("حوالي 11 مليون", "About 11 million"), [t("حوالي 7 ملايين", "About 7 million"), t("حوالي 15 مليون", "About 15 million"), t("حوالي 20 مليون", "About 20 million")], true),
+  mcq("general", 5, t("كم تبعد الأرض عن القمر تقريباً بالكيلومتر؟", "About how far is the Moon from Earth, in km?"), t("384 ألف", "384,000"), [t("150 ألف", "150,000"), t("مليون", "1,000,000"), t("38 ألف", "38,000")]),
+];

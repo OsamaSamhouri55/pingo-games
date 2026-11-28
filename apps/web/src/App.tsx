@@ -1,0 +1,335 @@
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import QRCode from "qrcode";
+import { generateRoomCode, RoomCode, type ServerMessage } from "@pingo/shared";
+import { STRINGS, type Lang } from "./lib/i18n";
+import { connectRoom, wsBase, type RoomConnection, type Status } from "./lib/room-socket";
+import { getPlayerId } from "./lib/session";
+import { GamePhone, GameSetup, GameTable } from "./games";
+
+type LobbyMsg = Extract<ServerMessage, { type: "lobby" }>;
+type Strings = (typeof STRINGS)[Lang];
+
+// ---------- language ----------
+function useLang(): [Lang, () => void] {
+  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("pingo.lang") as Lang) || "ar");
+  useEffect(() => {
+    localStorage.setItem("pingo.lang", lang);
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  }, [lang]);
+  return [lang, () => setLang((l) => (l === "ar" ? "en" : "ar"))];
+}
+
+// The signed-in user, shown on every screen (top bar) with a sign-out button.
+type Session = { user: { displayName: string } | null; signOut: () => void };
+const SessionContext = createContext<Session>({ user: null, signOut: () => {} });
+
+function TopBar({ t, toggle, status }: { t: Strings; toggle: () => void; status?: Status }) {
+  const { user, signOut } = useContext(SessionContext);
+  return (
+    <header className="topbar">
+      <h1 className="brand">{t.appName}</h1>
+      <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+        {status && (
+          <span className="status">
+            <span className={`dot ${status === "open" ? "open" : ""}`} />
+            {status === "open" ? t.connected : t.reconnecting}
+          </span>
+        )}
+        {user && (
+          <span className="session">
+            <span className="session-name">{t.signedInAs.replace("{name}", user.displayName)}</span>
+            <button className="ghost session-out" onClick={signOut}>{t.signOut}</button>
+          </span>
+        )}
+        <button className="lang ghost" onClick={toggle} aria-label="language">{t.langSwitch}</button>
+      </div>
+    </header>
+  );
+}
+
+// ---------- shared player list ----------
+const COLOURS = ["#ffb020", "#4ade80", "#60a5fa", "#f472b6", "#a78bfa", "#fb923c", "#34d399", "#facc15", "#f87171", "#38bdf8"];
+
+function PlayerList({ lobby, t, meId, canKick, onKick }: {
+  lobby: LobbyMsg | null; t: Strings; meId?: string; canKick?: boolean; onKick?: (id: string) => void;
+}) {
+  if (!lobby || lobby.players.length === 0) return <p className="muted">{t.noPlayers}</p>;
+  return (
+    <div>
+      {lobby.players.map((p) => (
+        <div key={p.playerId} className={`player ${p.connected ? "" : "offline"}`}>
+          <span className="avatar" style={{ background: COLOURS[p.seat % COLOURS.length] }}>{[...p.name][0]}</span>
+          <span className="name">{p.name}</span>
+          {p.playerId === meId && <span className="tag">{t.you}</span>}
+          {!p.connected && <span className="tag">{t.offline}</span>}
+          {canKick && p.playerId !== meId && (
+            <button className="danger" onClick={() => onKick?.(p.playerId)}>{t.kick}</button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ---------- home ----------
+function Home({ t, toggle }: { t: Strings; toggle: () => void }) {
+  const [code, setCode] = useState("");
+  const valid = RoomCode.safeParse(code.toUpperCase()).success;
+  return (
+    <main className="shell">
+      <TopBar t={t} toggle={toggle} />
+      <div className="stack">
+        <button className="primary" onClick={() => go(`/host/${generateRoomCode()}`)}>{t.newRoom}</button>
+        <div className="card stack">
+          <label htmlFor="code">{t.enterCode}</label>
+          <input
+            id="code" dir="ltr" autoCapitalize="characters" autoComplete="off" maxLength={4}
+            value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+            style={{ letterSpacing: "0.3em", textAlign: "center", fontSize: 28 }}
+          />
+          <button className="primary" disabled={!valid} onClick={() => go(`/join/${code.toUpperCase()}`)}>{t.goJoin}</button>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+// ---------- TV / host screen ----------
+function screenId(): string {
+  let id = localStorage.getItem("pingo.screenId");
+  if (!id) { id = crypto.randomUUID(); localStorage.setItem("pingo.screenId", id); }
+  return id;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyView = any;
+
+function errorText(t: Strings, code: string): string {
+  if (code === "too_few_players" || code === "too_many_players") return t.needMore;
+  if (code === "too_many_roles") return t.tooManyRoles;
+  if (code === "no_mafia") return t.noMafia;
+  if (code === "bad_narrator") return t.pickNarrator;
+  if (code === "too_many_mafia") return t.tooManyMafia;
+  if (code === "not_allowed") return t.notHost;
+  return t.errorGeneric;
+}
+
+function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang: Lang; toggle: () => void }) {
+  const [lobby, setLobby] = useState<LobbyMsg | null>(null);
+  const [status, setStatus] = useState<Status>("connecting");
+  const [qr, setQr] = useState("");
+  const [game, setGame] = useState<AnyView>(null);
+  const [error, setError] = useState("");
+  const conn = useRef<RoomConnection | null>(null);
+  const me = useMemo(screenId, []);
+  const joinUrl = `${location.origin}/join/${code}`;
+
+  useEffect(() => { QRCode.toDataURL(joinUrl, { margin: 0, width: 640 }).then(setQr); }, [joinUrl]);
+  useEffect(() => {
+    const c = connectRoom(wsBase(), code, (m) => {
+      if (m.type === "lobby") setLobby(m);
+      if (m.type === "game") { setGame(m.view); setError(""); }
+      if (m.type === "error") setError(m.message);
+    }, setStatus, () => c.send({ type: "watch", token: me, claimHost: true }));
+    conn.current = c;
+    return () => c.close();
+  }, [code, me]);
+
+  const send = (msg: object) => { setError(""); conn.current?.send(msg); };
+
+  if (game) {
+    return (
+      <main className="tv tv-game">
+        <TopBar t={t} toggle={toggle} status={status} />
+        <div className="stack">
+          {error && <p className="error card" role="alert">{errorText(t, error)}</p>}
+          <GameTable view={game} t={t} lang={lang} send={send} />
+        </div>
+        <section className="card tv-players">
+          <h2>{t.roomCode}: <span dir="ltr">{code}</span></h2>
+          {qr && <img className="qr" src={qr} alt={joinUrl} style={{ width: 180 }} />}
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="tv">
+      <TopBar t={t} toggle={toggle} status={status} />
+      <section>
+        <p className="tv-code-label">{t.roomCode}</p>
+        <p className="tv-code">{code}</p>
+        <p className="tv-hint">{t.joinHint}</p>
+        {qr && <img className="qr" src={qr} alt={joinUrl} />}
+        <p className="tv-url">{joinUrl.replace(/^https?:\/\//, "")}</p>
+      </section>
+      <section className="card tv-players">
+        <h2>{t.players} ({lobby?.players.length ?? 0})</h2>
+        <PlayerList lobby={lobby} t={t} meId={me} canKick
+          onKick={(id) => conn.current?.send({ type: "host", command: "kick", playerId: id })} />
+        <h2 style={{ marginTop: 28 }}>{t.games}</h2>
+        <GameSetup t={t} players={lobby?.players ?? []} send={send} error={error ? errorText(t, error) : ""} />
+      </section>
+    </main>
+  );
+}
+
+// ---------- phone join ----------
+function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang: Lang; toggle: () => void }) {
+  const nameKey = `pingo.name.${code}`;
+  const me = useMemo(getPlayerId, []);
+  const [name, setName] = useState(() => localStorage.getItem(nameKey) ?? "");
+  const [joined, setJoined] = useState(() => !!localStorage.getItem(nameKey));
+  // The server's player id: the account id for signed-in players (it can differ from the local token).
+  const [myId, setMyId] = useState<string | null>(null);
+  const [lobby, setLobby] = useState<LobbyMsg | null>(null);
+  const [status, setStatus] = useState<Status>("connecting");
+  const [error, setError] = useState("");
+  const [kicked, setKicked] = useState(false);
+  const [game, setGame] = useState<AnyView>(null);
+  const conn = useRef<RoomConnection | null>(null);
+  const joinedRef = useRef(joined);
+  joinedRef.current = joined;
+  const tRef = useRef(t);
+  tRef.current = t;
+
+  useEffect(() => {
+    const c = connectRoom(wsBase(), code, (m) => {
+      if (m.type === "lobby") setLobby(m);
+      if (m.type === "game") setGame(m.view);
+      if (m.type === "hello") { setMyId(m.playerId); setJoined(true); setError(""); }
+      if (m.type === "kicked") { localStorage.removeItem(nameKey); setKicked(true); c.close(); }
+      if (m.type === "error") {
+        const tt = tRef.current;
+        setError(m.message === "invalid_name" ? tt.invalidName : m.message === "room_full" ? tt.roomFull : tt.error);
+        if (m.message === "invalid_name" || m.message === "room_full") { localStorage.removeItem(nameKey); setJoined(false); }
+      }
+    }, setStatus, () => {
+      // Reopening or reconnecting rejoins the same seat automatically.
+      const saved = localStorage.getItem(nameKey);
+      if (joinedRef.current && saved) c.send({ type: "join", name: saved, token: me });
+    });
+    conn.current = c;
+    return () => c.close();
+  }, [code, me, nameKey]);
+
+  const submit = () => {
+    const clean = name.trim();
+    if ([...clean].length < 2 || [...clean].length > 16) return setError(t.invalidName);
+    localStorage.setItem(nameKey, clean);
+    joinedRef.current = true;
+    conn.current?.send({ type: "join", name: clean, token: me });
+  };
+
+  if (kicked) {
+    return <main className="shell"><TopBar t={t} toggle={toggle} /><p className="card">{t.kicked}</p></main>;
+  }
+
+  const inLobby = joined && myId !== null && lobby?.players.some((p) => p.playerId === myId);
+  return (
+    <main className="shell">
+      <TopBar t={t} toggle={toggle} status={status} />
+      <p className="muted" style={{ marginTop: 0 }}>{t.roomCode}: <strong dir="ltr">{code}</strong></p>
+      {!inLobby ? (
+        <div className="card stack">
+          <label htmlFor="name">{t.name}</label>
+          <input id="name" value={name} maxLength={32} placeholder={t.namePlaceholder} autoComplete="nickname"
+            onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
+          <p className="error" role="alert">{error}</p>
+          <button className="primary" onClick={submit} disabled={status !== "open"}>{t.join}</button>
+        </div>
+      ) : game ? (
+        <GamePhone view={game} t={t} lang={lang} send={(msg) => conn.current?.send(msg)} />
+      ) : (
+        <div className="card">
+          <p style={{ marginTop: 0 }}>{t.joined}</p>
+          <PlayerList lobby={lobby} t={t} meId={myId ?? undefined} />
+        </div>
+      )}
+    </main>
+  );
+}
+
+// ---------- tiny router ----------
+function go(path: string) {
+  history.pushState(null, "", path);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+function usePath() {
+  const [path, setPath] = useState(location.pathname);
+  useEffect(() => {
+    const on = () => setPath(location.pathname);
+    window.addEventListener("popstate", on);
+    return () => window.removeEventListener("popstate", on);
+  }, []);
+  return path;
+}
+
+export function App() {
+  const [lang, toggle] = useLang();
+  const t = STRINGS[lang];
+  const path = usePath();
+  const [me, setMe] = useState<"loading" | "out" | { displayName: string }>("loading");
+  useEffect(() => {
+    fetch("/api/auth/me", { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((u) => setMe(u ?? "out"))
+      .catch(() => setMe("out"));
+  }, []);
+  // Old test links (?room=ABCD) go to the join page.
+  useEffect(() => {
+    const legacy = new URLSearchParams(location.search).get("room");
+    if (location.pathname === "/" && legacy && RoomCode.safeParse(legacy.toUpperCase()).success) {
+      go(`/join/${legacy.toUpperCase()}`);
+    }
+  }, []);
+
+  const session: Session = {
+    user: typeof me === "object" ? me : null,
+    signOut: () => { fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).finally(() => setMe("out")); },
+  };
+  const screen = (node: JSX.Element) => <SessionContext.Provider value={session}>{node}</SessionContext.Provider>;
+  if (me === "loading") return screen(<main className="shell"><TopBar t={t} toggle={toggle} /></main>);
+  if (me === "out") return screen(<LoginScreen t={t} toggle={toggle} onDone={(u) => setMe(u)} />);
+
+  const host = path.match(/^\/host\/([A-Za-z0-9]{4})$/);
+  const join = path.match(/^\/join\/([A-Za-z0-9]{4})$/);
+  if (host && RoomCode.safeParse(host[1].toUpperCase()).success) return screen(<HostScreen code={host[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
+  if (join && RoomCode.safeParse(join[1].toUpperCase()).success) return screen(<JoinScreen code={join[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
+  return screen(<Home t={t} toggle={toggle} />);
+}
+
+// Login is required to play: username + password, or Google.
+function LoginScreen({ t, toggle, onDone }: { t: Strings; toggle: () => void; onDone: (u: { displayName: string }) => void }) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [error, setError] = useState("");
+  const submit = async () => {
+    setError("");
+    const res = await fetch(mode === "login" ? "/api/auth/login" : "/api/auth/register", {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username, password }),
+    });
+    if (res.ok) { onDone((await res.json()) as { displayName: string }); return; }
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    setError(body.error === "wrong_credentials" ? t.loginWrong : body.error === "username_taken" ? t.loginTaken : body.error === "bad_username" ? t.loginBadUser : body.error === "bad_password" ? t.loginBadPass : t.error);
+  };
+  return (
+    <main className="shell">
+      <TopBar t={t} toggle={toggle} />
+      <div className="card stack">
+        <p className="big" style={{ margin: 0 }}>{mode === "login" ? t.loginTitle : t.signupTitle}</p>
+        <label htmlFor="user">{t.loginUser}</label>
+        <input id="user" value={username} autoComplete="username" onChange={(e) => setUsername(e.target.value)} />
+        <label htmlFor="pass">{t.loginPass}</label>
+        <input id="pass" type="password" value={password} autoComplete={mode === "login" ? "current-password" : "new-password"} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
+        <p className="error" role="alert">{error}</p>
+        <button className="primary" disabled={!username || !password} onClick={submit}>{mode === "login" ? t.loginDo : t.signupDo}</button>
+        <button className="ghost" onClick={() => setMode(mode === "login" ? "signup" : "login")}>{mode === "login" ? t.signupSwitch : t.loginSwitch}</button>
+        <a className="ghost google" href="/api/auth/google">{t.loginGoogle}</a>
+      </div>
+    </main>
+  );
+}

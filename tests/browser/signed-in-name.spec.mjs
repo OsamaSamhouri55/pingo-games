@@ -1,0 +1,17 @@
+import { test, expect } from "@playwright/test";
+
+// A signed-in player sees their name in the top bar on the home page, and can sign out to the login screen.
+test("the signed-in user's name shows in the top bar, and sign-out returns to login", async ({ page }) => {
+  const suffix = Math.random().toString(36).slice(2, 8);
+  const displayName = "PW " + suffix;
+  const res = await page.request.post("/api/auth/register", {
+    data: { username: "pw" + suffix, password: "pw-test-pass-1", displayName },
+  });
+  expect(res.status()).toBe(201);
+
+  await page.goto("/");
+  await expect(page.getByText(displayName, { exact: false })).toBeVisible();
+
+  await page.getByRole("button", { name: /تسجيل خروج|Sign out/ }).click();
+  await expect(page.getByText(/سجّل دخولك للعب|Log in to play/)).toBeVisible();
+});

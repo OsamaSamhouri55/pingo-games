@@ -1,0 +1,13 @@
+// خمسة صح prompts, written for Pingo. Each answer lists its accepted spellings (Arabic first, then English).
+export interface Prompt { ar: string; en: string; answers: { spellings: string[] }[] }
+const a = (...spellings: string[]) => ({ spellings });
+export const PROMPTS: Prompt[] = [
+  { ar: "اذكروا دولاً عربية", en: "Name Arab countries", answers: [a("مصر", "Egypt"), a("السعودية", "Saudi Arabia"), a("الأردن", "Jordan"), a("لبنان", "Lebanon"), a("سوريا", "Syria"), a("العراق", "Iraq"), a("المغرب", "Morocco"), a("تونس", "Tunisia"), a("الجزائر", "Algeria"), a("الكويت", "Kuwait"), a("قطر", "Qatar"), a("عُمان", "Oman")] },
+  { ar: "اذكروا كواكب المجموعة الشمسية", en: "Name planets of the solar system", answers: [a("عطارد", "Mercury"), a("الزهرة", "Venus"), a("الأرض", "Earth"), a("المريخ", "Mars"), a("المشتري", "Jupiter"), a("زحل", "Saturn"), a("أورانوس", "Uranus"), a("نبتون", "Neptune")] },
+  { ar: "اذكروا ألواناً", en: "Name colours", answers: [a("أحمر", "Red"), a("أزرق", "Blue"), a("أخضر", "Green"), a("أصفر", "Yellow"), a("أسود", "Black"), a("أبيض", "White"), a("برتقالي", "Orange"), a("بنفسجي", "Purple", "Violet"), a("بني", "Brown"), a("رمادي", "Grey", "Gray"), a("وردي", "Pink")] },
+  { ar: "اذكروا محافظات الأردن", en: "Name Jordan's governorates", answers: [a("عمّان", "Amman"), a("إربد", "Irbid"), a("الزرقاء", "Zarqa"), a("البلقاء", "Balqa"), a("المفرق", "Mafraq"), a("الكرك", "Karak"), a("الطفيلة", "Tafilah"), a("معان", "Ma'an"), a("العقبة", "Aqaba"), a("جرش", "Jerash"), a("عجلون", "Ajloun"), a("مادبا", "Madaba")] },
+  { ar: "اذكروا فواكه", en: "Name fruits", answers: [a("تفاح", "Apple"), a("موز", "Banana"), a("برتقال", "Orange"), a("عنب", "Grapes"), a("مشمش", "Apricot"), a("تين", "Fig"), a("رمان", "Pomegranate"), a("خوخ", "Peach"), a("كرز", "Cherry"), a("بطيخ", "Watermelon"), a("فراولة", "Strawberry")] },
+  { ar: "اذكروا حيوانات برية", en: "Name wild animals", answers: [a("أسد", "Lion"), a("نمر", "Tiger"), a("فيل", "Elephant"), a("زرافة", "Giraffe"), a("قرد", "Monkey"), a("ذئب", "Wolf"), a("دب", "Bear"), a("ثعلب", "Fox"), a("غزال", "Gazelle"), a("جمل", "Camel"), a("ضبع", "Hyena")] },
+  { ar: "اذكروا أدوات مطبخ", en: "Name kitchen tools", answers: [a("ملعقة", "Spoon"), a("شوكة", "Fork"), a("سكين", "Knife"), a("طنجرة", "Pot"), a("مقلاة", "Frying pan"), a("مغرفة", "Ladle"), a("صحن", "Plate"), a("كأس", "Glass"), a("فرن", "Oven"), a("خلاط", "Blender")] },
+  { ar: "اذكروا لغات", en: "Name languages", answers: [a("العربية", "Arabic"), a("الإنجليزية", "English"), a("الفرنسية", "French"), a("الإسبانية", "Spanish"), a("الألمانية", "German"), a("الإيطالية", "Italian"), a("الصينية", "Chinese"), a("اليابانية", "Japanese"), a("الروسية", "Russian"), a("التركية", "Turkish")] },
+];

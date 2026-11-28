@@ -1,0 +1,40 @@
+import { newClient, randomRoom } from "./session.mjs";
+const base = process.argv[2] ?? "ws://localhost:8787";
+const room = process.argv[3] ?? randomRoom();
+const W = Number(process.env.WAIT ?? 1);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms * W));
+const ok = (cond, label) => { console.log(`${cond ? "PASS" : "FAIL"} ${label}`); if (!cond) process.exitCode = 1; };
+const last = (c, t) => c.msgs.filter((m) => m.type === t).at(-1);
+
+const tv = await newClient(base, room); tv.send({ type: "watch", token: crypto.randomUUID(), claimHost: true });
+const ph = [];
+for (const n of ["Osama", "عمر", "Sara", "ليلى"]) { const c = await newClient(base, room); c.send({ type: "join", name: n }); ph.push(c); }
+await wait(700);
+tv.send({ type: "start", game: "fillList", config: { mode: "race", teams: 2, lists: 1, raceSeconds: 90 } });
+await wait(700);
+let v = last(tv, "game").view;
+ok(v.game === "fillList" && v.stage === "playing" && v.slots.every((x) => x === null), "race: the list starts with every answer hidden");
+ok(ph.every((p) => last(p, "game").view.canGuess), "every phone can type in a race");
+ph[0].send({ type: "action", action: "guess", payload: { text: "zzzz not an answer" } });
+await wait(500);
+ok(last(ph[0], "game").view.lastGuess?.result === "miss", "a wrong answer comes back as a miss");
+tv.send({ type: "action", action: "end" }); await wait(500);
+v = last(tv, "game").view;
+ok(v.stage === "reveal" && v.slots.every((x) => x !== null), "ending the list reveals every answer");
+tv.send({ type: "action", action: "accept", payload: { i: 0 } }); await wait(400);
+ok(last(tv, "game").view.teams.some((t) => t.score === 1), "the host can count a rejected answer");
+tv.send({ type: "action", action: "next" }); await wait(400);
+ok(last(tv, "game").view.stage === "done", "after the last list the game ends");
+tv.send({ type: "endGame" }); await wait(300);
+tv.send({ type: "start", game: "fillList", config: { mode: "turns", teams: 2, lists: 1, turnSeconds: 15 } });
+await wait(700);
+v = last(tv, "game").view;
+const onTurn = ph.filter((p) => last(p, "game").view.canGuess);
+ok(v.mode === "turns" && onTurn.length === 2, "turns: only the team on turn can type");
+onTurn[0].send({ type: "action", action: "guess", payload: { text: "zzzz" } }); await wait(500);
+v = last(tv, "game").view;
+ok(v.teams.some((t) => t.strikes === 1) && v.turn !== last(onTurn[0], "game").view.me.teamId, "a miss is a strike and the turn passes");
+tv.send({ type: "action", action: "timeout" }); await wait(400);
+ok(last(tv, "game").view.teams.reduce((n, t) => n + t.strikes, 0) === 2, "the host can call time's up as a strike");
+for (const c of [tv, ...ph]) try { c.ws.close(); } catch {}
+await wait(200); process.exit();
