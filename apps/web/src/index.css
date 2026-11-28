@@ -393,3 +393,11 @@ button.waiting { width: 100%; }
 
 /* A plain picker (who to ask) */
 .select { min-height: 48px; padding: 0 12px; border: 2px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 16px; }
+
+/* Word chain (design: wordchain): the last word large on the TV, the letter on the phone, hearts for lives */
+.chain-word { font-size: clamp(48px, 7vw, 96px); font-weight: 800; color: var(--color-accent); text-align: center; margin: 0; }
+.word-card .chain-letter { font-size: 72px; line-height: 1; }
+.hearts { display: inline-flex; gap: 4px; }
+.heart { color: var(--color-border); font-size: 20px; }
+.heart.on { color: var(--color-primary); }
+.card-row.out-row { opacity: 0.5; text-decoration: line-through; }
