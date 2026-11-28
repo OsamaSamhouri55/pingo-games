@@ -212,3 +212,11 @@ describe("hidden information", () => {
     expect((playerView(s, lib) as { knows: unknown[] }).knows).toEqual([]);
   });
 });
+
+describe("settings (design: setups, Secret Hitler)", () => {
+  it("keeps classic names, and reads the veto switch with veto on by default", async () => {
+    const { parseConfig } = await import("./index");
+    expect(parseConfig({})).toEqual({ theme: "classic", veto: true });
+    expect(parseConfig({ veto: false, theme: "neutral" })).toEqual({ theme: "classic", veto: false });
+  });
+});

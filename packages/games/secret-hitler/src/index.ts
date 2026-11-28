@@ -9,9 +9,13 @@ export type Policy = "L" | "F";
 export type Power = "peek" | "investigate" | "special" | "execute";
 export type Phase = "nominate" | "vote" | "president" | "chancellor" | "veto" | "power" | "ended";
 
-export interface SHConfig { theme: "classic" }
-export const DEFAULT_CONFIG: SHConfig = { theme: "classic" };
-export const parseConfig = (_raw: unknown): SHConfig => ({ theme: "classic" });
+// Classic names only (owner decision). The veto power can be switched off (design: setups, Secret Hitler).
+export interface SHConfig { theme: "classic"; veto: boolean }
+export const DEFAULT_CONFIG: SHConfig = { theme: "classic", veto: true };
+export const parseConfig = (raw: unknown): SHConfig => {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return { theme: "classic", veto: typeof r.veto === "boolean" ? r.veto : true };
+};
 
 export const MIN_PLAYERS = 5;
 export const MAX_PLAYERS = 10;
@@ -208,7 +212,7 @@ export function act(state: SHState, actor: string, isHost: boolean, action: stri
       break;
 
     case "veto": // unlocked after five Fascist policies
-      if (s.phase !== "chancellor" || actor !== s.chancellor || s.fascist < 5 || s.vetoRequested) break;
+      if (s.phase !== "chancellor" || actor !== s.chancellor || s.config.veto === false || s.fascist < 5 || s.vetoRequested) break;
       s.vetoRequested = true;
       s.phase = "veto";
       ok = true;
@@ -333,7 +337,7 @@ export function hostView(s: SHState): SHHostView {
     voted: s.phase === "vote" ? Object.keys(s.votes) : [],
     lastVote: s.lastVote,
     power: s.phase === "power" ? s.power : null,
-    vetoUnlocked: s.fascist >= 5,
+    vetoUnlocked: s.config.veto !== false && s.fascist >= 5,
     vetoRequested: s.vetoRequested,
     lastEnacted: s.lastEnacted,
     executed: s.executed,

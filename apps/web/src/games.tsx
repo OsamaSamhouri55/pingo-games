@@ -53,10 +53,11 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
   const [bqCats, setBqCats] = useState<string[]>([]);
   const [chRounds, setChRounds] = useState(3);
   const [waRounds, setWaRounds] = useState(3);
-  const [drRounds, setDrRounds] = useState(2);
+  const [drRounds, setDrRounds] = useState(3);
   const [frPrompts, setFrPrompts] = useState(3);
   const [frSeconds, setFrSeconds] = useState(60);
-  const [drSeconds, setDrSeconds] = useState(90);
+  const [drSeconds, setDrSeconds] = useState(30);
+  const [shVeto, setShVeto] = useState(true);
   const [chSeconds, setChSeconds] = useState(60);
   const [bqNames, setBqNames] = useState<[string, string]>(["", ""]);
   const [flc, setFlc] = useState({ mode: "race" as "race" | "turns", teams: 2, lists: 3, raceSeconds: 90, turnSeconds: 15 });
@@ -135,7 +136,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
       ) : game === "drawing" ? (
         <>
           <Stepper label={t.drRounds} value={drRounds} min={1} max={10} onChange={setDrRounds} />
-          <Choice label={t.drSeconds} value={String(drSeconds)} options={[["60", "60"], ["90", "90"], ["120", "120"]]} onChange={(v) => setDrSeconds(Number(v))} />
+          <Stepper label={t.drSeconds} value={drSeconds} min={30} max={180} step={10} onChange={setDrSeconds} />
           <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
           <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "drawing", config: { rounds: drRounds, seconds: drSeconds } })}>{t.startGame}</button>
         </>
@@ -175,8 +176,11 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
         </>
       ) : game === "secretHitler" ? (
         <>
-          <p className="error" role="alert">{players.length < 5 ? fmt(t.needMin, { min: 5, have: players.length }) : players.length > 10 ? t.shTooMany : error}</p>
-          <button className="primary" disabled={players.length < 5 || players.length > 10} onClick={() => send({ type: "start", game: "secretHitler", config: {} })}>{t.startGame}</button>
+          <div className="stepper"><span className="stepper-label">{t.shPlayersCount}</span><span className="stepper-value">{players.length}</span></div>
+          <Toggle label={t.shVeto} value={shVeto} onChange={setShVeto} />
+          <SettingNote>{t.shNamesNote}</SettingNote>
+          <p className="error" role="alert" aria-live="polite">{players.length < 5 ? fmt(t.needMin, { min: 5, have: players.length }) : players.length > 10 ? t.shTooMany : error}</p>
+          <button className="primary" disabled={players.length < 5 || players.length > 10} onClick={() => send({ type: "start", game: "secretHitler", config: { veto: shVeto } })}>{t.startGame}</button>
         </>
       ) : game === "fillList" ? (
         <>

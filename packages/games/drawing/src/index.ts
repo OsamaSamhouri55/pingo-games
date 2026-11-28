@@ -10,7 +10,7 @@ export interface DrawConfig { rounds: number; seconds: number }
 export const parseConfig = (raw: unknown): DrawConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const clamp = (v: unknown, min: number, max: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d);
-  return { rounds: clamp(r.rounds, 1, 10, 2), seconds: clamp(r.seconds, 30, 180, 90) };
+  return { rounds: clamp(r.rounds, 1, 10, 3), seconds: clamp(r.seconds, 30, 180, 30) }; // design defaults: 3 rounds, 30 s
 };
 
 export type Point = [number, number];

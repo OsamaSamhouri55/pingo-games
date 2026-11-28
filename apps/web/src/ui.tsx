@@ -2,14 +2,14 @@ import { useEffect, useState, type ReactNode } from "react";
 
 // Shared building blocks for game screens (PLAN section 3: packages/ui later).
 
-export function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
+export function Stepper({ label, value, min, max, step = 1, onChange }: { label: string; value: number; min: number; max: number; step?: number; onChange: (n: number) => void }) {
   return (
     <div className="stepper">
       <span className="stepper-label">{label}</span>
       <div className="stepper-controls">
-        <button className="ghost" aria-label={`${label} −`} disabled={value <= min} onClick={() => onChange(value - 1)}>−</button>
+        <button className="ghost" aria-label={`${label} −`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))}>−</button>
         <span className="stepper-value">{value}</span>
-        <button className="ghost" aria-label={`${label} +`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
+        <button className="ghost" aria-label={`${label} +`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))}>+</button>
       </div>
     </div>
   );
