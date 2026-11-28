@@ -101,3 +101,16 @@ describe("picking and answering", () => {
     refused(s, s.teams[0].members[0], "next");
   });
 });
+
+describe("hidden information (leak test)", () => {
+  it("keeps the answer off the TV and phones until the host shows it", () => {
+    let s = start();
+    const turn = s.turn;
+    const picker = s.teams[turn].members[0];
+    s = go(s, picker, false, "pick", { category: 0, row: 0 });
+    const views = () => [hostView(s), ...s.players.map((p) => playerView(s, p.id))];
+    for (const v of views()) expect((v as { current?: { answer: unknown } }).current?.answer ?? null).toBeNull();
+    s = go(s, "host", true, "show");
+    for (const v of views()) expect((v as { current?: { answer: unknown } }).current?.answer).not.toBeNull();
+  });
+});

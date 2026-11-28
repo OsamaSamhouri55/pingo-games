@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { act, firstLetterOf, hostView, lastLetterOf, setup, type WordChainState } from "./index";
+import { act, firstLetterOf, hostView, lastLetterOf, playerView, setup, type WordChainState } from "./index";
 
 const ctx = { now: 0 };
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
@@ -62,5 +62,17 @@ describe("the chain", () => {
   it("the TV shows lives and the current player but never the words' owners' secrets (there are none)", () => {
     const s = start();
     expect(JSON.stringify(hostView(s))).toContain("current");
+  });
+});
+
+describe("hidden information (leak test)", () => {
+  it("has nothing private: a phone sees the TV view plus only its own identity", () => {
+    const s = start();
+    const tv = hostView(s) as unknown as Record<string, unknown>;
+    for (const p of s.players) {
+      const v = playerView(s, p.id) as unknown as Record<string, unknown>;
+      const extra = Object.keys(v).filter((k) => !(k in tv));
+      expect(extra.every((k) => k === "me")).toBe(true);
+    }
   });
 });

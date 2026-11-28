@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act, hostView, parseConfig, setup, type FiveState } from "./index";
+import { act, hostView, parseConfig, playerView, setup, type FiveState } from "./index";
 import { PROMPTS } from "./prompts";
 
 const ctx = { now: 1000 };
@@ -64,5 +64,23 @@ describe("prompts", () => {
   });
   it("reads settings safely", () => {
     expect(parseConfig({ teams: 99, prompts: 0, seconds: 1 })).toEqual({ teams: 6, prompts: 1, seconds: 30 });
+  });
+});
+
+describe("hidden information (leak test)", () => {
+  it("shows only the answers found so far, on the TV and on phones", () => {
+    const players = [1, 2, 3, 4].map((i) => ({ id: `p${i}`, name: `P${i}` }));
+    const r = setup(players, parseConfig({ teams: 2, prompts: 1, seconds: 60 }), createRng(4), 0);
+    if (!r.ok) throw new Error(r.error);
+    let s = r.state;
+    const answers = s.prompts[0].answers.map((a) => a.spellings[0]);
+    const views = () => [hostView(s), ...players.map((p) => playerView(s, p.id))].map((v) => JSON.stringify(v));
+    for (const json of views()) for (const a of answers) expect(json).not.toContain(`"${a}"`);
+    // one team finds the first answer: only that one becomes visible
+    s = act(s, s.teams[0].members[0], false, "answer", { text: answers[0] }, ctx)!;
+    for (const json of views()) {
+      expect(json).toContain(`"${answers[0]}"`);
+      for (const a of answers.slice(1)) if (a !== answers[0]) expect(json).not.toContain(`"${a}"`);
+    }
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act, CENTER, setup, type LettersState } from "./index";
+import { act, CENTER, hostView, playerView, setup, type LettersState } from "./index";
 import { DICTIONARY } from "./dictionary";
 
 const ctx = { dictionary: DICTIONARY };
@@ -71,5 +71,25 @@ describe("passing and the end", () => {
     let s = start();
     for (let i = 0; i < 4; i++) s = act(s, s.players[s.turn].id, "pass", undefined, ctx)!;
     expect(s.done).toBe(true);
+  });
+});
+
+describe("hidden information (leak test)", () => {
+  it("never sends another player's rack or the bag", () => {
+    const s = start();
+    const tv = hostView(s);
+    const tvJson = JSON.stringify(tv);
+    expect(tvJson).not.toContain('"racks"');
+    expect(tvJson).not.toContain('"bag"');
+    expect(tvJson).not.toContain('"rack"');
+    for (const p of players) {
+      const v = playerView(s, p.id) as { me: { rack: string[] } };
+      const json = JSON.stringify(v);
+      expect(json).not.toContain('"racks"');
+      expect(json).not.toContain('"bag"');
+      expect(v.me.rack).toEqual(s.racks[p.id]);
+      // only one rack in the whole view: the viewer's own
+      expect(json.split('"rack"').length - 1).toBe(1);
+    }
   });
 });
