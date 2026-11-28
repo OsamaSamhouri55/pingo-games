@@ -16,3 +16,5 @@ playwright-report/
 
 # Local environment files (keys stay out of git)
 .env.local
+# Local dev database, kept out of iCloud sync (a .nosync folder) and out of git
+.wrangler-state.nosync/

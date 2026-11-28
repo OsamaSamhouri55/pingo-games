@@ -29,7 +29,7 @@ test("charades: only the actor sees the word, and a right guess scores the team"
   }
   expect(actors.length).toBe(1);
   const actor = actors[0];
-  const word = (await actor.page.locator("p.role").textContent()).trim();
+  const word = (await actor.page.locator(".word-card strong").textContent()).trim();
   expect(word.length).toBeGreaterThan(0);
   expect(await host.page.content()).not.toContain(word);
 

@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --persist-to ../../.wrangler-state.nosync",
     "deploy": "wrangler deploy",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "db:migrate:local": "wrangler d1 migrations apply pingo-db --local",
+    "db:migrate:local": "wrangler d1 migrations apply pingo-db --local --persist-to ../../.wrangler-state.nosync",
     "db:migrate:remote": "wrangler d1 migrations apply pingo-db --remote"
   },
   "dependencies": {
