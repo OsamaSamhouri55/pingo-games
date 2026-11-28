@@ -162,9 +162,9 @@ export class Room {
     const marks = ids.map(() => "?").join(",");
     const { results } = await this.env.DB.prepare(`SELECT id FROM users WHERE id IN (${marks})`).bind(...ids).all<{ id: string }>();
     const loggedIn = new Set(results.map((r) => r.id));
-    await this.env.DB.prepare("INSERT INTO saved_games (id, game, room_code, players_json) VALUES (?, ?, ?, ?)")
+    await this.env.DB.prepare("INSERT INTO saved_games (id, game, room_code, players_json, ended_at) VALUES (?, ?, ?, ?, ?)")
       .bind(crypto.randomUUID(), game.id, lobby.roomCode,
-        JSON.stringify(lobby.players.map((p) => ({ name: p.name, userId: loggedIn.has(p.playerId) ? p.playerId : null })))).run();
+        JSON.stringify(lobby.players.map((p) => ({ name: p.name, userId: loggedIn.has(p.playerId) ? p.playerId : null }))), Date.now()).run();
     const keys = loggedIn.size > 0 ? this.usedKeysOf(game) : [];
     if (keys.length > 0) {
       const stmts = [...loggedIn].flatMap((uid) => keys.map((q) => this.env.DB.prepare("INSERT OR IGNORE INTO seen_questions (user_id, question_id) VALUES (?, ?)").bind(uid, q)));

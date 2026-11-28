@@ -113,13 +113,22 @@ function DeleteData({ t }: { t: Strings }) {
 }
 
 // ---------- home ----------
-function Home({ t, toggle }: { t: Strings; toggle: () => void }) {
+function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggle: () => void }) {
   const [code, setCode] = useState("");
+  const [saved, setSaved] = useState<{ game: string; endedAt: number | null }[] | null>(null);
   const valid = RoomCode.safeParse(code.toUpperCase()).success;
+  useEffect(() => {
+    fetch("/api/account/games", { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list: { game: string; endedAt: number | null }[]) => setSaved(list))
+      .catch(() => setSaved([]));
+  }, []);
+  const gameName = (id: string) => (t as unknown as Record<string, string>)[id] ?? id;
   return (
     <main className="shell">
       <TopBar t={t} toggle={toggle} />
       <div className="stack">
+        <h2 className="home-title">{t.homeTitle}</h2>
         <button className="primary" onClick={() => go(`/host/${generateRoomCode()}`)}>{t.newRoom}</button>
         <div className="card stack">
           <label htmlFor="code">{t.enterCode}</label>
@@ -128,7 +137,18 @@ function Home({ t, toggle }: { t: Strings; toggle: () => void }) {
             value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
             style={{ letterSpacing: "0.3em", textAlign: "center", fontSize: 28 }}
           />
-          <button className="primary" disabled={!valid} onClick={() => go(`/join/${code.toUpperCase()}`)}>{t.goJoin}</button>
+          <button className="ghost" disabled={!valid} onClick={() => go(`/join/${code.toUpperCase()}`)}>{t.goJoin}</button>
+        </div>
+        <div className="card stack">
+          <p className="section-title">{t.savedGames}</p>
+          {saved === null && <p className="muted">{t.loadingLabel}</p>}
+          {saved?.length === 0 && <p className="muted">{t.noSavedGames}</p>}
+          {saved?.map((g, i) => (
+            <div key={i} className="saved-row">
+              <span>{gameName(g.game)}</span>
+              <span className="muted">{g.endedAt ? new Date(g.endedAt).toLocaleDateString(lang === "ar" ? "ar" : "en") : ""}</span>
+            </div>
+          ))}
         </div>
         <DeleteData t={t} />
       </div>
@@ -339,7 +359,7 @@ export function App() {
   const join = path.match(/^\/join\/([A-Za-z0-9]{4})$/);
   if (host && RoomCode.safeParse(host[1].toUpperCase()).success) return screen(<HostScreen code={host[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
   if (join && RoomCode.safeParse(join[1].toUpperCase()).success) return screen(<JoinScreen code={join[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
-  return screen(<Home t={t} toggle={toggle} />);
+  return screen(<Home t={t} lang={lang} toggle={toggle} />);
 }
 
 // Login is required to play: username + password, or Google.
@@ -360,16 +380,18 @@ function LoginScreen({ t, toggle, onDone }: { t: Strings; toggle: () => void; on
   return (
     <main className="shell">
       <TopBar t={t} toggle={toggle} />
+      <div className="auth-hero"><img src="/pingo/pose-wave.svg" alt="" width={130} height={163} /></div>
       <div className="card stack">
-        <p className="big" style={{ margin: 0 }}>{mode === "login" ? t.loginTitle : t.signupTitle}</p>
+        <h2 className="auth-title">{mode === "login" ? t.loginTitle : t.signupTitle}</h2>
         <label htmlFor="user">{t.loginUser}</label>
         <input id="user" value={username} autoComplete="username" onChange={(e) => setUsername(e.target.value)} />
         <label htmlFor="pass">{t.loginPass}</label>
         <input id="pass" type="password" value={password} autoComplete={mode === "login" ? "current-password" : "new-password"} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
         <p className="error" role="alert">{error}</p>
         <button className="primary" disabled={!username || !password} onClick={submit}>{mode === "login" ? t.loginDo : t.signupDo}</button>
-        <button className="ghost" onClick={() => setMode(mode === "login" ? "signup" : "login")}>{mode === "login" ? t.signupSwitch : t.loginSwitch}</button>
-        <a className="ghost google" href="/api/auth/google">{t.loginGoogle}</a>
+        <div className="divider"><span>{t.orLabel}</span></div>
+        <a className="google" href="/api/auth/google">{t.loginGoogle}</a>
+        <button className="linklike" onClick={() => setMode(mode === "login" ? "signup" : "login")}>{mode === "login" ? t.signupSwitch : t.loginSwitch}</button>
       </div>
     </main>
   );

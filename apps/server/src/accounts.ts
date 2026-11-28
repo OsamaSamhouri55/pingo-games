@@ -25,6 +25,14 @@ export async function currentUser(env: AccountEnv, request: Request): Promise<{ 
 }
 
 export async function handleAccount(request: Request, env: AccountEnv, url: URL): Promise<Response | null> {
+  if (url.pathname === "/api/account/games" && request.method === "GET") {
+    const user = await currentUser(env, request);
+    if (!user) return json({ error: "not_logged_in" }, 401);
+    const { results } = await env.DB.prepare(
+      "SELECT game, ended_at AS endedAt FROM saved_games WHERE players_json LIKE ? ORDER BY ended_at DESC LIMIT 10")
+      .bind(`%"userId":"${user.id}"%`).all<{ game: string; endedAt: number | null }>();
+    return json(results);
+  }
   if (url.pathname === "/api/account/delete" && request.method === "POST") {
     const user = await currentUser(env, request);
     if (!user) return json({ error: "not_logged_in" }, 401);

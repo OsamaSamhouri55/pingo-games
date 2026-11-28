@@ -189,3 +189,22 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .session { display: flex; gap: 8px; align-items: center; }
 .session-name { font-size: 14px; color: var(--color-muted); }
 .session-out { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+
+/* Sign-in and home (design: auth-home) */
+.auth-hero { display: grid; place-items: center; margin: 4px 0 8px; }
+.auth-title { font-size: 28px; font-weight: 800; margin: 0; }
+.home-title { font-size: 36px; font-weight: 800; margin: 4px 0 4px; }
+.section-title { font-weight: 800; margin: 0; font-size: 18px; }
+.divider { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+.divider::before, .divider::after { content: ""; flex: 1; height: 2px; background: var(--color-border); }
+.google { display: flex; align-items: center; justify-content: center; min-height: 56px; border-radius: var(--radius-md); text-decoration: none; font-weight: 700; font-size: 18px; background: var(--color-surface); color: var(--color-text); border: 2px solid var(--color-border-strong); box-shadow: var(--shadow-hard); }
+.linklike { background: none; box-shadow: none; border: 0; color: var(--muted); min-height: 44px; text-decoration: underline; font-weight: 600; }
+.saved-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--color-border); }
+
+/* Phones: keep the top bar readable with the name, sign-out, theme and language buttons */
+@media (max-width: 480px) {
+  .topbar { flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .topbar > div { gap: 6px !important; flex-wrap: wrap; justify-content: flex-end; }
+  .session-name { font-size: 12px; max-width: 110px; }
+  .session-out, .lang { min-height: 40px; min-width: 0; padding: 0 10px; font-size: 14px; }
+}
