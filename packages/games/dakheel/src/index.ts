@@ -19,7 +19,8 @@ export interface DakheelState {
   revealed: boolean;
 }
 
-export interface DakheelConfig { categoryId?: string; spies?: number; minutes?: number }
+// Discussion time: `seconds` (design: setups, Al-Dakheel; default 120). `minutes` is still read for older callers.
+export interface DakheelConfig { categoryId?: string; spies?: number; seconds?: number; minutes?: number }
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 20;
@@ -41,7 +42,7 @@ export function setup(players: DakheelPlayer[], config: DakheelConfig, rng: Rng,
   if (!category) return { ok: false, error: "bad_category" };
   // Host picks the number of spies; at least 2 players must share the word.
   const spies = Math.min(Math.max(1, Math.floor(config.spies ?? 1)), players.length - 2);
-  const minutes = Math.min(15, Math.max(3, config.minutes ?? 8));
+  const seconds = config.seconds !== undefined ? Math.min(900, Math.max(60, config.seconds)) : config.minutes !== undefined ? Math.min(15, Math.max(3, config.minutes)) * 60 : 120;
   const itemIndex = unseenFirst(category.items.map((_, i) => i), (i) => itemKey(category.items[i]), avoid, rng)[0];
   const spyIds = rng.shuffle(players).slice(0, spies).map((p) => p.id);
   return {
@@ -49,7 +50,7 @@ export function setup(players: DakheelPlayer[], config: DakheelConfig, rng: Rng,
     state: {
       players, categoryId: category.id, itemIndex, spyIds,
       firstAskerId: players[rng.int(players.length)].id,
-      endsAt: now + minutes * 60_000,
+      endsAt: now + seconds * 1000,
       revealed: false,
     },
   };

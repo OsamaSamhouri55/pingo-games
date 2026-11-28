@@ -342,7 +342,7 @@ export class Room {
         const r = dakheel.setup(players, {
           categoryId: typeof c.categoryId === "string" ? c.categoryId : undefined,
           spies: int(c.spies, 1, 20, 1),
-          minutes: int(c.minutes, 3, 15, 8),
+          seconds: int(c.seconds, 60, 900, 120),
         }, rng, Date.now(), await this.seenFor(lobby));
         if (!r.ok) return this.send(ws, { type: "error", message: r.error });
         await this.saveGame({ id: "dakheel", state: r.state });

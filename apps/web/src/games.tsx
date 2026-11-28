@@ -73,7 +73,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
   const [counts, setCounts] = useState<RoleCounts>(() => suggestCounts(players.length));
   const [categoryId, setCategoryId] = useState<string>("places");
   const [spies, setSpies] = useState(1);
-  const [minutes, setMinutes] = useState(8);
+  const [dkSeconds, setDkSeconds] = useState(120);
 
   useEffect(() => {
     if (narratorId && !players.some((p) => p.playerId === narratorId)) setNarratorId("");
@@ -149,8 +149,9 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
       ) : game === "charades" ? (
         <>
           <Stepper label={t.chRounds} value={chRounds} min={1} max={10} onChange={setChRounds} />
-          <Choice label={t.chSeconds} value={String(chSeconds)} options={[["30", "30"], ["60", "60"], ["90", "90"], ["120", "120"]]} onChange={(v) => setChSeconds(Number(v))} />
-          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+          <Stepper label={t.chSeconds} value={chSeconds} min={30} max={180} step={10} onChange={setChSeconds} />
+          <SettingNote>{t.chNote}</SettingNote>
+          <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
           <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "charades", config: { rounds: chRounds, seconds: chSeconds } })}>{t.startGame}</button>
         </>
       ) : game === "boardQuiz" ? (
@@ -244,17 +245,13 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
         </>
       ) : (
         <>
-          <label className="muted">{t.category}</label>
-          <div className="chips">
-            {CATEGORY_IDS.map((id) => (
-              <button key={id} className={categoryId === id ? "primary" : "ghost"} onClick={() => setCategoryId(id)}>{t.categories[id]}</button>
-            ))}
-          </div>
+          <Choice label={t.category} value={categoryId} options={CATEGORY_IDS.map((id) => [id, t.categories[id]] as [typeof id, string])} onChange={setCategoryId} />
           <Stepper label={t.spies} value={Math.min(spies, maxSpies)} min={1} max={maxSpies} onChange={setSpies} />
-          <Stepper label={t.minutes} value={minutes} min={3} max={15} onChange={setMinutes} />
-          <p className="error" role="alert">{dakheelProblem || error}</p>
+          <Stepper label={t.dkSeconds} value={dkSeconds} min={60} max={900} step={30} onChange={setDkSeconds} />
+          <SettingNote>{t.dkSpyNote}</SettingNote>
+          <p className="error" role="alert" aria-live="polite">{dakheelProblem || error}</p>
           <button className="primary" disabled={!!dakheelProblem}
-            onClick={() => send({ type: "start", game: "dakheel", config: { categoryId, spies: Math.min(spies, maxSpies), minutes } })}>{t.startGame}</button>
+            onClick={() => send({ type: "start", game: "dakheel", config: { categoryId, spies: Math.min(spies, maxSpies), seconds: dkSeconds } })}>{t.startGame}</button>
         </>
       )}
     </section>

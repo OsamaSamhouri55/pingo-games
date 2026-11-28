@@ -69,3 +69,21 @@ describe("Al-Dakheel rules", () => {
     expect(setup(players(2), {}, createRng(1), 0)).toEqual({ ok: false, error: "too_few_players" });
   });
 });
+
+describe("discussion time (design: setups, Al-Dakheel)", () => {
+  const five = [1, 2, 3, 4, 5].map((i) => ({ id: `p${i}`, name: `P${i}` }));
+  const endsAfter = (config: Parameters<typeof setup>[1]) => {
+    const r = setup(five, config, createRng(3), 1000);
+    if (!r.ok) throw new Error(r.error);
+    return r.state.endsAt - 1000;
+  };
+  it("defaults to 120 seconds and reads seconds within 60 to 900", () => {
+    expect(endsAfter({})).toBe(120_000);
+    expect(endsAfter({ seconds: 300 })).toBe(300_000);
+    expect(endsAfter({ seconds: 10 })).toBe(60_000);
+    expect(endsAfter({ seconds: 5000 })).toBe(900_000);
+  });
+  it("still reads minutes from older callers", () => {
+    expect(endsAfter({ minutes: 5 })).toBe(300_000);
+  });
+});
