@@ -46,6 +46,8 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
   const [game, setGame] = useState<"mafia" | "dakheel" | "seenJeem" | "fillList" | "secretHitler" | "boardQuiz" | "charades" | "whoAmI" | "drawing" | "wordChain" | "fiveRight" | "letters" | "scale" | "oneHint">("seenJeem");
   const [scRounds, setScRounds] = useState(4);
   const [wcLives, setWcLives] = useState(3);
+  const [ltSeconds, setLtSeconds] = useState(90);
+  const [ltDictionary, setLtDictionary] = useState(true);
   const [wcSeconds, setWcSeconds] = useState(12);
   const [wcLoose, setWcLoose] = useState(true);
   const [ohRounds, setOhRounds] = useState(5);
@@ -99,8 +101,12 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
 
       {game === "letters" ? (
         <>
-          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
-          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "letters", config: {} })}>{t.startGame}</button>
+          <div className="stepper"><span className="stepper-label">{t.ltPlayersCount}</span><span className="stepper-value">{players.length}</span></div>
+          <Stepper label={t.ltTurnSeconds} value={ltSeconds} min={30} max={300} step={10} onChange={setLtSeconds} />
+          <Toggle label={t.ltDictionary} value={ltDictionary} onChange={setLtDictionary} />
+          <SettingNote>{t.ltBingoNote}</SettingNote>
+          <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : players.length > 4 ? t.ltTooMany : error}</p>
+          <button className="primary" disabled={players.length < 2 || players.length > 4} onClick={() => send({ type: "start", game: "letters", config: { turnSeconds: ltSeconds, dictionary: ltDictionary } })}>{t.startGame}</button>
         </>
       ) : game === "oneHint" ? (
         <>

@@ -93,3 +93,35 @@ describe("hidden information (leak test)", () => {
     }
   });
 });
+
+describe("settings (design: setups, Letters)", () => {
+  it("reads turn time and the dictionary switch, with the design defaults", async () => {
+    const { parseConfig } = await import("./index");
+    expect(parseConfig({})).toEqual({ turnSeconds: 90, dictionary: true });
+    expect(parseConfig({ turnSeconds: 5, dictionary: false })).toEqual({ turnSeconds: 30, dictionary: false });
+  });
+  it("takes 2 to 4 players", () => {
+    const five = [1, 2, 3, 4, 5].map((i) => ({ id: `p${i}`, name: `P${i}` }));
+    expect(setup(five.slice(0, 4), createRng(1)).ok).toBe(true);
+    const r = setup(five, createRng(1));
+    expect(r.ok ? "" : r.error).toBe("too_many_players");
+  });
+  it("a timeout from the big screen passes the turn, but only after the time has run out", () => {
+    const r = setup(players, createRng(11), { turnSeconds: 60, dictionary: true }, 1000);
+    if (!r.ok) throw new Error(r.error);
+    const s = r.state;
+    expect(act(s, "tv", "timeout", {}, { ...ctx, now: 1000 + 30_000, isHost: true })).toBeNull();
+    expect(act(s, "tv", "timeout", {}, { ...ctx, now: 1000 + 60_000, isHost: false })).toBeNull();
+    const after = act(s, "tv", "timeout", {}, { ...ctx, now: 1000 + 60_000, isHost: true })!;
+    expect(after.turn).toBe(1);
+    expect(after.endsAt).toBe(1000 + 60_000 + 60_000);
+  });
+  it("with the dictionary off, any word of two or more letters is accepted", () => {
+    const r = setup(players, createRng(11), { turnSeconds: 90, dictionary: false });
+    if (!r.ok) throw new Error(r.error);
+    const s = r.state;
+    const [a, b] = s.racks.a;
+    const played = act(s, "a", "play", { placements: [{ row: CENTER, col: CENTER, ch: a }, { row: CENTER, col: CENTER + 1, ch: b }] }, ctx);
+    expect(played).not.toBeNull();
+  });
+});

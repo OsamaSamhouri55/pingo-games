@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { LettersHostView, LettersPlayerView } from "@pingo/game-letters";
 import type { STRINGS } from "./lib/i18n";
-import { fmt } from "./ui";
+import { fmt, useCountdown } from "./ui";
 
 // حروف (word tiles). A rack of seven letters; tap a letter, then the square to place it, then play.
 
@@ -25,8 +25,18 @@ function Grid({ board, pending, onTap }: { board: (string | null)[][]; pending?:
 }
 
 export function LettersTable({ view: v, t, send }: { view: LettersHostView; t: Strings; send: Send }) {
+  const { left, text } = useCountdown(v.endsAt);
+  // When the turn's time runs out, the big screen reports it once; the server checks the clock and passes the turn.
+  const sentFor = useRef(0);
+  useEffect(() => {
+    if (!v.done && v.endsAt > 0 && left <= 0 && sentFor.current !== v.endsAt) {
+      sentFor.current = v.endsAt;
+      send({ type: "action", action: "timeout" });
+    }
+  });
   return (
     <section className="stack">
+      {!v.done && v.endsAt > 0 && <p className="timer small-timer" aria-live="off">{text}</p>}
       <div className="scoreboard">
         {v.players.map((p) => (
           <div key={p.id} className={`score-chip ${p.turn ? "active" : ""}`}>

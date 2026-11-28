@@ -290,7 +290,7 @@ export class Room {
           await this.saveGame({ id: "mafia", state: r.state });
         }
       } else if (msg.game === "letters") {
-        const r = lt.setup(players, rng);
+        const r = lt.setup(players, rng, lt.parseConfig(msg.config), Date.now());
         if (!r.ok) return this.send(ws, { type: "error", message: r.error });
         await this.saveGame({ id: "letters", state: r.state });
       } else if (msg.game === "oneHint") {
@@ -364,7 +364,7 @@ export class Room {
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "mafia", state: next });
       } else if (game.id === "letters") {
-        const next = lt.act(game.state, att.playerId, msg.action, msg.payload, { dictionary: lt.DICTIONARY });
+        const next = lt.act(game.state, att.playerId, msg.action, msg.payload, { dictionary: lt.DICTIONARY, now: Date.now(), isHost });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "letters", state: next });
       } else if (game.id === "oneHint") {

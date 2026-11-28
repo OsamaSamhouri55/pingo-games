@@ -13,7 +13,19 @@ export const BINGO = 10;
 
 export type Board = (string | null)[][];
 export interface Placement { row: number; col: number; ch: string }
+// Settings (design: setups, Letters): turn time and the dictionary check. 2 to 4 players.
+export const MAX_PLAYERS = 4;
+export interface LettersConfig { turnSeconds: number; dictionary: boolean }
+export const DEFAULT_CONFIG: LettersConfig = { turnSeconds: 90, dictionary: true };
+export const parseConfig = (raw: unknown): LettersConfig => {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const n = typeof r.turnSeconds === "number" && Number.isFinite(r.turnSeconds) ? Math.round(r.turnSeconds) : 90;
+  return { turnSeconds: Math.min(300, Math.max(30, n)), dictionary: typeof r.dictionary === "boolean" ? r.dictionary : true };
+};
+
 export interface LettersState {
+  config?: LettersConfig;       // missing in games saved before settings existed: the defaults apply
+  endsAt?: number;              // when the current turn's time runs out
   players: { id: string; name: string }[];
   board: Board;
   racks: Record<string, string[]>;
@@ -25,20 +37,22 @@ export interface LettersState {
   done: boolean;
 }
 
-export type SetupResult = { ok: true; state: LettersState } | { ok: false; error: "too_few_players" };
+export type SetupResult = { ok: true; state: LettersState } | { ok: false; error: "too_few_players" | "too_many_players" };
 
 export function freshBag(rng: Rng): string[] {
   return rng.shuffle(TILES.flatMap((t) => Array.from({ length: t.count }, () => t.ch)));
 }
 
-export function setup(players: { id: string; name: string }[], rng: Rng): SetupResult {
+export function setup(players: { id: string; name: string }[], rng: Rng, config: LettersConfig = DEFAULT_CONFIG, now = 0): SetupResult {
   if (players.length < 2) return { ok: false, error: "too_few_players" };
+  if (players.length > MAX_PLAYERS) return { ok: false, error: "too_many_players" };
   const bag = freshBag(rng);
   const racks: Record<string, string[]> = {};
   for (const p of players) racks[p.id] = bag.splice(0, RACK);
   return {
     ok: true,
     state: {
+      config, endsAt: now + config.turnSeconds * 1000,
       players, board: Array.from({ length: SIZE }, () => Array<string | null>(SIZE).fill(null)), racks, bag,
       scores: Object.fromEntries(players.map((p) => [p.id, 0])), turn: 0, passes: 0, moves: [], done: false,
     },
@@ -67,18 +81,34 @@ function run(board: Board, row: number, col: number, dr: number, dc: number) {
   return cells;
 }
 
-export interface Ctx { dictionary: Set<string> }
+export interface Ctx { dictionary: Set<string>; now?: number; isHost?: boolean }
+
+const settings = (s: LettersState): LettersConfig => s.config ?? DEFAULT_CONFIG;
+function nextTurn(s: LettersState, now: number) {
+  s.turn = (s.turn + 1) % s.players.length;
+  s.endsAt = now + settings(s).turnSeconds * 1000;
+}
+function passTurn(s: LettersState, now: number) {
+  s.passes += 1;
+  nextTurn(s, now);
+  if (s.passes >= s.players.length * 2) s.done = true;
+}
 
 export function act(state: LettersState, actor: string, action: string, payload: unknown, ctx: Ctx): LettersState | null {
   if (state.done) return null;
   const s = JSON.parse(JSON.stringify(state)) as LettersState;
+  const now = ctx.now ?? 0;
+  // The big screen reports that the turn's time ran out; the server checks the clock. It counts as a pass.
+  if (action === "timeout") {
+    if (!ctx.isHost || s.endsAt === undefined || now < s.endsAt - 1000) return null;
+    passTurn(s, now);
+    return s;
+  }
   if (s.players[s.turn].id !== actor) return null;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;
 
   if (action === "pass") {
-    s.passes += 1;
-    s.turn = (s.turn + 1) % s.players.length;
-    if (s.passes >= s.players.length * 2) s.done = true;
+    passTurn(s, now);
     return s;
   }
   if (action !== "play" || !Array.isArray(p.placements)) return null;
@@ -106,7 +136,8 @@ export function act(state: LettersState, actor: string, action: string, payload:
   if (covered !== placements.length) return null;            // tiles must form one unbroken word
   if (firstMove && !main.some((c) => c.row === CENTER && c.col === CENTER)) return null;
   if (!firstMove && !main.some((c) => !seen.has(`${c.row},${c.col}`)) && placements.every((x) => !adjacentOld(s.board, x.row, x.col))) return null;
-  if (mainWord.length < 2 || !ctx.dictionary.has(mainWord)) return null;
+  const checkWords = settings(s).dictionary;
+  if (mainWord.length < 2 || (checkWords && !ctx.dictionary.has(mainWord))) return null;
 
   const words = [mainWord];
   let points = 0;
@@ -120,7 +151,7 @@ export function act(state: LettersState, actor: string, action: string, payload:
     const cross = run(board, x.row, x.col, horizontal ? 1 : 0, horizontal ? 0 : 1);
     if (cross.length > 1) {
       const w = cross.map((c) => c.ch).join("");
-      if (!ctx.dictionary.has(w)) return null;
+      if (checkWords && !ctx.dictionary.has(w)) return null;
       words.push(w);
       points += scoreCells(cross) * (firstMove ? 1 : 1);
     }
@@ -135,7 +166,7 @@ export function act(state: LettersState, actor: string, action: string, payload:
   s.moves.push({ playerId: actor, words, points });
   s.passes = 0;
   if (s.racks[actor].length === 0 && s.bag.length === 0) s.done = true;
-  s.turn = (s.turn + 1) % s.players.length;
+  nextTurn(s, now);
   return s;
 }
 
@@ -149,6 +180,9 @@ export interface LettersHostView {
   board: Board;
   players: { id: string; name: string; score: number; tiles: number; turn: boolean }[];
   bagLeft: number;
+  endsAt: number;
+  turnSeconds: number;
+  dictionary: boolean;
   lastMoves: { name: string; words: string[]; points: number }[];
   done: boolean;
   winners: string[];
@@ -163,6 +197,9 @@ function base(s: LettersState): LettersHostView {
     board: s.board,
     players: s.players.map((p, i) => ({ id: p.id, name: p.name, score: s.scores[p.id], tiles: s.racks[p.id].length, turn: !s.done && i === s.turn })),
     bagLeft: s.bag.length,
+    endsAt: s.endsAt ?? 0,
+    turnSeconds: settings(s).turnSeconds,
+    dictionary: settings(s).dictionary,
     lastMoves: s.moves.slice(-5).map((m) => ({ name: name(m.playerId), words: m.words, points: m.points })),
     done: s.done,
     winners: s.done ? s.players.filter((p) => s.scores[p.id] === best).map((p) => p.id) : [],
