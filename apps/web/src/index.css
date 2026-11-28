@@ -277,3 +277,21 @@ button.sign-cta:disabled { background: var(--color-border); color: var(--color-b
 .tv-player .small-btn { min-height: 40px; padding: 0 10px; font-size: 14px; }
 .tv-lobby #game-picker { margin-top: 2vh; }
 @media (max-width: 800px) { .tv-hero { grid-template-columns: 1fr; } .tv-hero .qr { justify-self: center; } }
+
+/* Phone lobby and the reconnecting state (design: phone lobby states) */
+.phone-lobby { display: grid; gap: 12px; }
+.chips-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: var(--radius-full); border: 2px solid var(--color-text); font-weight: 800; font-size: 13px; background: var(--color-surface); }
+.seat-title { margin: 4px 0; font-size: 22px; font-weight: 800; text-align: center; }
+.seat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.seat-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 56px; border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.seat-row.me { border-color: var(--color-primary); }
+.seat-row.offline { opacity: 0.6; }
+.seat-row .name { font-weight: 800; flex: 1; }
+.seat-row .avatar { width: 36px; height: 36px; font-size: 16px; color: var(--color-on-accent); }
+.seat-row .tag { font-size: 12px; padding: 2px 10px; border-radius: var(--radius-full); background: var(--color-accent); color: var(--color-on-accent); font-weight: 800; }
+.seat-num { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--color-text); color: var(--color-bg); font-weight: 800; font-size: 14px; flex: none; }
+.small { font-size: 14px; }
+button.waiting { width: 100%; }
+.state-screen { display: grid; justify-items: center; gap: 8px; text-align: center; padding-block: 12vh 4vh; }
+.state-screen h2 { margin: 8px 0 0; font-size: 24px; font-weight: 800; }

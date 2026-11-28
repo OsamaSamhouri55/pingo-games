@@ -16,7 +16,8 @@ test("charades: only the actor sees the word, and a right guess scores the team"
 
   await host.page.getByRole("tab", { name: "Charades" }).click();
   await host.page.getByRole("button", { name: "Start game" }).click();
-  await host.page.getByRole("button", { name: "Start game" }).click();
+  // The game screen has its own "Start game" for the first turn; wait for it before clicking.
+  await host.page.locator(".phase").getByRole("button", { name: "Start game" }).click();
   await expect(host.page.getByText(/is acting/).first()).toBeVisible({ timeout: 15000 });
 
   // Only the actor sees the "act this word out" card on their phone.

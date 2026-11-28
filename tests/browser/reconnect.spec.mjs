@@ -19,7 +19,8 @@ test("reconnect: a dropped phone returns to its seat", async ({ browser }) => {
   await again.goto(`/join/${code}`);
   await expect(tile.getByText("Offline", { exact: true })).toHaveCount(0, { timeout: 15000 });
   await expect(host.page.locator(".tv-player", { hasText: "Ali" })).toHaveCount(1);
-  await expect(again.getByText("Ali", { exact: true }).first()).toBeVisible();
+  // The phone is back in its lobby seat (its own row reads "You").
+  await expect(again.getByRole("heading", { name: "You are in seat 1" })).toBeVisible();
 
   for (const c of [host, ali]) await c.context.close();
 });

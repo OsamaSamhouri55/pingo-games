@@ -264,7 +264,8 @@ function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
 function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang: Lang; toggle: () => void }) {
   const nameKey = `pingo.name.${code}`;
   const me = useMemo(getPlayerId, []);
-  const [name, setName] = useState(() => localStorage.getItem(nameKey) ?? "");
+  const { user } = useContext(SessionContext);
+  const [name, setName] = useState(() => localStorage.getItem(nameKey) ?? user?.displayName ?? "");
   const [joined, setJoined] = useState(() => !!localStorage.getItem(nameKey));
   // The server's player id: the account id for signed-in players (it can differ from the local token).
   const [myId, setMyId] = useState<string | null>(null);
@@ -312,10 +313,23 @@ function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
   }
 
   const inLobby = joined && myId !== null && lobby?.players.some((p) => p.playerId === myId);
+  // Lost the connection after joining: the seat is kept while the phone reconnects.
+  if (joined && lobby && status !== "open") {
+    return (
+      <main className="shell">
+        <TopBar t={t} toggle={toggle} status={status} />
+        <div className="state-screen">
+          <img src="/pingo/expr-sad.svg" alt="" width={120} height={150} />
+          <h2>{t.reconnectTitle}</h2>
+          <p className="muted">{t.reconnectBody}</p>
+        </div>
+      </main>
+    );
+  }
   return (
     <main className="shell">
       <TopBar t={t} toggle={toggle} status={status} />
-      <p className="muted" style={{ marginTop: 0 }}>{t.roomCode}: <strong dir="ltr">{code}</strong></p>
+      {!inLobby && <p className="muted" style={{ marginTop: 0 }}>{t.roomCode}: <strong dir="ltr">{code}</strong></p>}
       {!inLobby ? (
         <div className="card stack">
           <label htmlFor="name">{t.name}</label>
@@ -327,12 +341,36 @@ function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
       ) : game ? (
         <GamePhone view={game} t={t} lang={lang} send={(msg) => conn.current?.send(msg)} />
       ) : (
-        <div className="card">
-          <p style={{ marginTop: 0 }}>{t.joined}</p>
-          <PlayerList lobby={lobby} t={t} meId={myId ?? undefined} />
-        </div>
+        <PhoneLobby lobby={lobby} t={t} code={code} meId={myId} />
       )}
     </main>
+  );
+}
+
+// The phone in the lobby: its seat, the numbered seat list, and the wait for the host (design: phone lobby).
+function PhoneLobby({ lobby, t, code, meId }: { lobby: LobbyMsg | null; t: Strings; code: string; meId: string | null }) {
+  const players = [...(lobby?.players ?? [])].sort((a, b) => a.seat - b.seat);
+  const me = players.find((p) => p.playerId === meId);
+  return (
+    <div className="phone-lobby">
+      <div className="chips-row">
+        <span className="chip" dir="auto">{t.lobbyChip} · <bdi dir="ltr">{code}</bdi></span>
+      </div>
+      {me && <h2 className="seat-title">{fmt(t.seatTitle, { n: me.seat + 1 })}</h2>}
+      <ol className="seat-list">
+        {players.map((p) => (
+          <li key={p.playerId} className={`seat-row ${p.playerId === meId ? "me" : ""} ${p.connected ? "" : "offline"}`}>
+            <span className="seat-num">{p.seat + 1}</span>
+            <span className="avatar" style={{ background: COLOURS[p.seat % COLOURS.length] }}>{[...p.name][0]}</span>
+            <span className="name">{p.playerId === meId ? t.you : p.name}</span>
+            {p.playerId === lobby?.hostId && <span className="tag">{t.hostBadge}</span>}
+            {!p.connected && <span className="tag">{t.offline}</span>}
+          </li>
+        ))}
+      </ol>
+      <p className="muted small">{t.hostStarts}</p>
+      <button className="sign-cta waiting" disabled>{t.waitingHost}</button>
+    </div>
   );
 }
 
