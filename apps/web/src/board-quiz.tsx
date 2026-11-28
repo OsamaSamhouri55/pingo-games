@@ -8,7 +8,7 @@ import { fmt, useCountdown } from "./ui";
 type Strings = (typeof STRINGS)[Lang];
 type Send = (msg: object) => void;
 type View = BQHostView | BQPlayerView;
-const COLOURS = ["#ffb020", "#60a5fa"];
+const COLOURS = ["var(--color-team-1)", "var(--color-team-2)"];
 const tx = (x: Text | null | undefined, lang: Lang) => (x ? x[lang] : "");
 export const bqPlayableCategories = () => PLAYABLE_CATEGORIES.map((id) => SJ_CATEGORIES.find((c) => c.id === id)!);
 

@@ -10,9 +10,9 @@ type Send = (msg: object) => void;
 
 function Picture({ strokes, height = 320 }: { strokes: { points: [number, number][] }[]; height?: number }) {
   return (
-    <svg viewBox="0 0 1 1" preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height, background: "#fbfbf7", borderRadius: 12 }}>
+    <svg viewBox="0 0 1 1" preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height, background: "var(--color-text)", borderRadius: 12 }}>
       {strokes.map((s, i) => (
-        <polyline key={i} points={s.points.map((p) => `${p[0]},${p[1]}`).join(" ")} fill="none" stroke="#111" strokeWidth={0.008} strokeLinecap="round" strokeLinejoin="round" />
+        <polyline key={i} points={s.points.map((p) => `${p[0]},${p[1]}`).join(" ")} fill="none" stroke="var(--color-on-accent)" strokeWidth={0.008} strokeLinecap="round" strokeLinejoin="round" />
       ))}
     </svg>
   );

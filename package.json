@@ -8,7 +8,9 @@
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm -r build",
     "test:e2e": "echo \"socket scripts: see tests/e2e/README.md (run locally)\"",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "check:design": "node scripts/check-design.mjs",
+    "ci": "node scripts/check-design.mjs && pnpm -r typecheck && pnpm -r test && pnpm test:browser"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

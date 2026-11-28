@@ -7,7 +7,7 @@ import { fmt, useCountdown } from "./ui";
 
 type Strings = (typeof STRINGS)[keyof typeof STRINGS];
 type Send = (msg: object) => void;
-const COLOURS = ["#ffb020", "#60a5fa", "#4ade80", "#f472b6", "#a78bfa", "#fb923c"];
+const COLOURS = ["var(--color-team-1)", "var(--color-team-2)", "var(--color-team-3)", "var(--color-team-4)", "var(--color-team-5)", "var(--color-team-6)"];
 
 function Clock({ endsAt }: { endsAt: number }) {
   const { left, text } = useCountdown(endsAt);

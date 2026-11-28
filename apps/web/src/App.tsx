@@ -4,6 +4,7 @@ import { generateRoomCode, RoomCode, type ServerMessage } from "@pingo/shared";
 import { STRINGS, type Lang } from "./lib/i18n";
 import { connectRoom, wsBase, type RoomConnection, type Status } from "./lib/room-socket";
 import { getPlayerId } from "./lib/session";
+import { currentTheme, toggleTheme, type Theme } from "./lib/theme";
 import { GamePhone, GameSetup, GameTable } from "./games";
 
 type LobbyMsg = Extract<ServerMessage, { type: "lobby" }>;
@@ -24,6 +25,16 @@ function useLang(): [Lang, () => void] {
 type Session = { user: { displayName: string } | null; signOut: () => void };
 const SessionContext = createContext<Session>({ user: null, signOut: () => {} });
 
+// Switches light and dark. Shows the mode it will switch to.
+function ThemeButton({ t }: { t: Strings }) {
+  const [theme, setTheme] = useState<Theme>(currentTheme);
+  return (
+    <button className="lang ghost" onClick={() => setTheme(toggleTheme())} aria-label={t.themeToggle}>
+      {theme === "dark" ? t.themeLight : t.themeDark}
+    </button>
+  );
+}
+
 function TopBar({ t, toggle, status }: { t: Strings; toggle: () => void; status?: Status }) {
   const { user, signOut } = useContext(SessionContext);
   return (
@@ -42,6 +53,7 @@ function TopBar({ t, toggle, status }: { t: Strings; toggle: () => void; status?
             <button className="ghost session-out" onClick={signOut}>{t.signOut}</button>
           </span>
         )}
+        <ThemeButton t={t} />
         <button className="lang ghost" onClick={toggle} aria-label="language">{t.langSwitch}</button>
       </div>
     </header>
@@ -49,7 +61,7 @@ function TopBar({ t, toggle, status }: { t: Strings; toggle: () => void; status?
 }
 
 // ---------- shared player list ----------
-const COLOURS = ["#ffb020", "#4ade80", "#60a5fa", "#f472b6", "#a78bfa", "#fb923c", "#34d399", "#facc15", "#f87171", "#38bdf8"];
+const COLOURS = ["var(--color-team-1)", "var(--color-team-2)", "var(--color-team-3)", "var(--color-team-4)", "var(--color-team-5)", "var(--color-team-6)", "var(--color-team-7)", "var(--color-team-8)", "var(--color-team-9)", "var(--color-team-10)"];
 
 function PlayerList({ lobby, t, meId, canKick, onKick }: {
   lobby: LobbyMsg | null; t: Strings; meId?: string; canKick?: boolean; onKick?: (id: string) => void;

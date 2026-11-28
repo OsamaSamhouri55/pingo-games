@@ -8,7 +8,7 @@ type Strings = (typeof STRINGS)[Lang];
 type Send = (msg: object) => void;
 type View = SJHostView | SJPlayerView;
 
-export const TEAM_COLOURS = ["#ffb020", "#4ade80", "#60a5fa", "#f472b6", "#a78bfa", "#fb923c", "#34d399", "#facc15", "#f87171", "#38bdf8"];
+export const TEAM_COLOURS = ["var(--color-team-1)", "var(--color-team-2)", "var(--color-team-3)", "var(--color-team-4)", "var(--color-team-5)", "var(--color-team-6)", "var(--color-team-7)", "var(--color-team-8)", "var(--color-team-9)", "var(--color-team-10)"];
 const catName = (id: SJCategoryId, lang: Lang) => SJ_CATEGORIES.find((c) => c.id === id)?.[lang] ?? id;
 const tx = (x: Text | undefined | null, lang: Lang) => (x ? x[lang] : "");
 

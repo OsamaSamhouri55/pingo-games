@@ -1,0 +1,124 @@
+{
+  "name": "Pingo",
+  "version": "1.0.0-draft",
+  "color": {
+    "light": {
+      "bg": "#FBF4E8",
+      "page": "#F3EADB",
+      "surface": "#FFFFFF",
+      "text": "#1C1C1C",
+      "muted": "#5F564A",
+      "primary": "#B3202A",
+      "onPrimary": "#FFFFFF",
+      "success": "#2F6B3A",
+      "onSuccess": "#FFFFFF",
+      "accent": "#D9A441",
+      "border": "#E2D6C2",
+      "borderStrong": "#6E6252",
+      "focus": "#1C1C1C"
+    },
+    "dark": {
+      "bg": "#1C1C1C",
+      "page": "#141414",
+      "surface": "#2A2A2A",
+      "text": "#FBF4E8",
+      "muted": "#C9BFAE",
+      "primary": "#F26A6F",
+      "onPrimary": "#1C1C1C",
+      "success": "#7FBF8C",
+      "onSuccess": "#1C1C1C",
+      "accent": "#E7B65A",
+      "border": "#4A4A4A",
+      "borderStrong": "#A89C8A",
+      "focus": "#E7B65A"
+    }
+  },
+  "font": {
+    "family": "'Baloo Bhaijaan 2', sans-serif",
+    "note": "Latin and Arabic; weights 500/700/800"
+  },
+  "typeScale": {
+    "xs": [
+      12,
+      16
+    ],
+    "sm": [
+      14,
+      20
+    ],
+    "base": [
+      16,
+      24
+    ],
+    "md": [
+      18,
+      28
+    ],
+    "lg": [
+      22,
+      30
+    ],
+    "xl": [
+      28,
+      36
+    ],
+    "2xl": [
+      36,
+      44
+    ],
+    "3xl": [
+      48,
+      56
+    ]
+  },
+  "spacing": {
+    "s0": 0,
+    "s1": 4,
+    "s2": 8,
+    "s3": 12,
+    "s4": 16,
+    "s5": 24,
+    "s6": 32,
+    "s7": 48,
+    "s8": 64
+  },
+  "radius": {
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "full": 9999
+  },
+  "motion": {
+    "micro": {
+      "ms": 120
+    },
+    "standard": {
+      "ms": 240
+    },
+    "party": {
+      "ms": 480
+    },
+    "idle": {
+      "ms": 3200
+    },
+    "easing": {
+      "standard": "cubic-bezier(.2,.8,.2,1)",
+      "bounce": "cubic-bezier(.34,1.56,.64,1)"
+    }
+  },
+  "shadow": {
+    "hard": "0 4px 0 #1C1C1C",
+    "soft": "0 6px 18px rgba(28,28,28,.12)"
+  },
+  "pattern": {
+    "tatreez": {
+      "colors": [
+        "#D9A441",
+        "#B3202A",
+        "#FBF4E8"
+      ],
+      "usage": "accents only (≤10% of a surface)"
+    }
+  }
+}

@@ -68,7 +68,7 @@ export function FillListTable({ view: v, t, lang, send }: { view: FLHostView; t:
       <div className="fl-grid">
         {v.slots.map((slot, i) => (
           <div key={i} className={`fl-slot ${slot ? (slot.teamId ? "found" : "missed") : ""}`}
-            style={slot?.teamId ? { background: colour(slot.teamId), color: "#111" } : undefined}>
+            style={slot?.teamId ? { background: colour(slot.teamId), color: "var(--color-on-accent)" } : undefined}>
             {slot ? slot.text[lang] : i + 1}
           </div>
         ))}
