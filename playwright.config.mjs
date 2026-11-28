@@ -6,6 +6,7 @@ import { defineConfig, devices } from "@playwright/test";
 const live = !!process.env.BASE_URL;
 export default defineConfig({
   testDir: "tests/browser",
+  globalSetup: "./tests/browser/global-setup.mjs",
   timeout: 60_000,
   fullyParallel: false,
   workers: 1,
