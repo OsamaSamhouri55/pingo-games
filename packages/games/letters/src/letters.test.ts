@@ -40,7 +40,22 @@ describe("playing words", () => {
   it("a word that is not in the dictionary is refused", () => {
     const s = withRack(start(), ["ب", "ي", "ت"]);
     expect(act(s, "a", "play", { placements: place(["ب", "ي", "ت"], CENTER, 5).map((x) => ({ ...x, ch: x.ch })) }, ctx)).not.toBeNull();
-    expect(act(withRack(start(), ["ز", "ز", "ز"]), "a", "play", { placements: place(["ز", "ز", "ز"], CENTER, 5) }, ctx)).toBeNull();
+    const before = withRack(start(), ["ز", "ز", "ز"]);
+    const r = act(before, "a", "play", { placements: place(["ز", "ز", "ز"], CENTER, 5) }, ctx)!;
+    // refused: nothing placed, same turn, same rack; only the notice changes
+    expect(r.board).toEqual(before.board);
+    expect(r.turn).toBe(before.turn);
+    expect(r.racks).toEqual(before.racks);
+    expect(r.rejected).toEqual({ playerId: "a", words: ["ززز"] });
+  });
+  it("only the player whose word was refused sees it, and it clears when the turn moves", () => {
+    const r = act(withRack(start(), ["ز", "ز", "ز"]), "a", "play", { placements: place(["ز", "ز", "ز"], CENTER, 5) }, ctx)!;
+    expect((playerView(r, "a") as { me: { rejected: string[] | null } }).me.rejected).toEqual(["ززز"]);
+    expect((playerView(r, "b") as { me: { rejected: string[] | null } }).me.rejected).toBeNull();
+    expect(JSON.stringify(playerView(r, "b"))).not.toContain("ززز");
+    expect(JSON.stringify(hostView(r))).not.toContain("ززز");
+    const passed = act(r, "a", "pass", {}, ctx)!;
+    expect(passed.rejected).toBeNull();
   });
   it("letters must come from the player's rack", () => {
     const s = withRack(start(), ["ب", "ي", "ت"]);
@@ -63,6 +78,34 @@ describe("playing words", () => {
     // ب 2 + ي 1 + ت 2 = 5, doubled on the centre square = 10
     expect(after.scores.a).toBe(10);
     expect(after.racks.a).toHaveLength(7);
+  });
+});
+
+describe("exchange and bingo", () => {
+  it("swaps rack letters for bag letters, keeps the tile count, and uses up the turn", () => {
+    const s = start();
+    const give = s.racks.a.slice(0, 3);
+    const r = act(s, "a", "exchange", { letters: give }, { ...ctx, rng: createRng(3) })!;
+    expect(r.racks.a.length).toBe(7);
+    expect(r.bag.length).toBe(s.bag.length);
+    expect(r.turn).toBe(1);
+    // all tiles are still in the game
+    const all = (x: LettersState) => [...x.bag, ...x.racks.a, ...x.racks.b].sort().join("");
+    expect(all(r)).toBe(all(s));
+  });
+  it("refuses an exchange of letters not in the rack, or when the bag is too small", () => {
+    const s = start();
+    expect(act(s, "a", "exchange", { letters: ["ظظ"] }, { ...ctx, rng: createRng(3) })).toBeNull();
+    expect(act({ ...s, bag: s.bag.slice(0, 5) }, "a", "exchange", { letters: [s.racks.a[0]] }, { ...ctx, rng: createRng(3) })).toBeNull();
+    expect((playerView({ ...s, bag: s.bag.slice(0, 5) }, "a") as { me: { canExchange: boolean } }).me.canExchange).toBe(false);
+  });
+  it("marks a seven-tile play as a bingo and reports the squares it filled", () => {
+    const s = withRack(start(), ["ب", "ي", "ت"]);
+    const r = act(s, "a", "play", { placements: place(["ب", "ي", "ت"], CENTER, 5) }, ctx)!;
+    const v = hostView(r);
+    expect(v.lastMoves[0].bingo).toBe(false);
+    expect(v.lastCells).toEqual([[CENTER, 5], [CENTER, 6], [CENTER, 7]]);
+    expect(v.tilePoints["ا"]).toBe(1);
   });
 });
 

@@ -33,8 +33,10 @@ export interface LettersState {
   scores: Record<string, number>;
   turn: number;
   passes: number;
-  moves: { playerId: string; words: string[]; points: number }[];
+  moves: { playerId: string; words: string[]; points: number; bingo?: boolean; cells?: [number, number][] }[];
   done: boolean;
+  // The last play refused because a word is not in the dictionary. Only that player sees it (the word shows their tiles).
+  rejected?: { playerId: string; words: string[] } | null;
 }
 
 export type SetupResult = { ok: true; state: LettersState } | { ok: false; error: "too_few_players" | "too_many_players" };
@@ -81,10 +83,11 @@ function run(board: Board, row: number, col: number, dr: number, dc: number) {
   return cells;
 }
 
-export interface Ctx { dictionary: Set<string>; now?: number; isHost?: boolean }
+export interface Ctx { dictionary: Set<string>; now?: number; isHost?: boolean; rng?: Rng }
 
 const settings = (s: LettersState): LettersConfig => s.config ?? DEFAULT_CONFIG;
 function nextTurn(s: LettersState, now: number) {
+  s.rejected = null;
   s.turn = (s.turn + 1) % s.players.length;
   s.endsAt = now + settings(s).turnSeconds * 1000;
 }
@@ -108,6 +111,18 @@ export function act(state: LettersState, actor: string, action: string, payload:
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;
 
   if (action === "pass") {
+    passTurn(s, now);
+    return s;
+  }
+  // Swap some rack letters for new ones from the bag. Needs a full rack's worth in the bag; it uses up the turn.
+  if (action === "exchange") {
+    const letters = Array.isArray(p.letters) ? (p.letters as unknown[]).map(String) : [];
+    if (!ctx.rng || letters.length === 0 || letters.length > RACK || s.bag.length < RACK) return null;
+    const rest = takeFromRack(s.racks[actor], letters);
+    if (!rest) return null;
+    const fresh = s.bag.splice(0, letters.length);
+    s.bag = ctx.rng.shuffle([...s.bag, ...letters]);
+    s.racks[actor] = [...rest, ...fresh];
     passTurn(s, now);
     return s;
   }
@@ -137,7 +152,10 @@ export function act(state: LettersState, actor: string, action: string, payload:
   if (firstMove && !main.some((c) => c.row === CENTER && c.col === CENTER)) return null;
   if (!firstMove && !main.some((c) => !seen.has(`${c.row},${c.col}`)) && placements.every((x) => !adjacentOld(s.board, x.row, x.col))) return null;
   const checkWords = settings(s).dictionary;
-  if (mainWord.length < 2 || (checkWords && !ctx.dictionary.has(mainWord))) return null;
+  if (mainWord.length < 2) return null;
+  // A word missing from the dictionary: tell the player (only them) which, and let them edit or pass.
+  const refuse = (words: string[]) => ({ ...state, rejected: { playerId: actor, words } });
+  if (checkWords && !ctx.dictionary.has(mainWord)) return refuse([mainWord]);
 
   const words = [mainWord];
   let points = 0;
@@ -151,19 +169,20 @@ export function act(state: LettersState, actor: string, action: string, payload:
     const cross = run(board, x.row, x.col, horizontal ? 1 : 0, horizontal ? 0 : 1);
     if (cross.length > 1) {
       const w = cross.map((c) => c.ch).join("");
-      if (checkWords && !ctx.dictionary.has(w)) return null;
+      if (checkWords && !ctx.dictionary.has(w)) return refuse([w]);
       words.push(w);
       points += scoreCells(cross) * (firstMove ? 1 : 1);
     }
   }
-  if (placements.length === RACK) points += BINGO;
+  const bingo = placements.length === RACK;
+  if (bingo) points += BINGO;
 
   s.board = board;
   s.racks[actor] = rest;
   const need = Math.min(RACK - rest.length, s.bag.length);
   s.racks[actor].push(...s.bag.splice(0, need));
   s.scores[actor] += points;
-  s.moves.push({ playerId: actor, words, points });
+  s.moves.push({ playerId: actor, words, points, bingo, cells: placements.map((x) => [x.row, x.col]) });
   s.passes = 0;
   if (s.racks[actor].length === 0 && s.bag.length === 0) s.done = true;
   nextTurn(s, now);
@@ -183,11 +202,17 @@ export interface LettersHostView {
   endsAt: number;
   turnSeconds: number;
   dictionary: boolean;
-  lastMoves: { name: string; words: string[]; points: number }[];
+  lastMoves: { name: string; playerId: string; words: string[]; points: number; bingo: boolean }[];
+  lastCells: [number, number][];       // the squares filled by the last play, to highlight them
+  tilePoints: Record<string, number>;  // what each letter is worth (public)
+  moveCount: number;
   done: boolean;
   winners: string[];
 }
-export interface LettersPlayerView extends Omit<LettersHostView, "kind"> { kind: "player"; me: { id: string; rack: string[]; isMyTurn: boolean } }
+export interface LettersPlayerView extends Omit<LettersHostView, "kind"> {
+  kind: "player";
+  me: { id: string; rack: string[]; isMyTurn: boolean; rejected: string[] | null; canExchange: boolean };
+}
 
 function base(s: LettersState): LettersHostView {
   const name = (id: string) => s.players.find((p) => p.id === id)?.name ?? "";
@@ -200,7 +225,10 @@ function base(s: LettersState): LettersHostView {
     endsAt: s.endsAt ?? 0,
     turnSeconds: settings(s).turnSeconds,
     dictionary: settings(s).dictionary,
-    lastMoves: s.moves.slice(-5).map((m) => ({ name: name(m.playerId), words: m.words, points: m.points })),
+    lastMoves: s.moves.slice(-5).map((m) => ({ name: name(m.playerId), playerId: m.playerId, words: m.words, points: m.points, bingo: !!m.bingo })),
+    lastCells: s.moves[s.moves.length - 1]?.cells ?? [],
+    tilePoints: POINTS,
+    moveCount: s.moves.length,
     done: s.done,
     winners: s.done ? s.players.filter((p) => s.scores[p.id] === best).map((p) => p.id) : [],
   };
@@ -208,6 +236,14 @@ function base(s: LettersState): LettersHostView {
 export function hostView(s: LettersState): LettersHostView { return base(s); }
 export function playerView(s: LettersState, id: string): LettersPlayerView | LettersHostView {
   if (!s.racks[id]) return base(s);
-  return { ...base(s), kind: "player", me: { id, rack: s.racks[id], isMyTurn: !s.done && s.players[s.turn].id === id } };
+  const isMyTurn = !s.done && s.players[s.turn].id === id;
+  return {
+    ...base(s), kind: "player",
+    me: {
+      id, rack: s.racks[id], isMyTurn,
+      rejected: isMyTurn && s.rejected?.playerId === id ? s.rejected.words : null,
+      canExchange: isMyTurn && s.bag.length >= RACK,
+    },
+  };
 }
 export { DICTIONARY, STARTER_WORDS } from "./dictionary";

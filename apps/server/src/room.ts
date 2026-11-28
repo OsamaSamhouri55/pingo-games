@@ -372,7 +372,7 @@ export class Room {
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "mafia", state: next });
       } else if (game.id === "letters") {
-        const next = lt.act(game.state, att.playerId, msg.action, msg.payload, { dictionary: lt.DICTIONARY, now: Date.now(), isHost });
+        const next = lt.act(game.state, att.playerId, msg.action, msg.payload, { dictionary: lt.DICTIONARY, now: Date.now(), isHost, rng: createRng(seed()) });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "letters", state: next });
       } else if (game.id === "auction") {

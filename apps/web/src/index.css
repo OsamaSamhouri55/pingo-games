@@ -178,6 +178,25 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .lt-rack { display: flex; gap: 8px; flex-wrap: wrap; }
 .lt-tile { width: 54px; height: 54px; min-height: 54px; padding: 0; font-size: 24px; font-weight: 800; background: var(--color-paper); color: var(--color-on-accent); border-radius: 10px; }
 .lt-tile.picked { outline: 3px solid var(--color-accent); }
+/* Letters, design: letters */
+.lt-grid { background: var(--color-border); gap: 1px; padding: 2px; }
+.lt-cell { border-radius: 2px; border: 0; box-shadow: none; }
+.lt-cell.centre:not(.taken):not(.pending) { background: color-mix(in srgb, var(--color-primary) 55%, var(--color-surface)); }
+.lt-cell.last { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.lt-rack { justify-content: center; }
+.lt-tile { position: relative; border: 2px solid var(--color-text); box-shadow: 0 3px 0 var(--color-text); }
+.lt-tile.picked { outline: none; background: var(--color-primary); color: var(--color-on-primary); }
+.lt-tile:disabled, .lt-cell:disabled { opacity: 1; }
+.lt-pts { position: absolute; inset-block-end: 2px; inset-inline-start: 5px; font-size: 11px; font-weight: 800; line-height: 1; }
+.lt-word { margin: 0; padding: 12px 14px; border: 2px dashed var(--color-primary); border-radius: var(--radius-md); color: var(--color-primary); font-size: 22px; font-weight: 800; text-align: center; }
+.lt-word.bad { background: var(--color-error-bg); }
+.row-gap.two > * { flex: 1 1 0; }
+.chip.chip-accent { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); }
+.lt-tv { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 24px; align-items: start; }
+.lt-tv .lt-grid { max-width: min(100%, 72vh); }
+.lt-tv .lt-cell { font-size: clamp(14px, 1.8vw, 26px); }
+.lt-tv .card-row { font-size: 20px; }
+@media (max-width: 800px) { .lt-tv { grid-template-columns: 1fr; } }
 
 /* المقياس (scale): a line from the left word to the right word, with markers */
 .scale-line { display: grid; gap: 10px; }
