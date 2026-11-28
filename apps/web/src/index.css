@@ -327,3 +327,13 @@ button.waiting { width: 100%; }
 .prize-card.dark { background: var(--color-text); color: var(--color-bg); border-color: var(--color-text); font-size: 22px; }
 .quick-bids { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+/* Mafia setup: special roles as on/off cards (design: games-spec) */
+.role-cards { display: grid; gap: 8px; }
+.role-card { display: flex; align-items: center; gap: 12px; text-align: start; min-height: 56px; padding: 10px 12px; border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); box-shadow: none; font-weight: 600; font-size: 16px; }
+.role-card.on { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface)); }
+.role-badge { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--color-text); font-weight: 800; flex: none; }
+.role-card.on .role-badge { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }
+.role-card:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+/* segment rows fit their options: 3 in a row for three choices, 2 per row on a phone */
+.choice .chips { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }

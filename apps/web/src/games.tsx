@@ -29,7 +29,7 @@ import type { CharadesHostView, CharadesPlayerView } from "@pingo/game-charades"
 import type { BQHostView, BQPlayerView } from "@pingo/game-board-quiz";
 import type { SHHostView, SHPlayerView } from "@pingo/game-secret-hitler";
 import {
-  auto, SPECIAL_ROLES, suggestCounts,
+  auto, SPECIAL_ROLES,
   type AppHostView, type AppPlayerView, type AppRules, type MafiaHostView, type MafiaNarratorView, type MafiaPlayerView, type MafiaRole, type RoleCounts,
 } from "@pingo/game-mafia";
 import type { DakheelHostView, DakheelPlayerView } from "@pingo/game-dakheel";
@@ -44,6 +44,16 @@ const CATEGORY_IDS = ["places", "food", "people", "things"] as const;
 const MAFIA_TEAM = new Set<MafiaRole>(["mafia", "secretMafia", "mafiaJack"]);
 
 // ---------------- TV: choose a game and its settings ----------------
+// Mafia setup (design: games-spec): the special roles offered as on/off cards, in the design's order.
+const OPTIONAL_ROLES = ["sheikh", "queen", "sniper", "mafiaJack", "citizenJack", "secretMafia"] as const;
+function designCounts(players: number): RoleCounts {
+  const counts = Object.fromEntries(SPECIAL_ROLES.map((r) => [r, 0])) as RoleCounts;
+  counts.mafia = Math.min(3, Math.max(1, Math.round(players / 3.5)));
+  counts.sheikh = 1;
+  counts.queen = 1;
+  return counts;
+}
+
 export function GameSetup({ t, players, send, error }: { t: Strings; players: LobbyPlayer[]; send: Send; error: string }) {
   const [game, setGame] = useState<"mafia" | "dakheel" | "seenJeem" | "fillList" | "secretHitler" | "boardQuiz" | "charades" | "whoAmI" | "drawing" | "wordChain" | "fiveRight" | "letters" | "scale" | "oneHint" | "auction">("seenJeem");
   const [scRounds, setScRounds] = useState(4);
@@ -80,7 +90,8 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
   const [rules, setRules] = useState<AppRules>(auto.DEFAULT_RULES);
   const [narratorId, setNarratorId] = useState("");
   const playing = mode === "app" ? players.length : Math.max(0, players.length - (narratorId ? 1 : 0));
-  const [counts, setCounts] = useState<RoleCounts>(() => suggestCounts(players.length));
+  // Design layout: 1 to 3 Mafia, and each special role on or off (one each). Citizens fill the rest.
+  const [counts, setCounts] = useState<RoleCounts>(() => designCounts(players.length));
   const [categoryId, setCategoryId] = useState<string>("places");
   const [spies, setSpies] = useState(1);
   const [dkSeconds, setDkSeconds] = useState(120);
@@ -258,12 +269,20 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
             <strong>{t.roles}</strong>
             <span className="muted">{t.playersCount}: {playing}</span>
           </div>
-          {SPECIAL_ROLES.map((r) => (
-            <Stepper key={r} label={t.mafiaRoles[r]} value={counts[r]} min={0} max={20}
-              onChange={(n) => setCounts({ ...counts, [r]: n })} />
-          ))}
+          <Choice label={t.mafiaCount} value={String(Math.min(3, Math.max(1, counts.mafia)))} options={[["1", "1"], ["2", "2"], ["3", "3"]]}
+            onChange={(v) => setCounts({ ...counts, mafia: Number(v) })} />
+          <p className="stepper-label" style={{ margin: 0 }}>{t.specialRoles}</p>
+          <div className="role-cards">
+            {OPTIONAL_ROLES.map((r) => (
+              <button key={r} className={`role-card ${counts[r] > 0 ? "on" : ""}`} aria-pressed={counts[r] > 0}
+                onClick={() => setCounts({ ...counts, [r]: counts[r] > 0 ? 0 : 1 })}>
+                <span className="role-badge" aria-hidden="true">{[...t.mafiaRoles[r]][0]}</span>
+                <span><strong>{t.mafiaRoles[r]}</strong> · {t.mafiaRoleHints[r]}</span>
+              </button>
+            ))}
+          </div>
           <div className="stepper"><span className="stepper-label">{t.citizensAuto}</span><span className="stepper-value">{Math.max(0, citizens)}</span></div>
-          <button className="ghost" onClick={() => setCounts(suggestCounts(playing))}>{t.suggest}</button>
+          <p className="muted small" style={{ margin: 0 }}>{t.mafiaHostNote}</p>
           {mode === "app" && <AppRulesForm t={t} rules={rules} onChange={setRules} />}
           <p className="error" role="alert">{mafiaProblem || error}</p>
           <button className="primary" disabled={!!mafiaProblem}
