@@ -10,7 +10,7 @@ export type Power = "peek" | "investigate" | "special" | "execute";
 export type Phase = "nominate" | "vote" | "president" | "chancellor" | "veto" | "power" | "ended";
 
 // Classic names only (owner decision). The veto power can be switched off (design: setups, Secret Hitler).
-export interface SHConfig { theme: "classic"; veto: boolean }
+export interface SHConfig { theme: "classic"; veto?: boolean } // veto missing = on (older saved games)
 export const DEFAULT_CONFIG: SHConfig = { theme: "classic", veto: true };
 export const parseConfig = (raw: unknown): SHConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
