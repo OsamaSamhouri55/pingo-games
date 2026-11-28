@@ -9,7 +9,7 @@ export const STARTER: Question[] = [
   mcq("general", 2, t("أي حيوان يُلقّب بسفينة الصحراء؟", "Which animal is called the ship of the desert?"), t("الجمل", "Camel"), [t("الحصان", "Horse"), t("الحمار", "Donkey"), t("الماعز", "Goat")]),
   mcq("general", 3, t("ما عملة اليابان؟", "What is the currency of Japan?"), t("الين", "Yen"), [t("الوون", "Won"), t("اليوان", "Yuan"), t("الرينغيت", "Ringgit")]),
   mcq("general", 3, t("كم ضلعاً للشكل السداسي؟", "How many sides does a hexagon have?"), t("6", "6"), [t("5", "5"), t("7", "7"), t("8", "8")]),
-  mcq("general", 4, t("ما أطول نهر في العالم حسب أغلب المصادر؟", "By most sources, what is the longest river in the world?"), t("النيل", "Nile"), [t("الأمازون", "Amazon"), t("اليانغتسي", "Yangtze"), t("المسيسيبي", "Mississippi")], true),
+  mcq("general", 4, t("ما أطول نهر في العالم حسب أغلب المصادر؟", "By most sources, what is the longest river in the world?"), t("النيل", "Nile"), [t("الأمازون", "Amazon"), t("اليانغتسي", "Yangtze"), t("المسيسيبي", "Mississippi")]),
   mcq("general", 4, t("ما أسرع حيوان على اليابسة؟", "What is the fastest land animal?"), t("الفهد", "Cheetah"), [t("الأسد", "Lion"), t("الحصان", "Horse"), t("الغزال", "Gazelle")]),
   mcq("general", 5, t("ما اللغة الأم الأكثر انتشاراً في العالم؟", "Which language has the most native speakers?"), t("الصينية (الماندرين)", "Mandarin Chinese"), [t("الإنجليزية", "English"), t("الإسبانية", "Spanish"), t("الهندية", "Hindi")]),
   mcq("general", 5, t("كم منطقة زمنية في روسيا؟", "How many time zones does Russia have?"), t("11", "11"), [t("9", "9"), t("7", "7"), t("13", "13")]),
@@ -83,7 +83,7 @@ export const STARTER: Question[] = [
   mcq("general", 3, t("كم لاعباً لكل فريق داخل ملعب كرة السلة؟", "How many players does each basketball team have on court?"), t("5", "5"), [t("6", "6"), t("7", "7"), t("4", "4")]),
   mcq("wc2022", 1, t("من فاز بكأس العالم 2022؟", "Who won the 2022 World Cup?"), t("الأرجنتين", "Argentina"), [t("فرنسا", "France"), t("البرازيل", "Brazil"), t("كرواتيا", "Croatia")]),
   mcq("jo-football", 2, t("أي بطولة وصل منتخب الأردن إلى نهائيها لأول مرة مطلع 2024؟", "In early 2024, Jordan reached the final of which tournament for the first time?"), t("كأس آسيا", "The AFC Asian Cup"), [t("كأس العالم", "The World Cup"), t("كأس العرب", "The Arab Cup"), t("الألعاب الأولمبية", "The Olympics")]),
-  mcq("world-cup", 4, t("من الهدّاف التاريخي لبطولات كأس العالم؟", "Who is the all-time top scorer at World Cups?"), t("ميروسلاف كلوزه", "Miroslav Klose"), [t("رونالدو البرازيلي", "Ronaldo Nazário"), t("بيليه", "Pelé"), t("ليونيل ميسي", "Lionel Messi")], true),
+  mcq("world-cup", 4, t("من الهدّاف التاريخي لبطولات كأس العالم؟", "Who is the all-time top scorer at World Cups?"), t("ميروسلاف كلوزه", "Miroslav Klose"), [t("رونالدو البرازيلي", "Ronaldo Nazário"), t("بيليه", "Pelé"), t("ليونيل ميسي", "Lionel Messi")]),
   mcq("history", 4, t("أين أقيمت أول دورة ألعاب أولمبية حديثة سنة 1896؟", "Where were the first modern Olympic Games held in 1896?"), t("أثينا", "Athens"), [t("باريس", "Paris"), t("لندن", "London"), t("روما", "Rome")]),
 
   // ---------------- food
@@ -131,6 +131,6 @@ export const STARTER: Question[] = [
   mcq("general", 3, t("كم قلباً للأخطبوط؟", "How many hearts does an octopus have?"), t("3", "3"), [t("1", "1"), t("2", "2"), t("8", "8")]),
   mcq("general", 4, t("كم يبلغ ارتفاع برج خليفة تقريباً بالمتر؟", "About how tall is the Burj Khalifa, in metres?"), t("828", "828"), [t("628", "628"), t("728", "728"), t("1028", "1028")]),
   mcq("general", 4, t("كم سنة استمرت «حرب المئة عام» فعلياً؟", "How many years did the Hundred Years' War actually last?"), t("116", "116"), [t("100", "100"), t("99", "99"), t("120", "120")]),
-  mcq("general", 5, t("كم عدد سكان الأردن تقريباً؟", "About how many people live in Jordan?"), t("حوالي 11 مليون", "About 11 million"), [t("حوالي 7 ملايين", "About 7 million"), t("حوالي 15 مليون", "About 15 million"), t("حوالي 20 مليون", "About 20 million")], true),
+  mcq("general", 5, t("كم عدد سكان الأردن تقريباً؟", "About how many people live in Jordan?"), t("حوالي 11 مليون", "About 11 million"), [t("حوالي 7 ملايين", "About 7 million"), t("حوالي 15 مليون", "About 15 million"), t("حوالي 20 مليون", "About 20 million")]),
   mcq("general", 5, t("كم تبعد الأرض عن القمر تقريباً بالكيلومتر؟", "About how far is the Moon from Earth, in km?"), t("384 ألف", "384,000"), [t("150 ألف", "150,000"), t("مليون", "1,000,000"), t("38 ألف", "38,000")]),
 ];

@@ -23,7 +23,7 @@ export const JORDAN: Question[] = [
   mcq("where-jo", 4, t("في أي محافظة تقع قلعة الشوبك؟", "In which governorate is Shobak Castle?"), GOV.maan, [GOV.tafilah, GOV.karak, GOV.aqaba]),
   mcq("where-jo", 4, t("في أي محافظة تقع واحة الأزرق؟", "In which governorate is the Azraq oasis?"), GOV.zarqa, [GOV.mafraq, GOV.amman, GOV.maan]),
   mcq("where-jo", 5, t("في أي محافظة يقع قصير عمرة؟", "In which governorate is Qusayr Amra?"), GOV.zarqa, [GOV.amman, GOV.mafraq, GOV.madaba]),
-  mcq("where-jo", 5, t("في أي محافظة يقع سد الملك طلال؟", "In which governorate is the King Talal Dam?"), GOV.zarqa, [GOV.balqa, GOV.ajloun, GOV.irbid], true),
+  mcq("where-jo", 5, t("في أي محافظة يقع سد الملك طلال؟", "In which governorate is the King Talal Dam?"), GOV.zarqa, [GOV.balqa, GOV.ajloun, GOV.irbid]),
 
   // ---- شارع الجوعانين
   mcq("hungry", 1, t("ما الطبق الأردني المطبوخ بالجميد واللحم ويُقدّم على الأرز والشراك؟", "Which Jordanian dish is lamb cooked in jameed, served on rice and shrak?"), t("المنسف", "Mansaf"), [t("المقلوبة", "Maqluba"), t("المسخّن", "Musakhan"), t("الكبسة", "Kabsa")]),
@@ -35,17 +35,17 @@ export const JORDAN: Question[] = [
   mcq("hungry", 5, t("أي شركة شعارها حرف M أصفر؟", "Which fast-food chain has a yellow M as its logo?"), t("ماكدونالدز", "McDonald's"), [t("برغر كينغ", "Burger King"), t("كنتاكي", "KFC"), t("هارديز", "Hardee's")]),
 
   // ---- سوبرماركت أردني
-  mcq("jo-supermarket", 1, t("ما الحلوى المصنوعة من السميد والقطر وتُقطّع إلى معيّنات؟", "Which sweet is made of semolina and syrup and cut into diamonds?"), t("البسبوسة", "Basbousa"), [t("الكنافة", "Knafeh"), t("القطايف", "Qatayef"), t("المعمول", "Ma'amoul")], true),
+  mcq("jo-supermarket", 1, t("ما الحلوى المصنوعة من السميد والقطر وتُقطّع إلى معيّنات؟", "Which sweet is made of semolina and syrup and cut into diamonds?"), t("البسبوسة", "Basbousa"), [t("الكنافة", "Knafeh"), t("القطايف", "Qatayef"), t("المعمول", "Ma'amoul")]),
   mcq("jo-supermarket", 2, t("ما الخلطة المكوّنة من الزعتر والسمّاق والسمسم؟", "What is the mix of thyme, sumac and sesame called?"), t("الزعتر", "Za'atar"), [t("الدقّة", "Dukkah"), t("البهارات السبعة", "Seven spices"), t("الكمّون", "Cumin")]),
-  mcq("jo-supermarket", 3, t("ما الجبنة البيضاء المحفوظة في محلول الملح الشائعة في الأردن وفلسطين؟", "Which white cheese, kept in brine, is common in Jordan and Palestine?"), t("الجبنة النابلسية", "Nabulsi cheese"), [t("الشيدر", "Cheddar"), t("الموزاريلا", "Mozzarella"), t("الحلّوم", "Halloumi")], true),
+  mcq("jo-supermarket", 3, t("ما الجبنة البيضاء المحفوظة في محلول الملح الشائعة في الأردن وفلسطين؟", "Which white cheese, kept in brine, is common in Jordan and Palestine?"), t("الجبنة النابلسية", "Nabulsi cheese"), [t("الشيدر", "Cheddar"), t("الموزاريلا", "Mozzarella"), t("الحلّوم", "Halloumi")]),
   mcq("jo-supermarket", 3, t("ما الخبز الأردني الدائري السميك نسبياً المخبوز بالفرن؟", "Which round, fairly thick Jordanian bread is baked in an oven?"), t("الكماج", "Kmaj"), [t("الشراك", "Shrak"), t("الصمّون", "Samoon"), t("التورتيلا", "Tortilla")]),
-  mcq("jo-supermarket", 4, t("بأي منتج تشتهر منطقة عجلون وجرش في شمال الأردن؟", "Which product is the Ajloun and Jerash area in northern Jordan known for?"), t("زيت الزيتون", "Olive oil"), [t("التمور", "Dates"), t("القهوة", "Coffee"), t("الأرز", "Rice")], true),
+  mcq("jo-supermarket", 4, t("بأي منتج تشتهر منطقة عجلون وجرش في شمال الأردن؟", "Which product is the Ajloun and Jerash area in northern Jordan known for?"), t("زيت الزيتون", "Olive oil"), [t("التمور", "Dates"), t("القهوة", "Coffee"), t("الأرز", "Rice")]),
   mcq("jo-supermarket", 5, t("ما المنتج المصنوع من اللبن المجفف على شكل كرات ويُباع في المحلات؟", "Which product is dried yoghurt made into balls?"), t("الجميد", "Jameed"), [t("اللبنة", "Labneh"), t("الشنينة", "Shneeneh"), t("القشطة", "Qashta")]),
 
   // ---- كرة قدم أردنية
   mcq("jo-football", 2, t("أمام أي منتخب خسر الأردن نهائي كأس آسيا 2023 (لُعب في 2024)؟", "Which team beat Jordan in the 2023 Asian Cup final (played in 2024)?"), t("قطر", "Qatar"), [t("كوريا الجنوبية", "South Korea"), t("اليابان", "Japan"), t("السعودية", "Saudi Arabia")]),
   mcq("jo-football", 3, t("من درّب منتخب الأردن في نهائي كأس آسيا 2023؟", "Who coached Jordan in the 2023 Asian Cup final?"), t("حسين عموتة", "Hussein Ammouta"), [t("جمال السلامي", "Jamal Sellami"), t("عدنان حمد", "Adnan Hamad"), t("ري ويلكنز", "Ray Wilkins")]),
-  mcq("jo-football", 4, t("أي نادٍ أردني فاز بلقب الدوري أكثر مرة؟", "Which Jordanian club has won the league the most times?"), t("الفيصلي", "Al-Faisaly"), [t("الوحدات", "Al-Wehdat"), t("الرمثا", "Al-Ramtha"), t("الحسين إربد", "Al-Hussein Irbid")], true),
-  mcq("jo-football", 4, t("ما أول كأس عالم يتأهل له منتخب الأردن؟", "What was the first World Cup Jordan qualified for?"), t("كأس العالم 2026", "The 2026 World Cup"), [t("كأس العالم 2014", "The 2014 World Cup"), t("كأس العالم 2018", "The 2018 World Cup"), t("كأس العالم 2022", "The 2022 World Cup")], true),
-  mcq("jo-football", 5, t("ما اسم الملعب الدولي في عمّان الذي تُقام فيه مباريات المنتخب الأردني؟", "What is the name of the international stadium in Amman where Jordan's national team plays?"), t("ستاد عمّان الدولي", "Amman International Stadium"), [t("ستاد الملك عبدالله الثاني", "King Abdullah II Stadium"), t("ستاد الحسن", "Al-Hassan Stadium"), t("ستاد الأمير محمد", "Prince Mohammed Stadium")], true),
+  mcq("jo-football", 4, t("أي نادٍ أردني فاز بلقب الدوري أكثر مرة؟", "Which Jordanian club has won the league the most times?"), t("الفيصلي", "Al-Faisaly"), [t("الوحدات", "Al-Wehdat"), t("الرمثا", "Al-Ramtha"), t("الحسين إربد", "Al-Hussein Irbid")]),
+  mcq("jo-football", 4, t("ما أول كأس عالم يتأهل له منتخب الأردن؟", "What was the first World Cup Jordan qualified for?"), t("كأس العالم 2026", "The 2026 World Cup"), [t("كأس العالم 2014", "The 2014 World Cup"), t("كأس العالم 2018", "The 2018 World Cup"), t("كأس العالم 2022", "The 2022 World Cup")]),
+  mcq("jo-football", 5, t("ما اسم الملعب الدولي في عمّان الذي تُقام فيه مباريات المنتخب الأردني؟", "What is the name of the international stadium in Amman where Jordan's national team plays?"), t("ستاد عمّان الدولي", "Amman International Stadium"), [t("ستاد الملك عبدالله الثاني", "King Abdullah II Stadium"), t("ستاد الحسن", "Al-Hassan Stadium"), t("ستاد الأمير محمد", "Prince Mohammed Stadium")]),
 ];

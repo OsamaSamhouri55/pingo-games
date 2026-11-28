@@ -28,7 +28,7 @@ export const CLUES_BATCH_6: Question[] = [
   clues("which-country", 4, t("ما هي الدولة؟", "Which country?"), t("كندا", "Canada"), [
     t("ثاني أكبر دولة في العالم مساحةً", "The second-largest country by area"), t("لها حدود مع دولة واحدة فقط: الولايات المتحدة", "Its only land neighbour is the United States"),
     t("عاصمتها أوتاوا", "Its capital is Ottawa"), t("يشتهر فيها شراب القيقب", "Maple syrup is famous there"),
-  ], true),
+  ]),
   // ---- ما هي المدينة (which city)
   clues("which-city", 2, t("ما هي المدينة؟", "Which city?"), t("باريس", "Paris"), [
     t("مدينة عاصمة في أوروبا", "A capital city in Europe"), t("يمر بها نهر السين", "The Seine flows through it"),
@@ -45,7 +45,7 @@ export const CLUES_BATCH_6: Question[] = [
   clues("which-city", 3, t("ما هي المدينة؟", "Which city?"), t("سيدني", "Sydney"), [
     t("أكبر مدينة في أستراليا", "Australia's largest city"), t("فيها دار أوبرا شهيرة بأسقف بيضاء", "It has a famous opera house with white sails"),
     t("لها ميناء كبير على المحيط الهادئ", "It has a large port on the Pacific"), t("ليست عاصمة البلاد", "It is not the capital"),
-  ], true),
+  ]),
   clues("which-city", 4, t("ما هي المدينة؟", "Which city?"), t("مراكش", "Marrakesh"), [
     t("مدينة مغربية حمراء", "A red city in Morocco"), t("فيها ساحة الفنا الشهيرة", "It has the famous Jemaa el-Fnaa square"),
     t("تعرف بأسوارها الطينية", "Known for its clay walls"), t("ليست العاصمة", "It is not the capital"),
@@ -53,7 +53,7 @@ export const CLUES_BATCH_6: Question[] = [
   clues("which-city", 5, t("ما هي المدينة؟", "Which city?"), t("أوليانوفسك", "Ulyanovsk"), [
     t("مدينة روسية على نهر الفولغا", "A Russian city on the Volga"), t("ولد فيها لينين", "Lenin was born there"),
     t("اسم المدينة كان سمبيرسك", "It was once called Simbirsk"), t("في وسط روسيا الأوروبية", "In central European Russia"),
-  ], true),
+  ]),
   // ---- خمن اللاعب (guess the player)
   clues("guess-player", 1, t("من هو اللاعب؟", "Which player?"), t("ليونيل ميسي", "Lionel Messi"), [
     t("لاعب كرة قدم", "A football player"), t("من الأرجنتين", "From Argentina"),
@@ -62,21 +62,21 @@ export const CLUES_BATCH_6: Question[] = [
   clues("guess-player", 2, t("من هو اللاعب؟", "Which player?"), t("كريستيانو رونالدو", "Cristiano Ronaldo"), [
     t("لاعب كرة قدم", "A football player"), t("من البرتغال", "From Portugal"),
     t("لعب مع مانشستر يونايتد وريال مدريد", "Played for Manchester United and Real Madrid"), t("يلبس رقم 7 مع ريال مدريد", "Wore number 7 at Real Madrid"),
-  ], true),
+  ]),
   clues("guess-player", 2, t("من هو اللاعب؟", "Which player?"), t("محمد صلاح", "Mohamed Salah"), [
     t("لاعب كرة قدم", "A football player"), t("من مصر", "From Egypt"),
     t("لعب مع ليفربول", "Played for Liverpool"), t("أحرز جائزة هداف الدوري الإنجليزي أكثر من مرة", "Won the Premier League Golden Boot more than once"),
-  ], true),
+  ]),
   clues("guess-player", 3, t("من هو اللاعب؟", "Which player?"), t("زين الدين زيدان", "Zinedine Zidane"), [
     t("لاعب كرة قدم سابق ومدرب", "A former footballer and coach"), t("من فرنسا من أصل جزائري", "French, of Algerian origin"),
     t("لعب في ريال مدريد", "Played for Real Madrid"), t("سجل هدف الفوز في نهائي دوري أبطال أوروبا 2002", "Scored the winning goal in the 2002 Champions League final"),
-  ], true),
+  ]),
   clues("guess-player", 4, t("من هو اللاعب؟", "Which player?"), t("رونالدينيو", "Ronaldinho"), [
     t("لاعب كرة قدم برازيلي", "A Brazilian footballer"), t("اشتهر بمهاراته الاستثنائية والابتسامة", "Famous for his exceptional skills and smile"),
     t("لعب مع برشلونة", "Played for Barcelona"), t("فاز بالكرة الذهبية عام 2005", "Won the Ballon d'Or in 2005"),
-  ], true),
+  ]),
   clues("guess-player", 5, t("من هو اللاعب؟", "Which player?"), t("ياسين بونو", "Yassine Bounou"), [
     t("لاعب كرة قدم مغربي", "A Moroccan footballer"), t("حارس مرمى", "A goalkeeper"),
     t("لعب في إشبيلية", "Played for Sevilla"), t("اختير أفضل حارس في كأس العالم 2022", "Named best goalkeeper at the 2022 World Cup"),
-  ], true),
+  ]),
 ];

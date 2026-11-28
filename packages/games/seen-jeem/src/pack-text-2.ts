@@ -6,13 +6,13 @@ export const TEXT_2: Question[] = [
   // ---- عطور عالمية (perfumes)
   M("perfumes", 1, ["من صمّم عطر شانيل رقم 5؟", "Who designed Chanel No. 5?"], ["كوكو شانيل", "Coco Chanel"], [["إيف سان لوران", "Yves Saint Laurent"], ["كريستيان ديور", "Christian Dior"], ["جورجيو أرماني", "Giorgio Armani"]]),
   M("perfumes", 1, ["أي دار أزياء أطلقت عطر «سوفاج»؟", "Which fashion house launched «Sauvage»?"], ["ديور", "Dior"], [["شانيل", "Chanel"], ["غوتشي", "Gucci"], ["برادا", "Prada"]]),
-  M("perfumes", 2, ["أي دار عطور فرنسية أطلقت عطر «جوي»؟", "Which French perfume house launched «Joy»?"], ["جان باتو", "Jean Patou"], [["كارتييه", "Cartier"], ["هيرميس", "Hermès"], ["إيلي صعب", "Elie Saab"]], true),
-  M("perfumes", 2, ["أي ماركة أطلقت عطر «إيروس»؟", "Which brand launched «Eros»?"], ["فيرساتشي", "Versace"], [["بولغاري", "Bulgari"], ["غيفنشي", "Givenchy"], ["ديسكو", "Diesel"]], true),
+  M("perfumes", 2, ["أي دار عطور فرنسية أطلقت عطر «جوي»؟", "Which French perfume house launched «Joy»?"], ["جان باتو", "Jean Patou"], [["كارتييه", "Cartier"], ["هيرميس", "Hermès"], ["إيلي صعب", "Elie Saab"]]),
+  M("perfumes", 2, ["أي ماركة أطلقت عطر «إيروس»؟", "Which brand launched «Eros»?"], ["فيرساتشي", "Versace"], [["بولغاري", "Bulgari"], ["غيفنشي", "Givenchy"], ["ديسكو", "Diesel"]]),
   M("perfumes", 3, ["أي ماركة تشتهر بعطر «أفينتوس»؟", "Which brand is known for «Aventus»?"], ["كريد", "Creed"], [["لا مير", "La Mer"], ["فيرساتشي", "Versace"], ["إيف سان لوران", "YSL"]]),
-  M("perfumes", 3, ["ما المادة الأساسية التي تُعطي العطر رائحة قوية وثابتة مثل العنبر؟", "Which material gives perfume a strong, lasting base note like amber?"], ["المسك", "Musk"], [["الليمون", "Lemon"], ["النعناع", "Mint"], ["الفانيليا الخضراء", "Green tea"]], true),
+  M("perfumes", 3, ["ما المادة الأساسية التي تُعطي العطر رائحة قوية وثابتة مثل العنبر؟", "Which material gives perfume a strong, lasting base note like amber?"], ["المسك", "Musk"], [["الليمون", "Lemon"], ["النعناع", "Mint"], ["الفانيليا الخضراء", "Green tea"]]),
   M("perfumes", 4, ["ما اسم الجزء الذي يظهر أولاً من العطر ويتبخر بسرعة؟", "What is the perfume note that appears first and evaporates quickest?"], ["النفحة العليا", "Top note"], [["النفحة القاعدية", "Base note"], ["النفحة الوسطى", "Heart note"], ["الكحول", "Alcohol"]]),
   M("perfumes", 4, ["ما الدار التي أطلقت عطر «بلاك أوبيوم»؟", "Which house launched «Black Opium»?"], ["إيف سان لوران", "Yves Saint Laurent"], [["ديور", "Dior"], ["شانيل", "Chanel"], ["لانكوم", "Lancôme"]]),
-  M("perfumes", 5, ["ما اسم العطر الشهير المصنوع من زهر الياسمين والعنبر لشانيل؟", "Which Chanel perfume is built on jasmine and amber?"], ["شانيل رقم 5", "Chanel No. 5"], [["شانيل أليور", "Chanel Allure"], ["شانيل كوكو", "Chanel Coco"], ["شانيل إيغوتيست", "Chanel Égoïste"]], true),
+  M("perfumes", 5, ["ما اسم العطر الشهير المصنوع من زهر الياسمين والعنبر لشانيل؟", "Which Chanel perfume is built on jasmine and amber?"], ["شانيل رقم 5", "Chanel No. 5"], [["شانيل أليور", "Chanel Allure"], ["شانيل كوكو", "Chanel Coco"], ["شانيل إيغوتيست", "Chanel Égoïste"]]),
   M("perfumes", 5, ["ما عدد النفحات التي يتكون منها الهرم العطري عادةً؟", "How many layers does a perfume pyramid usually have?"], ["3", "3"], [["2", "2"], ["5", "5"], ["7", "7"]]),
 
   // ---- طب عام (medicine)
@@ -25,7 +25,7 @@ export const TEXT_2: Question[] = [
   M("medicine", 4, ["ما أكبر عظمة في جسم الإنسان؟", "What is the largest bone in the human body?"], ["عظم الفخذ", "The femur"], [["عظم القص", "The sternum"], ["عظم الساق", "The tibia"], ["عظم الترقوة", "The clavicle"]]),
   M("medicine", 4, ["ما الخلايا التي تنقل الأكسجين في الدم؟", "Which cells carry oxygen in the blood?"], ["كريات الدم الحمراء", "Red blood cells"], [["الصفائح الدموية", "Platelets"], ["الخلايا الليمفاوية", "Lymphocytes"], ["الخلايا العصبية", "Neurons"]]),
   M("medicine", 5, ["ما الجهاز الذي يرشّح الدم ويُكوّن البول؟", "Which organ filters blood and makes urine?"], ["الكلى", "The kidneys"], [["المثانة", "The bladder"], ["الكبد", "The liver"], ["الطحال", "The spleen"]]),
-  M("medicine", 5, ["ما الغدة التي تنظّم سرعة الأيض في الجسم؟", "Which gland regulates metabolic rate?"], ["الغدة الدرقية", "The thyroid gland"], [["الغدة النخامية", "The pituitary gland"], ["الغدة الكظرية", "The adrenal gland"], ["البنكرياس", "The pancreas"]], true),
+  M("medicine", 5, ["ما الغدة التي تنظّم سرعة الأيض في الجسم؟", "Which gland regulates metabolic rate?"], ["الغدة الدرقية", "The thyroid gland"], [["الغدة النخامية", "The pituitary gland"], ["الغدة الكظرية", "The adrenal gland"], ["البنكرياس", "The pancreas"]]),
 
   // ---- سيارات (cars)
   M("cars", 1, ["أي شركة تصنع سيارة «موديل T»؟", "Which company made the «Model T»?"], ["فورد", "Ford"], [["شيفروليه", "Chevrolet"], ["تويوتا", "Toyota"], ["كرايسلر", "Chrysler"]]),
@@ -33,23 +33,23 @@ export const TEXT_2: Question[] = [
   M("cars", 2, ["من أي بلد أصل سيارات فولفو؟", "Which country is Volvo from?"], ["السويد", "Sweden"], [["النرويج", "Norway"], ["الدنمارك", "Denmark"], ["فنلندا", "Finland"]]),
   M("cars", 2, ["من أي بلد أصل سيارات كيا؟", "Which country is Kia from?"], ["كوريا الجنوبية", "South Korea"], [["اليابان", "Japan"], ["الصين", "China"], ["تايوان", "Taiwan"]]),
   M("cars", 3, ["أي شركة تصنع سيارة «بورشه 911»؟", "Which company makes the «Porsche 911»?"], ["بورشه", "Porsche"], [["أودي", "Audi"], ["فولفو", "Volvo"], ["فيات", "Fiat"]]),
-  M("cars", 3, ["ما السيارة الأكثر مبيعاً في التاريخ تقريباً؟", "Which car is roughly the best-selling in history?"], ["تويوتا كورولا", "Toyota Corolla"], [["فورد F-150", "Ford F-150"], ["هوندا سيفيك", "Honda Civic"], ["فولكس فاغن غولف", "VW Golf"]], true),
+  M("cars", 3, ["ما السيارة الأكثر مبيعاً في التاريخ تقريباً؟", "Which car is roughly the best-selling in history?"], ["تويوتا كورولا", "Toyota Corolla"], [["فورد F-150", "Ford F-150"], ["هوندا سيفيك", "Honda Civic"], ["فولكس فاغن غولف", "VW Golf"]]),
   M("cars", 4, ["أي شركة تصنع سيارة «لامبورغيني أوروس»؟", "Which company makes the «Lamborghini Urus»?"], ["لامبورغيني", "Lamborghini"], [["فيراري", "Ferrari"], ["أستون مارتن", "Aston Martin"], ["بوغاتي", "Bugatti"]]),
-  M("cars", 4, ["أي شركة صنعت أول سيارة تعمل بالبنزين عام 1886؟", "Which company built the first petrol-powered car in 1886?"], ["مرسيدس-بنز", "Mercedes-Benz"], [["فورد", "Ford"], ["بيجو", "Peugeot"], ["فولكس فاغن", "Volkswagen"]], true),
-  M("cars", 5, ["ما شعار شركة فيراري؟", "What is Ferrari's emblem?"], ["حصان أسود منتصب", "A rearing black horse"], [["نسر", "An eagle"], ["أسد", "A lion"], ["ثور", "A bull"]], true),
+  M("cars", 4, ["أي شركة صنعت أول سيارة تعمل بالبنزين عام 1886؟", "Which company built the first petrol-powered car in 1886?"], ["مرسيدس-بنز", "Mercedes-Benz"], [["فورد", "Ford"], ["بيجو", "Peugeot"], ["فولكس فاغن", "Volkswagen"]]),
+  M("cars", 5, ["ما شعار شركة فيراري؟", "What is Ferrari's emblem?"], ["حصان أسود منتصب", "A rearing black horse"], [["نسر", "An eagle"], ["أسد", "A lion"], ["ثور", "A bull"]]),
   M("cars", 5, ["من أي بلد أصل سيارات «مازيراتي»؟", "Which country is Maserati from?"], ["إيطاليا", "Italy"], [["ألمانيا", "Germany"], ["فرنسا", "France"], ["إسبانيا", "Spain"]]),
 
   // ---- عالم الساعات (watches)
   M("watches", 1, ["كم عقرباً في الساعة العادية؟", "How many hands does a typical clock have?"], ["3", "3"], [["2", "2"], ["4", "4"], ["5", "5"]]),
   M("watches", 1, ["ما الأداة القديمة التي تقيس الوقت بالرمل؟", "What old timekeeper uses sand?"], ["ساعة الرمل", "Hourglass"], [["البوصلة", "Compass"], ["الميزان", "Scales"], ["المنظار", "Telescope"]]),
   M("watches", 2, ["كم ساعة في اليوم الكامل؟", "How many hours are in a full day?"], ["24", "24"], [["12", "12"], ["18", "18"], ["36", "36"]]),
-  M("watches", 2, ["أي شركة سويسرية تصنع ساعة «سوبمارينر»؟", "Which Swiss company makes the «Submariner»?"], ["رولكس", "Rolex"], [["أوميغا", "Omega"], ["تاغ هوير", "TAG Heuer"], ["تيسوت", "Tissot"]], true),
+  M("watches", 2, ["أي شركة سويسرية تصنع ساعة «سوبمارينر»؟", "Which Swiss company makes the «Submariner»?"], ["رولكس", "Rolex"], [["أوميغا", "Omega"], ["تاغ هوير", "TAG Heuer"], ["تيسوت", "Tissot"]]),
   M("watches", 3, ["ما الجزء الذي يحدد دقة الساعة الكوارتز بذبذبته؟", "What part keeps a quartz watch accurate by vibrating?"], ["بلورة الكوارتز", "The quartz crystal"], [["الزنبرك", "The mainspring"], ["الترس", "The gear"], ["العقرب", "The hand"]]),
   M("watches", 3, ["أي ساعة تعمل بالشحن اليدوي عبر تدوير التاج؟", "Which watch is wound by turning the crown?"], ["الميكانيكية", "Mechanical"], [["الإلكترونية", "Electronic"], ["الرقمية", "Digital"], ["الذكية", "Smartwatch"]]),
   M("watches", 4, ["أي شركة تصنع ساعة «G-Shock»؟", "Which company makes the «G-Shock»?"], ["كاسيو", "Casio"], [["سيكو", "Seiko"], ["سيتيزن", "Citizen"], ["سواتش", "Swatch"]]),
-  M("watches", 4, ["كم هرتز تهتز بلورة الكوارتز في الساعة الشائعة؟", "How many hertz does a typical quartz crystal oscillate at?"], ["32768", "32,768"], [["1000", "1,000"], ["60", "60"], ["100000", "100,000"]], true),
-  M("watches", 5, ["في أي سنة اختُرع الساعة الكوارتز التجارية الأولى؟", "In which year was the first commercial quartz watch launched?"], ["1969", "1969"], [["1959", "1959"], ["1979", "1979"], ["1989", "1989"]], true),
-  M("watches", 5, ["ما اسم الساعة الرقمية الأولى التي شاعت في السبعينيات؟", "What was the early digital watch craze of the 1970s?"], ["الساعة ذات الشاشة الحمراء", "LED digital watch"], [["الساعة الشمسية", "Solar watch"], ["الساعة المائية", "Water clock"], ["الساعة الصوتية", "Talking watch"]], true),
+  M("watches", 4, ["كم هرتز تهتز بلورة الكوارتز في الساعة الشائعة؟", "How many hertz does a typical quartz crystal oscillate at?"], ["32768", "32,768"], [["1000", "1,000"], ["60", "60"], ["100000", "100,000"]]),
+  M("watches", 5, ["في أي سنة اختُرع الساعة الكوارتز التجارية الأولى؟", "In which year was the first commercial quartz watch launched?"], ["1969", "1969"], [["1959", "1959"], ["1979", "1979"], ["1989", "1989"]]),
+  M("watches", 5, ["ما اسم الساعة الرقمية الأولى التي شاعت في السبعينيات؟", "What was the early digital watch craze of the 1970s?"], ["الساعة ذات الشاشة الحمراء", "LED digital watch"], [["الساعة الشمسية", "Solar watch"], ["الساعة المائية", "Water clock"], ["الساعة الصوتية", "Talking watch"]]),
 
   // ---- سياحة وسفر (tourism)
   M("tourism", 1, ["أي مدينة تشتهر بالبرج المائل؟", "Which city is famous for its leaning tower?"], ["بيزا", "Pisa"], [["روما", "Rome"], ["فلورنسا", "Florence"], ["البندقية", "Venice"]]),
@@ -61,7 +61,7 @@ export const TEXT_2: Question[] = [
   M("tourism", 4, ["أي مدينة تُلقّب بمدينة الملائكة؟", "Which city is nicknamed the City of Angels?"], ["لوس أنجلوس", "Los Angeles"], [["سان دييغو", "San Diego"], ["سان فرانسيسكو", "San Francisco"], ["لاس فيغاس", "Las Vegas"]]),
   M("tourism", 4, ["في أي دولة توجد جزيرة بالي؟", "In which country is the island of Bali?"], ["إندونيسيا", "Indonesia"], [["ماليزيا", "Malaysia"], ["تايلاند", "Thailand"], ["الفلبين", "The Philippines"]]),
   M("tourism", 5, ["أي دولة تشتهر بمدينة كيوتو؟", "Which country is Kyoto in?"], ["اليابان", "Japan"], [["الصين", "China"], ["كوريا", "Korea"], ["فيتنام", "Vietnam"]]),
-  M("tourism", 5, ["أي مدينة تشتهر بمعبد الذهب؟", "Which city is known for its Golden Temple?"], ["أمريتسار", "Amritsar"], [["دلهي", "Delhi"], ["لاهور", "Lahore"], ["كراتشي", "Karachi"]], true),
+  M("tourism", 5, ["أي مدينة تشتهر بمعبد الذهب؟", "Which city is known for its Golden Temple?"], ["أمريتسار", "Amritsar"], [["دلهي", "Delhi"], ["لاهور", "Lahore"], ["كراتشي", "Karachi"]]),
 
   // ---- عالم الطيران (aviation)
   M("aviation", 1, ["ما الجزء الذي يسمح للطائرة بالتحليق؟", "Which part lets an aircraft fly?"], ["الجناح", "The wing"], [["الذيل", "The tail"], ["المحرك", "The engine"], ["العجلات", "The wheels"]]),
@@ -70,7 +70,7 @@ export const TEXT_2: Question[] = [
   M("aviation", 2, ["أي شركة تصنع طائرة 737؟", "Which company makes the 737?"], ["بوينغ", "Boeing"], [["إيرباص", "Airbus"], ["بومباردييه", "Bombardier"], ["إمبراير", "Embraer"]]),
   M("aviation", 3, ["ما اسم مطار الملكة علياء؟", "Which city is Queen Alia Airport in?"], ["عمّان", "Amman"], [["دبي", "Dubai"], ["بيروت", "Beirut"], ["القاهرة", "Cairo"]]),
   M("aviation", 3, ["ما الجهاز الذي يرشد الطائرات للهبوط والإقلاع من برج المطار؟", "Which unit at an airport directs aircraft takeoff and landing?"], ["برج المراقبة", "Control tower"], [["الحظيرة", "Hangar"], ["المدرج", "Runway"], ["المحطة", "Terminal"]]),
-  M("aviation", 4, ["ما السرعة الصوتية تقريباً بالكيلومتر في الساعة عند سطح البحر؟", "About how fast is the speed of sound at sea level, in km/h?"], ["1235", "1,235"], [["500", "500"], ["2000", "2,000"], ["800", "800"]], true),
+  M("aviation", 4, ["ما السرعة الصوتية تقريباً بالكيلومتر في الساعة عند سطح البحر؟", "About how fast is the speed of sound at sea level, in km/h?"], ["1235", "1,235"], [["500", "500"], ["2000", "2,000"], ["800", "800"]]),
   M("aviation", 4, ["ما الجهاز الذي يقيس سرعة الهواء بجانب الطائرة؟", "Which instrument measures the air speed beside the aircraft?"], ["أنبوب بيتو", "Pitot tube"], [["مقياس الارتفاع", "Altimeter"], ["الجيروسكوب", "Gyroscope"], ["البوصلة", "Compass"]]),
   M("aviation", 5, ["من أول من عبر المحيط الأطلسي وحده دون توقف بطائرة؟", "Who was the first to fly the Atlantic alone non-stop?"], ["تشارلز ليندبيرغ", "Charles Lindbergh"], [["أمليا إيرهارت", "Amelia Earhart"], ["الأخوان رايت", "The Wright brothers"], ["إيغور سيكورسكي", "Igor Sikorsky"]]),
   M("aviation", 5, ["في أي سنة طار الأخوان رايت أول رحلة؟", "In which year did the Wright brothers make their first flight?"], ["1903", "1903"], [["1890", "1890"], ["1910", "1910"], ["1925", "1925"]]),
@@ -97,7 +97,7 @@ export const TEXT_2: Question[] = [
   M("leaders", 4, ["من أسس الجمهورية الخامسة في فرنسا؟", "Who founded the Fifth Republic in France?"], ["شارل ديغول", "Charles de Gaulle"], [["فرانسوا ميتران", "François Mitterrand"], ["جورج بومبيدو", "Georges Pompidou"], ["نيكولا ساركوزي", "Nicolas Sarkozy"]]),
   M("leaders", 4, ["من أسس جمهورية الصين الشعبية؟", "Who founded the People's Republic of China?"], ["ماو تسي تونغ", "Mao Zedong"], [["دينغ شياو بينغ", "Deng Xiaoping"], ["تشيانغ كاي شيك", "Chiang Kai-shek"], ["شي جين بينغ", "Xi Jinping"]]),
   M("leaders", 5, ["من قاد مصر بعد ثورة 1952 حتى 1970؟", "Who led Egypt from 1952 to 1970?"], ["جمال عبد الناصر", "Gamal Abdel Nasser"], [["محمد نجيب", "Muhammad Naguib"], ["أنور السادات", "Anwar Sadat"], ["عبد الحكيم عامر", "Abdel Hakim Amer"]]),
-  M("leaders", 5, ["من كان أول رئيس لأوكرانيا المستقلة؟", "Who was the first president of independent Ukraine?"], ["ليونيد كرافتشوك", "Leonid Kravchuk"], [["ليونيد كوتشما", "Leonid Kuchma"], ["فيكتور يانوكوفيتش", "Viktor Yanukovych"], ["فيكتور يوشينكو", "Viktor Yushchenko"]], true),
+  M("leaders", 5, ["من كان أول رئيس لأوكرانيا المستقلة؟", "Who was the first president of independent Ukraine?"], ["ليونيد كرافتشوك", "Leonid Kravchuk"], [["ليونيد كوتشما", "Leonid Kuchma"], ["فيكتور يانوكوفيتش", "Viktor Yanukovych"], ["فيكتور يوشينكو", "Viktor Yushchenko"]]),
 
   // ---- لون العلم (flag colours)
   M("flag-colours", 1, ["ما ألوان علم الأردن؟", "What are the colours of Jordan's flag?"], ["أسود وأبيض وأخضر وأحمر", "Black, white, green and red"], [["أزرق وأبيض وأحمر", "Blue, white and red"], ["أخضر وأبيض وأصفر", "Green, white and yellow"], ["أسود وأحمر وأزرق", "Black, red and blue"]]),
@@ -120,6 +120,6 @@ export const TEXT_2: Question[] = [
   M("capitals", 3, ["ما عاصمة كينيا؟", "What is the capital of Kenya?"], ["نيروبي", "Nairobi"], [["ممباسا", "Mombasa"], ["كيسومو", "Kisumu"], ["كامبالا", "Kampala"]]),
   M("capitals", 4, ["ما عاصمة نيوزيلندا؟", "What is the capital of New Zealand?"], ["ويلينغتون", "Wellington"], [["أوكلاند", "Auckland"], ["كرايست تشيرش", "Christchurch"], ["دنيدن", "Dunedin"]]),
   M("capitals", 4, ["ما عاصمة الفلبين؟", "What is the capital of the Philippines?"], ["مانيلا", "Manila"], [["سيبو", "Cebu"], ["دافاو", "Davao"], ["كيزون", "Quezon City"]]),
-  M("capitals", 5, ["ما عاصمة بوتسوانا؟", "What is the capital of Botswana?"], ["غابورون", "Gaborone"], [["ماسيرو", "Maseru"], ["فرانسيستاون", "Francistown"], ["ليمبي", "Lobatse"]], true),
-  M("capitals", 5, ["ما العاصمة الدستورية لبوليفيا؟", "What is Bolivia's constitutional capital?"], ["سوكري", "Sucre"], [["لاباز", "La Paz"], ["سانتا كروز", "Santa Cruz"], ["كوشابامبا", "Cochabamba"]], true),
+  M("capitals", 5, ["ما عاصمة بوتسوانا؟", "What is the capital of Botswana?"], ["غابورون", "Gaborone"], [["ماسيرو", "Maseru"], ["فرانسيستاون", "Francistown"], ["ليمبي", "Lobatse"]]),
+  M("capitals", 5, ["ما العاصمة الدستورية لبوليفيا؟", "What is Bolivia's constitutional capital?"], ["سوكري", "Sucre"], [["لاباز", "La Paz"], ["سانتا كروز", "Santa Cruz"], ["كوشابامبا", "Cochabamba"]]),
 ];
