@@ -2,6 +2,7 @@ import type { WAIHostView, WAIPlayerView } from "@pingo/game-who-am-i";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { useEffect, useRef } from "react";
 import { fmt, useCountdown } from "./ui";
+import { PhaseBar, StateCard } from "./game-ui";
 
 // أنا مين (who am I). A player's own card is never sent to their phone.
 
@@ -20,17 +21,15 @@ export function WhoAmITable({ view: v, t, send }: { view: WAIHostView; t: String
       act("timeout");
     }
   });
+  void text;
   return (
-    <section className="stack">
-      <div className="scoreboard">
+    <section className="stack mafia-tv">
+      <PhaseBar chip={v.done ? t.waOver : fmt(t.waChip, { n: v.round, total: v.rounds })} endsAt={!v.done && v.guesser ? v.guessEndsAt : null} t={t} />
+      <div className="name-chips">
         {v.players.map((p) => (
-          <div key={p.id} className={`score-chip ${p.guessing ? "active" : ""} ${p.out ? "fl-out" : ""}`}>
-            <span className="score-name">{p.name}</span>
-            <span className="score-value">{p.score}</span>
-          </div>
+          <span key={p.id} className={`name-chip ${p.guessing ? "on" : ""} ${p.out ? "out" : ""}`}>{p.name} · {p.score}</span>
         ))}
       </div>
-      {!v.done && v.guesser && v.guessEndsAt > 0 && <p className="timer small-timer" aria-live="off">{text}</p>}
       {v.done ? (
         <p className="phase-title">🏆 {v.winners.map(name).join(" · ")}</p>
       ) : (
@@ -59,24 +58,25 @@ export function WhoAmITable({ view: v, t, send }: { view: WAIHostView; t: String
 export function WhoAmIPhone({ view: v, t, send }: { view: WAIPlayerView; t: Strings; send: Send }) {
   const act = (action: string) => send({ type: "action", action });
   const cardCards = v.cardsOfOthers;
+  const guesserName = v.players.find((p) => p.id === v.guesser)?.name ?? "";
+  if (v.done) return <StateCard img="/pingo/pose-wave.svg" title={`🏆 ${v.winners.map((w) => v.players.find((p) => p.id === w)?.name ?? "").join(" · ")}`} />;
   return (
     <div className="stack">
-      {v.done && <p className="card big">🏆 {v.winners.map((w) => v.players.find((p) => p.id === w)?.name ?? "").join(" · ")}</p>}
-      {!v.done && (
-        <>
-          <p className="muted" style={{ margin: 0 }}>{fmt(t.waRound, { n: v.round })} / {v.rounds}</p>
-          {v.me.out && <p className="card big">{t.waYouOut}</p>}
-          {!v.me.out && <p className="card">{t.waWait}</p>}
-          {v.canKnow && <button className="buzz" style={{ fontSize: 28 }} onClick={() => act("know")}>{t.waKnow}</button>}
-          {v.guesser && <p className="card big">{fmt(t.waGuessing, { name: v.players.find((p) => p.id === v.guesser)?.name ?? "" })}</p>}
-          <div className="card stack">
-            <p className="muted" style={{ margin: 0 }}>{t.waCardsOfOthers}</p>
-            {cardCards.map((c) => (
-              <p key={c.id} className="big" style={{ margin: "4px 0" }}><strong>{c.name}</strong>: {c.card.ar}</p>
-            ))}
-          </div>
-        </>
-      )}
+      <PhaseBar chip={fmt(t.waChip, { n: v.round, total: v.rounds })} endsAt={v.guesser ? v.guessEndsAt : null} t={t} />
+      <h2 className="phone-title">{t.waHiddenTitle}</h2>
+      <p className="muted" style={{ margin: 0, textAlign: "center" }}>{t.waHiddenHint}</p>
+      <div className="card-rows">
+        {cardCards.map((c) => (
+          <div key={c.id} className="card-row"><span className="name">{c.name}</span><span className="card-tag">{c.card.ar}</span></div>
+        ))}
+        <div className="card-row"><span className="name">{t.you}</span><span className="card-tag">?</span></div>
+      </div>
+      {v.me.out && <p className="hint big">{t.waYouOut}</p>}
+      {v.me.isGuesser && <p className="hint big">{t.waSayIt}</p>}
+      {!v.me.isGuesser && v.guesser && <p className="muted big">{fmt(t.waGuessing, { name: guesserName })}</p>}
+      <div className="phone-actions">
+        {v.canKnow && <button className="primary" onClick={() => act("know")}>{t.waKnow}</button>}
+      </div>
     </div>
   );
 }
