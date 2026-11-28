@@ -5,6 +5,7 @@ import { STRINGS, type Lang } from "./lib/i18n";
 import { connectRoom, wsBase, type RoomConnection, type Status } from "./lib/room-socket";
 import { getPlayerId } from "./lib/session";
 import { currentTheme, toggleTheme, type Theme } from "./lib/theme";
+import { Landing } from "./landing";
 import { GamePhone, GameSetup, GameTable } from "./games";
 
 type LobbyMsg = Extract<ServerMessage, { type: "lobby" }>;
@@ -353,6 +354,8 @@ export function App() {
   };
   const screen = (node: JSX.Element) => <SessionContext.Provider value={session}>{node}</SessionContext.Provider>;
   if (me === "loading") return screen(<main className="shell"><TopBar t={t} toggle={toggle} /></main>);
+  // Signed-out visitors see the landing page at "/" (Arabic) and "/en" (English); "Start a game" opens sign-in at /start.
+  if (me === "out" && (path === "/" || path === "/en")) return <Landing lang={path === "/en" ? "en" : "ar"} onStart={() => location.assign("/start")} />;
   if (me === "out") return screen(<LoginScreen t={t} toggle={toggle} onDone={(u) => setMe(u)} />);
 
   const host = path.match(/^\/host\/([A-Za-z0-9]{4})$/);

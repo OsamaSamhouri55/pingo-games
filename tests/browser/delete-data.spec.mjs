@@ -17,7 +17,7 @@ test("delete my data removes the account and its sign-in", async ({ page }) => {
   await expect(confirm).toBeEnabled();
   await confirm.click();
 
-  await expect(page.getByText(/Log in to play/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Start a game|ابدأ لعبة/ }).first()).toBeVisible();
   const login = await page.request.post("/api/auth/login", { data: { username, password } });
   expect(login.status()).toBe(401);
 });

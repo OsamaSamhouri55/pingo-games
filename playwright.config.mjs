@@ -17,7 +17,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: live ? undefined : [
     {
-      command: "pnpm --filter @pingo/server db:migrate:local && pnpm --filter @pingo/server dev",
+      command: "pnpm --filter @pingo/server db:migrate:local && pnpm --filter @pingo/server exec wrangler d1 execute pingo-db --local --command \"DELETE FROM login_attempts\" && pnpm --filter @pingo/server dev",
       url: "http://127.0.0.1:8787/api/health",
       reuseExistingServer: true,
       timeout: 120_000,

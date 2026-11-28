@@ -13,5 +13,8 @@ test("the signed-in user's name shows in the top bar, and sign-out returns to lo
   await expect(page.getByText(displayName, { exact: false })).toBeVisible();
 
   await page.getByRole("button", { name: /تسجيل خروج|Sign out/ }).click();
+  // Signed out, "/" shows the landing page; "Start a game" opens sign-in.
+  await expect(page.getByRole("button", { name: /Start a game|ابدأ لعبة/ }).first()).toBeVisible();
+  await page.getByRole("button", { name: /Start a game|ابدأ لعبة/ }).first().click();
   await expect(page.getByText(/سجّل دخولك للعب|Log in to play/)).toBeVisible();
 });

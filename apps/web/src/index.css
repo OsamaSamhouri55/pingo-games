@@ -208,3 +208,39 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
   .session-name { font-size: 12px; max-width: 110px; }
   .session-out, .lang { min-height: 40px; min-width: 0; padding: 0 10px; font-size: 14px; }
 }
+
+/* Landing page (public, signed out) */
+.landing { min-height: 100%; background: var(--color-bg); color: var(--color-text); }
+.landing main, .land-nav, .land-footer { max-width: 1120px; margin: 0 auto; padding-inline: 20px; }
+.land-nav { display: flex; align-items: center; gap: 16px; padding-block: 16px; position: sticky; top: 0; background: var(--color-bg); z-index: 2; }
+.land-logo { font-size: 26px; font-weight: 800; color: var(--color-text); text-decoration: none; }
+.land-links { display: flex; gap: 18px; margin-inline-start: auto; }
+.land-links a, .land-footer a { color: var(--color-muted); text-decoration: none; font-weight: 600; }
+.land-actions { display: flex; gap: 10px; align-items: center; }
+.land-lang { color: var(--color-text); font-weight: 700; padding: 10px 12px; border: 2px solid var(--color-border-strong); border-radius: var(--radius-md); text-decoration: none; }
+.land-hero { padding-block: 40px 24px; display: grid; gap: 14px; }
+.land-kicker { color: var(--color-primary); font-weight: 800; margin: 0; }
+.land-hero h1 { font-size: clamp(36px, 6vw, 56px); line-height: 1.1; margin: 0; font-weight: 800; }
+.land-lead { font-size: 20px; color: var(--color-muted); margin: 0; max-width: 60ch; }
+.land-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.land-ctas a.ghost { display: inline-flex; align-items: center; text-decoration: none; }
+.land-section { padding-block: 32px; display: grid; gap: 16px; }
+.land-section h2 { font-size: clamp(26px, 4vw, 36px); margin: 0; font-weight: 800; }
+.land-steps, .land-games, .land-features { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; grid-template-columns: 1fr; }
+.land-steps li, .land-games li, .land-features li { position: relative; }
+.land-steps h3, .land-games h3, .land-features h3 { margin: 4px 0; font-size: 20px; }
+.step-num { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--color-primary); color: var(--color-on-primary); font-weight: 800; }
+.game-card .tag { display: inline-block; margin-top: 8px; padding: 2px 10px; border-radius: var(--radius-full); background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; font-size: 13px; }
+.land-faq { display: grid; gap: 10px; }
+.land-faq summary { font-weight: 800; cursor: pointer; font-size: 18px; min-height: 44px; display: flex; align-items: center; }
+.land-close { text-align: center; display: grid; gap: 12px; justify-items: center; }
+.land-footer { display: flex; gap: 18px; justify-content: center; padding-block: 24px 40px; }
+.media-slot { aspect-ratio: 16 / 9; display: grid; place-items: center; border: 2px dashed var(--color-border-strong); border-radius: var(--radius-lg); color: var(--color-muted); text-align: center; padding: 16px; font-weight: 600; }
+@media (min-width: 820px) {
+  .land-steps, .land-features { grid-template-columns: repeat(3, 1fr); }
+  .land-games { grid-template-columns: repeat(3, 1fr); }
+  .land-hero { grid-template-columns: 1fr; }
+}
+@media (max-width: 819px) {
+  .land-links { display: none; }
+}
