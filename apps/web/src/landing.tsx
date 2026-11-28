@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { track } from "@amplitude/unified";
 
 // The public landing page, shown to signed-out visitors at "/" (Arabic) and "/en" (English).
 // Game status drives the "Coming soon" tag. Keep it in step with the games in the app.
@@ -111,6 +112,11 @@ const T = {
 
 export function Landing({ lang, onStart }: { lang: LandingLang; onStart: () => void }) {
   const t = T[lang];
+  // Every "Start a game" button tracks the same event, with where it was clicked (no personal data).
+  const start = (location: "nav" | "hero" | "closing") => {
+    track("cta_start_click", { location });
+    onStart();
+  };
   const dir = lang === "ar" ? "rtl" : "ltr";
   useEffect(() => {
     document.title = lang === "ar" ? "بينجو · ألعاب الجلسات" : "Pingo · Games for gatherings";
@@ -131,7 +137,7 @@ export function Landing({ lang, onStart }: { lang: LandingLang; onStart: () => v
         </nav>
         <div className="land-actions">
           <a className="land-lang" href={switchTo} hrefLang={lang === "ar" ? "en" : "ar"} lang={lang === "ar" ? "en" : "ar"} onClick={() => localStorage.setItem("pingo.lang", lang === "ar" ? "en" : "ar")}>{t.nav.lang}</a>
-          <button className="primary" onClick={onStart}>{t.nav.start}</button>
+          <button className="primary" onClick={() => start("nav")}>{t.nav.start}</button>
         </div>
       </header>
 
@@ -141,7 +147,7 @@ export function Landing({ lang, onStart }: { lang: LandingLang; onStart: () => v
           <h1>{t.heroTitle}</h1>
           <p className="land-lead">{t.heroLead}</p>
           <div className="land-ctas">
-            <button className="primary" onClick={onStart}>{t.ctaStart}</button>
+            <button className="primary" onClick={() => start("hero")}>{t.ctaStart}</button>
             <a className="ghost" href="/join">{t.ctaJoin}</a>
           </div>
           <p className="muted">{t.heroNote}</p>
@@ -193,7 +199,7 @@ export function Landing({ lang, onStart }: { lang: LandingLang; onStart: () => v
         <section className="land-section land-close card">
           <h2>{t.closeTitle}</h2>
           <p className="muted">{t.closeLead}</p>
-          <button className="primary" onClick={onStart}>{t.ctaStart}</button>
+          <button className="primary" onClick={() => start("closing")}>{t.ctaStart}</button>
         </section>
       </main>
 

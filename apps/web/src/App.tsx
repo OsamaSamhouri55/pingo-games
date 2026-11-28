@@ -7,6 +7,7 @@ import { getPlayerId } from "./lib/session";
 import { currentTheme, toggleTheme, type Theme } from "./lib/theme";
 import { Landing } from "./landing";
 import { GamePhone, GameSetup, GameTable } from "./games";
+import { fmt } from "./ui";
 
 type LobbyMsg = Extract<ServerMessage, { type: "lobby" }>;
 type Strings = (typeof STRINGS)[Lang];
@@ -158,6 +159,7 @@ function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggle: () =
 }
 
 // ---------- TV / host screen ----------
+const LOBBY_MAX = 12; // players per room (see packages/engine lobby)
 function screenId(): string {
   let id = localStorage.getItem("pingo.screenId");
   if (!id) { id = crypto.randomUUID(); localStorage.setItem("pingo.screenId", id); }
@@ -188,6 +190,12 @@ function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
   const joinUrl = `${location.origin}/join/${code}`;
 
   useEffect(() => { QRCode.toDataURL(joinUrl, { margin: 0, width: 640 }).then(setQr); }, [joinUrl]);
+  // The big screen is dark by default; a light/dark choice made on this device still wins.
+  useEffect(() => {
+    if (localStorage.getItem("pingo.theme")) return;
+    document.documentElement.dataset.theme = "dark";
+    return () => { if (!localStorage.getItem("pingo.theme")) delete document.documentElement.dataset.theme; };
+  }, []);
   useEffect(() => {
     const c = connectRoom(wsBase(), code, (m) => {
       if (m.type === "lobby") setLobby(m);
@@ -216,22 +224,37 @@ function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
     );
   }
 
+  const players = lobby?.players ?? [];
   return (
-    <main className="tv">
+    <main className="tv tv-lobby">
       <TopBar t={t} toggle={toggle} status={status} />
-      <section>
-        <p className="tv-code-label">{t.roomCode}</p>
-        <p className="tv-code">{code}</p>
-        <p className="tv-hint">{t.joinHint}</p>
+      <section className="tv-hero">
+        <div className="tv-copy">
+          <span className="tv-chip">{fmt(t.playersOf, { n: players.length, max: LOBBY_MAX })}</span>
+          <h2 className="tv-headline">{t.lobbyHeadline}</h2>
+          <p className="tv-url" dir="ltr">{joinUrl.replace(/^https?:\/\//, "")} · {code}</p>
+          <button className="primary tv-pick" onClick={() => document.getElementById("game-picker")?.scrollIntoView({ behavior: "smooth" })}>{t.pickGame}</button>
+        </div>
         {qr && <img className="qr" src={qr} alt={joinUrl} />}
-        <p className="tv-url">{joinUrl.replace(/^https?:\/\//, "")}</p>
       </section>
-      <section className="card tv-players">
-        <h2>{t.players} ({lobby?.players.length ?? 0})</h2>
-        <PlayerList lobby={lobby} t={t} meId={me} canKick
-          onKick={(id) => conn.current?.send({ type: "host", command: "kick", playerId: id })} />
-        <h2 style={{ marginTop: 28 }}>{t.games}</h2>
-        <GameSetup t={t} players={lobby?.players ?? []} send={send} error={error ? errorText(t, error) : ""} />
+      <div className="tv-code-tiles" dir="ltr" aria-label={t.roomCode}>
+        {[...code].map((c, i) => <span key={i} className="tv-tile">{c}</span>)}
+      </div>
+      <section className="tv-players-row" aria-label={t.players}>
+        {players.length === 0 && <p className="muted">{t.noPlayers}</p>}
+        {players.map((p) => (
+          <div key={p.playerId} className={`tv-player ${p.connected ? "" : "offline"}`}>
+            <span className="avatar" style={{ background: COLOURS[p.seat % COLOURS.length] }}>{[...p.name][0]}</span>
+            <span className="name">{p.name}</span>
+            {p.playerId === lobby?.hostId && <span className="tag">{t.hostBadge}</span>}
+            {!p.connected && <span className="tag">{t.offline}</span>}
+            <button className="ghost small-btn" onClick={() => conn.current?.send({ type: "host", command: "kick", playerId: p.playerId })}>{t.kick}</button>
+          </div>
+        ))}
+      </section>
+      <section id="game-picker" className="card tv-players">
+        <h2>{t.games}</h2>
+        <GameSetup t={t} players={players} send={send} error={error ? errorText(t, error) : ""} />
       </section>
     </main>
   );

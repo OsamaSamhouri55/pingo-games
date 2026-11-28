@@ -257,3 +257,23 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .field-error { margin: 0; font-size: 13px; font-weight: 800; color: var(--color-error); }
 .field-hint { margin: 0; font-size: 13px; color: var(--color-muted); }
 button.sign-cta:disabled { background: var(--color-border); color: var(--color-border-strong); box-shadow: none; opacity: 1; }
+
+/* TV lobby (design: host lobby on TV, dark by default) */
+.tv-lobby { display: block; }
+.tv-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4vw; align-items: center; margin-bottom: 4vh; }
+.tv-chip { display: inline-block; padding: 6px 16px; border-radius: var(--radius-full); background: var(--color-accent); color: var(--color-on-accent); font-weight: 800; font-size: 20px; }
+.tv-headline { font-size: clamp(44px, 5.5vw, 72px); font-weight: 800; line-height: 1.1; margin: 14px 0 12px; }
+.tv-hero .tv-url { color: var(--color-muted); font-size: 24px; margin: 0 0 18px; }
+.tv-pick { font-size: 22px; min-height: 60px; }
+.tv-hero .qr { width: min(34vh, 320px); height: auto; border-radius: var(--radius-lg); background: var(--color-paper); padding: 14px; }
+.tv-code-tiles { display: flex; gap: 12px; justify-content: center; margin-block: 2vh 4vh; }
+.tv-tile { display: grid; place-items: center; width: clamp(64px, 8vw, 96px); height: clamp(72px, 9vw, 108px); border-radius: var(--radius-md); border: 3px solid var(--color-accent); color: var(--color-accent); font-weight: 800; font-size: clamp(40px, 5vw, 64px); background: var(--color-surface); }
+.tv-players-row { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 4vh; }
+.tv-player { display: grid; justify-items: center; gap: 6px; width: clamp(120px, 14vw, 160px); padding: 16px 10px; border-radius: var(--radius-lg); background: var(--color-surface); border: 2px solid var(--color-border); }
+.tv-player .name { font-size: 22px; font-weight: 700; }
+.tv-player .avatar { width: 64px; height: 64px; font-size: 26px; color: var(--color-on-accent); }
+.tv-player .tag { font-size: 13px; padding: 2px 10px; border-radius: var(--radius-full); background: var(--color-accent); color: var(--color-on-accent); font-weight: 800; }
+.tv-player.offline { opacity: 0.6; }
+.tv-player .small-btn { min-height: 40px; padding: 0 10px; font-size: 14px; }
+.tv-lobby #game-picker { margin-top: 2vh; }
+@media (max-width: 800px) { .tv-hero { grid-template-columns: 1fr; } .tv-hero .qr { justify-self: center; } }

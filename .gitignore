@@ -13,3 +13,6 @@ Images/
 scratchpad_cap/
 test-results/
 playwright-report/
+
+# Local environment files (keys stay out of git)
+.env.local
