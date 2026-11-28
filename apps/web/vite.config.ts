@@ -17,5 +17,7 @@ function versionFile(): Plugin {
 export default defineConfig({
   plugins: [react(), versionFile()],
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
+  // Pre-bundle the analytics SDK at start-up, so the first page load is not reloaded while Vite discovers it.
+  optimizeDeps: { include: ["@amplitude/unified"] },
   server: { proxy: { "/ws": { target: "ws://localhost:8787", ws: true }, "/api": "http://localhost:8787" } },
 });
