@@ -107,6 +107,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
   const [frTarget, setFrTarget] = useState<5 | 7>(5);
   const [frHint, setFrHint] = useState(true);
   const [drSeconds, setDrSeconds] = useState(60);
+  const [drHint, setDrHint] = useState(true);
   const [shVeto, setShVeto] = useState(true);
   const [chSeconds, setChSeconds] = useState(60);
   const [chLevel, setChLevel] = useState<"easy" | "mixed" | "hard">("mixed");
@@ -284,8 +285,11 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
           <OptionGroup label={t.drSeconds} value={String(drSeconds)}
             options={[45, 60, 90].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
             onChange={(v) => setDrSeconds(Number(v))} />
+          <OptionGroup label={t.drHintLabel} value={drHint ? "yes" : "no"}
+            options={[{ value: "yes", title: t.yes, icon: "bulb" }, { value: "no", title: t.no, icon: "lock" }]}
+            onChange={(v) => setDrHint(v === "yes")} />
           <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
-          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "drawing", config: { rounds: drRounds, seconds: drSeconds, category: drCategory } })}>{t.startGame}</button>
+          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "drawing", config: { rounds: drRounds, seconds: drSeconds, category: drCategory, hint: drHint } })}>{t.startGame}</button>
         </>
       ) : game === "whoAmI" ? (
         <>

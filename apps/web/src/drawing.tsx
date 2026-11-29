@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { DrawHostView, DrawPlayerView, StrokeColor } from "@pingo/game-drawing";
 import type { STRINGS } from "./lib/i18n";
 import { PhaseBar } from "./game-ui";
-import { fmt } from "./ui";
+import { fmt, useCountdown } from "./ui";
 
 // ارسم وخمّن (draw and guess), design: drawing. Drawings are normalised 0–1 coordinates so every screen draws them
 // the same way. The drawer picks a pen colour (or the eraser), can undo and clear.
@@ -29,6 +29,15 @@ function Picture({ strokes, height = 320 }: { strokes: Stroke[]; height?: number
 
 export function DrawingTable({ view: v, t, send }: { view: DrawHostView; t: Strings; send: Send }) {
   const act = (action: string) => send({ type: "action", action });
+  // Half the time has passed: the big screen reports it once; the server checks the clock and opens the hint.
+  const { left } = useCountdown(v.endsAt);
+  const sentFor = useRef(0);
+  useEffect(() => {
+    if (!v.done && v.hint === null && v.hintAt > 0 && left <= v.endsAt - v.hintAt && sentFor.current !== v.endsAt) {
+      sentFor.current = v.endsAt;
+      act("hint");
+    }
+  });
   if (v.done) {
     return (
       <section className="stack">
@@ -40,6 +49,7 @@ export function DrawingTable({ view: v, t, send }: { view: DrawHostView; t: Stri
   return (
     <section className="stack mafia-tv">
       <PhaseBar chip={fmt(t.drChipTv, { name: v.drawerName })} endsAt={v.endsAt} t={t} />
+      {v.hint && <p className="card big" style={{ margin: 0, textAlign: "center" }}>{fmt(t.drHintShown, { letter: v.hint })}</p>}
       <div className="draw-tv">
         <Picture strokes={v.strokes} height={420} />
         <div className="stack">
@@ -118,6 +128,7 @@ export function DrawingPhone({ view: v, t, send }: { view: DrawPlayerView; t: St
     <div className="stack">
       <PhaseBar chip={t.drChipGuess} endsAt={v.endsAt} t={t} />
       <p className="muted" style={{ margin: 0, textAlign: "center" }}>{fmt(t.drDrawing, { name: v.drawerName })}</p>
+      {v.hint && <p className="card big" style={{ margin: 0, textAlign: "center" }}>{fmt(t.drHintShown, { letter: v.hint })}</p>}
       <Picture strokes={v.strokes} height={300} />
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (guess.trim()) { send({ type: "action", action: "guess", payload: { text: guess } }); setGuess(""); } }}>
         <input value={guess} maxLength={40} placeholder={t.drGuess} onChange={(e) => setGuess(e.target.value)} />

@@ -463,7 +463,7 @@
         {
           "type": "cards",
           "key": "hint",
-          "label": "تلميح للمخمّنين",
+          "label": "تلميح للمخمّنين في منتصف الوقت",
           "default": "yes",
           "options": [
             {

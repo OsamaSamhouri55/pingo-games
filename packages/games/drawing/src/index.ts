@@ -9,12 +9,13 @@ import { unseenFirst } from "@pingo/engine";
 // category: "all" = every word; otherwise only words of that category (design: setups, Drawing).
 export type DrawCategory = "all" | WordCategory;
 export const CATEGORIES: DrawCategory[] = ["all", "food", "house", "animals", "actions"];
-export interface DrawConfig { rounds: number; seconds: number; category?: DrawCategory }
+// hint: at half time, the guessers see the first letter of the word (design: default on).
+export interface DrawConfig { rounds: number; seconds: number; category?: DrawCategory; hint?: boolean }
 export const parseConfig = (raw: unknown): DrawConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const clamp = (v: unknown, min: number, max: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d);
   const category = CATEGORIES.includes(r.category as DrawCategory) ? (r.category as DrawCategory) : "all";
-  return { rounds: clamp(r.rounds, 1, 10, 3), seconds: clamp(r.seconds, 30, 180, 30), category }; // design defaults: 3 rounds, 30 s
+  return { rounds: clamp(r.rounds, 1, 10, 3), seconds: clamp(r.seconds, 30, 180, 30), category, hint: r.hint !== false }; // design defaults: 3 rounds, 30 s
 };
 
 export type Point = [number, number];
@@ -36,6 +37,7 @@ export interface DrawState {
   strokes: Stroke[];
   guesses: Guess[];
   endsAt: number;
+  hintOpen?: boolean;                   // the hint for this turn is open (half time has passed)
   turnsPlayed: number;
   done: boolean;
 }
@@ -68,6 +70,7 @@ function startTurn(s: DrawState, now: number) {
   s.strokes = [];
   s.guesses = [];
   s.endsAt = now + s.config.seconds * 1000;
+  s.hintOpen = false;
   if (!s.word) s.done = true;
 }
 
@@ -122,6 +125,11 @@ export function act(state: DrawState, actor: string, isHost: boolean, action: st
       ok = true;
       break;
     }
+    case "hint": // the big screen reports that half the time has passed; the server checks the clock
+      if (!isHost || !s.word || !s.config.hint || s.hintOpen || ctx.now < s.endsAt - (s.config.seconds * 1000) / 2 - 1000) break;
+      s.hintOpen = true;
+      ok = true;
+      break;
     case "skip": // the drawer or host gives up on the word
       if (!s.word || (actor !== drawer(s) && !isHost)) break;
       nextTurn(s, ctx.now);
@@ -147,6 +155,8 @@ export interface DrawHostView {
   turnsLeft: number;
   done: boolean;
   winners: string[];
+  hintAt: number;                       // when half the time has passed (0 = no hint this turn)
+  hint: string | null;                  // the first letter of the word, once the hint is open
 }
 export interface DrawPlayerView extends Omit<DrawHostView, "kind"> {
   kind: "player";
@@ -167,6 +177,8 @@ function base(s: DrawState): DrawHostView {
     turnsLeft: Math.max(0, s.order.length - s.turnIndex),
     done: s.done,
     winners: s.done ? s.players.filter((p) => s.scores[p.id] === best).map((p) => p.id) : [],
+    hintAt: s.word && !s.done && s.config.hint !== false ? s.endsAt - (s.config.seconds * 1000) / 2 : 0,
+    hint: s.word && !s.done && s.hintOpen ? s.word.ar.charAt(0) : null,
   };
 }
 

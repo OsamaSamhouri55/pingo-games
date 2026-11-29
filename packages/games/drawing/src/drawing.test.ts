@@ -103,3 +103,30 @@ describe("pen colours and undo (design: drawing)", () => {
     expect(s.strokes).toHaveLength(1);
   });
 });
+
+describe("hint at half time (design: setups, Drawing)", () => {
+  const ps = [1, 2, 3].map((i) => ({ id: `q${i}`, name: `Q${i}` }));
+  const begin = (cfg: Record<string, unknown> = {}) => {
+    const r = setup(ps, parseConfig({ rounds: 1, seconds: 60, ...cfg }), createRng(5), 1000);
+    if (!r.ok) throw new Error(r.error);
+    return r.state;
+  };
+  it("the hint defaults on and opens only after half the time, for the host, once", () => {
+    const s = begin();
+    expect(parseConfig({}).hint).toBe(true);
+    expect(hostView(s).hintAt).toBe(1000 + 30_000);
+    expect(act(s, "tv", true, "hint", {}, { now: 1000 + 10_000 })).toBeNull();
+    const open = act(s, "tv", true, "hint", {}, { now: 1000 + 30_000 })!;
+    expect(hostView(open).hint).toBe(s.word!.ar.charAt(0));
+    expect(act(open, "tv", true, "hint", {}, { now: 1000 + 40_000 })).toBeNull();
+    expect(act(s, ps[0].id, false, "hint", {}, { now: 1000 + 30_000 })).toBeNull();
+  });
+  it("the hint reaches the guessers; the setting off means no hint", () => {
+    const open = act(begin(), "tv", true, "hint", {}, { now: 1000 + 30_000 })!;
+    const drawer = open.order[open.turnIndex];
+    const guesser = ps.find((p) => p.id !== drawer)!.id;
+    expect((playerView(open, guesser) as { hint: string | null }).hint).toBe(open.word!.ar.charAt(0));
+    const off = begin({ hint: false });
+    expect(act(off, "tv", true, "hint", {}, { now: 1000 + 40_000 })).toBeNull();
+  });
+});
