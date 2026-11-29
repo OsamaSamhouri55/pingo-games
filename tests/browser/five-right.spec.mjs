@@ -11,7 +11,7 @@ test("five right: prompt on TV and phone, a miss scores nothing, the game ends",
   await joinAs(sara.page, code, "Sara");
   await expect(host.page.getByText("Sara", { exact: true }).first()).toBeVisible();
 
-  await host.page.getByRole("tab", { name: "Five right" }).click();
+  await host.page.locator('[data-game="fiveRight"]').click();
   await host.page.getByRole("button", { name: "Start game" }).click();
   await expect(host.page.getByText(/Five right · prompt 1 of/)).toBeVisible();
   const prompt = (await host.page.locator(".mafia-tv .tv-headline").first().textContent()).trim();

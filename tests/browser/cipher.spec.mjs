@@ -14,7 +14,7 @@ test("cipher: key only for spymasters, clue rule, a guess is revealed", async ({
     phones.push(p);
   }
   await expect(host.page.getByText("Layla", { exact: true }).first()).toBeVisible();
-  await host.page.getByRole("tab", { name: "Cipher" }).click();
+  await host.page.locator('[data-game="cipher"]').click();
   await host.page.getByRole("button", { name: "Start game" }).click();
   await expect(host.page.locator(".cp-word")).toHaveCount(25);
 

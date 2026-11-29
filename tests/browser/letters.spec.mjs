@@ -12,7 +12,7 @@ test("letters: play or refusal, then an exchange", async ({ browser }) => {
   await joinAs(sara.page, code, "Sara");
   await expect(host.page.getByText("Sara", { exact: true }).first()).toBeVisible();
 
-  await host.page.getByRole("tab", { name: "Letters" }).click();
+  await host.page.locator('[data-game="letters"]').click();
   await host.page.getByRole("button", { name: "Start game" }).click();
 
   let first = null;

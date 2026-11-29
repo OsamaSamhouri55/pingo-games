@@ -11,7 +11,7 @@ test("drawing: draw in colour, see it on the TV, guess, and undo", async ({ brow
   await joinAs(sara.page, code, "Sara");
   await expect(host.page.getByText("Sara", { exact: true }).first()).toBeVisible();
 
-  await host.page.getByRole("tab", { name: "Draw & guess" }).click();
+  await host.page.locator('[data-game="drawing"]').click();
   await host.page.getByRole("button", { name: "Start game" }).click();
 
   // Whoever got the word card is the drawer.

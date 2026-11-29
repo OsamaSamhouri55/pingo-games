@@ -14,7 +14,7 @@ test("charades: only the actor sees the word, and a right guess scores the team"
   }
   for (const n of names) await expect(host.page.getByText(n, { exact: true }).first()).toBeVisible();
 
-  await host.page.getByRole("tab", { name: "Charades" }).click();
+  await host.page.locator('[data-game="charades"]').click();
   await host.page.getByRole("button", { name: "Start game" }).click();
   // The game screen has its own "Start game" for the first turn; wait for it before clicking.
   await host.page.locator(".phase").getByRole("button", { name: "Start game" }).click();

@@ -14,7 +14,7 @@ test("a finished game appears in the saved games list of a player", async ({ bro
   }
   for (const n of names) await expect(host.page.getByText(n, { exact: true }).first()).toBeVisible();
 
-  await host.page.getByRole("tab", { name: "One hint" }).click();
+  await host.page.locator('[data-game="oneHint"]').click();
   await host.page.getByRole("button", { name: "Start game" }).click();
   await expect(host.page.getByText(/Round 1 of/)).toBeVisible();
 

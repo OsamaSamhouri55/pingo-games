@@ -11,7 +11,7 @@ test("auction: a bid wins the prize card once the others withdraw", async ({ bro
   await joinAs(sara.page, code, "Sara");
   await expect(host.page.getByText("Sara", { exact: true }).first()).toBeVisible();
 
-  await host.page.getByRole("tab", { name: "Auction" }).click();
+  await host.page.locator('[data-game="auction"]').click();
   await host.page.getByRole("button", { name: "Start game" }).click();
   await expect(host.page.getByText("No bids yet")).toBeVisible();
 

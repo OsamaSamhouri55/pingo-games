@@ -11,7 +11,7 @@ test("fill the list: a miss, then the host ends the list and the rest is reveale
   await joinAs(sara.page, code, "Sara");
   await expect(host.page.getByText("Sara", { exact: true }).first()).toBeVisible();
 
-  await host.page.getByRole("tab", { name: "Fill the List" }).click();
+  await host.page.locator('[data-game="fillList"]').click();
   await host.page.getByRole("button", { name: "Start game" }).click();
   await expect(host.page.locator(".fl-slot").first()).toBeVisible();
   const slots = await host.page.locator(".fl-slot").count();

@@ -11,7 +11,7 @@ test("word chain: a good word sets the letter, a wrong one costs a life", async 
   await joinAs(sara.page, code, "Sara");
   await expect(host.page.getByText("Sara", { exact: true }).first()).toBeVisible();
 
-  await host.page.getByRole("tab", { name: "Word chain" }).click();
+  await host.page.locator('[data-game="wordChain"]').click();
   await host.page.getByRole("button", { name: "Start game" }).click();
 
   // Whoever has the letter card goes first.

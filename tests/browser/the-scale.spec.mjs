@@ -14,7 +14,7 @@ test("the scale: giver sees the target, markers are placed, the reveal scores", 
   }
   for (const n of names) await expect(host.page.getByText(n, { exact: true }).first()).toBeVisible();
 
-  await host.page.getByRole("tab", { name: "The Scale" }).click();
+  await host.page.locator('[data-game="scale"]').click();
   await host.page.getByRole("button", { name: "Start game" }).click();
   await expect(host.page.getByText(/Round 1 of/)).toBeVisible();
 

@@ -14,6 +14,7 @@ test("answer right: the first buzz wins and a right answer scores", async ({ bro
   }
   for (const n of names) await expect(host.page.getByText(n, { exact: true }).first()).toBeVisible();
 
+  await host.page.locator('[data-game="seenJeem"]').click();
   await host.page.getByRole("button", { name: "Start game" }).click();
 
   // Every phone gets the buzzer during the quick-fire round.

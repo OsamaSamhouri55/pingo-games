@@ -14,7 +14,7 @@ test("al-dakheel: the others vote out the spy and the citizens win", async ({ br
   }
   for (const n of names) await expect(host.page.getByText(n, { exact: true }).first()).toBeVisible();
 
-  await host.page.getByRole("tab", { name: "Al-Dakheel" }).click();
+  await host.page.locator('[data-game="dakheel"]').click();
   await host.page.getByRole("button", { name: "Start game" }).click();
   await expect(host.page.getByText(/Current turn: .+ is speaking/)).toBeVisible();
 

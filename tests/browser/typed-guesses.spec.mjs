@@ -16,7 +16,7 @@ async function room(browser, names) {
 
 test("charades typed: a teammate types the word and the TV shows who got it", async ({ browser }) => {
   const { host, phones } = await room(browser, ["Ali", "Sara", "Omar", "Lina"]);
-  await host.page.getByRole("tab", { name: "Charades" }).click();
+  await host.page.locator('[data-game="charades"]').click();
   await host.page.getByRole("button", { name: "Typed on phones" }).click();
   await host.page.getByRole("button", { name: "Start game" }).click();
   await host.page.locator(".phase").getByRole("button", { name: "Start game" }).click();
@@ -41,7 +41,7 @@ test("charades typed: a teammate types the word and the TV shows who got it", as
 test("who am I typed: ask a question, answer No on the phone, then a wrong typed guess", async ({ browser }) => {
   const { host, phones } = await room(browser, ["Ali", "Sara", "Omar"]);
   const [ali, sara] = phones;
-  await host.page.getByRole("tab", { name: "Who am I" }).click();
+  await host.page.locator('[data-game="whoAmI"]').click();
   await host.page.getByRole("button", { name: "Typed on phones" }).click();
   await host.page.getByRole("button", { name: "Start game" }).click();
 

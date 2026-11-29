@@ -11,7 +11,7 @@ test("who am I: own card hidden, others shown, a right guess scores", async ({ b
   await joinAs(sara.page, code, "Sara");
   await expect(host.page.getByText("Sara", { exact: true }).first()).toBeVisible();
 
-  await host.page.getByRole("tab", { name: "Who am I" }).click();
+  await host.page.locator('[data-game="whoAmI"]').click();
   await host.page.getByRole("button", { name: "Start game" }).click();
 
   // Ali sees Sara's card but a "?" for his own; Sara sees Ali's.

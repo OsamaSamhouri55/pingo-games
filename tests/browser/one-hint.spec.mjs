@@ -15,7 +15,7 @@ test("one hint: one guesser, three clue-givers, the guess is judged", async ({ b
   }
   for (const n of names) await expect(host.page.getByText(n, { exact: true }).first()).toBeVisible();
 
-  await host.page.getByRole("tab", { name: "One hint" }).click();
+  await host.page.locator('[data-game="oneHint"]').click();
   await host.page.getByRole("button", { name: "Start game" }).click();
 
   // Find the guesser and the givers from what each phone shows.

@@ -14,7 +14,7 @@ test("mafia (app narrator): roles are secret and the night starts", async ({ bro
   }
   for (const n of names) await expect(host.page.getByText(n, { exact: true }).first()).toBeVisible();
 
-  await host.page.getByRole("tab", { name: "Mafia" }).click();
+  await host.page.locator('[data-game="mafia"]').click();
   await expect(host.page.getByRole("button", { name: "The app" })).toBeVisible();
   await host.page.getByRole("button", { name: "Start game" }).click();
 

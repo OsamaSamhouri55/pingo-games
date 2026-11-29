@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Choice, fmt, Reveal, SettingNote, Stepper, Toggle, useCountdown } from "./ui";
 import { MafiaAppPhone, MafiaAppTable } from "./mafia-app";
 import { reloadForNewVersion } from "./lib/version";
@@ -36,7 +36,7 @@ import {
   type AppHostView, type AppPlayerView, type AppRules, type MafiaHostView, type MafiaNarratorView, type MafiaPlayerView, type MafiaRole, type RoleCounts,
 } from "@pingo/game-mafia";
 import type { DakheelHostView, DakheelPlayerView } from "@pingo/game-dakheel";
-import type { Lang, STRINGS } from "./lib/i18n";
+import { STRINGS, type Lang } from "./lib/i18n";
 
 type Strings = (typeof STRINGS)[Lang];
 type Send = (msg: object) => void;
@@ -57,8 +57,22 @@ function designCounts(players: number): RoleCounts {
   return counts;
 }
 
+// The host picker (plan: docs/plans/host-picker.md). State A: a grid of game cards with covers. State B: only the
+// chosen game's settings, the start button and "Change game".
+type GameId = "mafia" | "dakheel" | "seenJeem" | "fillList" | "secretHitler" | "boardQuiz" | "charades" | "whoAmI" | "drawing" | "wordChain" | "fiveRight" | "letters" | "scale" | "oneHint" | "auction" | "cipher";
+const PICKER: { id: GameId; cover: string }[] = [
+  { id: "mafia", cover: "mafia" }, { id: "dakheel", cover: "al-dakheel" }, { id: "secretHitler", cover: "secret-cabinet" },
+  { id: "fillList", cover: "fill-list" }, { id: "charades", cover: "charades" }, { id: "whoAmI", cover: "who-am-i" },
+  { id: "drawing", cover: "drawing" }, { id: "wordChain", cover: "word-chain" }, { id: "fiveRight", cover: "five-right" },
+  { id: "letters", cover: "letters" }, { id: "auction", cover: "auction" }, { id: "cipher", cover: "cipher" },
+  { id: "seenJeem", cover: "answer-right" }, { id: "boardQuiz", cover: "board-quiz" }, { id: "scale", cover: "scale" }, { id: "oneHint", cover: "one-hint" },
+];
+
 export function GameSetup({ t, players, send, error }: { t: Strings; players: LobbyPlayer[]; send: Send; error: string }) {
-  const [game, setGame] = useState<"mafia" | "dakheel" | "seenJeem" | "fillList" | "secretHitler" | "boardQuiz" | "charades" | "whoAmI" | "drawing" | "wordChain" | "fiveRight" | "letters" | "scale" | "oneHint" | "auction" | "cipher">("seenJeem");
+  const [game, setGame] = useState<GameId | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // choosing a game moves focus to its heading, so screen readers announce the change
+  useEffect(() => { if (game) heading.current?.focus(); }, [game]);
   const [scRounds, setScRounds] = useState(4);
   const [cpRandom, setCpRandom] = useState(true);
   const [cpSpies, setCpSpies] = useState<[string, string]>(["", ""]);
@@ -122,13 +136,26 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
 
   return (
     <section className="card stack setup">
-      <div className="chips" role="tablist">
-        {(["seenJeem", "boardQuiz", "letters", "fiveRight", "scale", "oneHint", "auction", "cipher", "drawing", "wordChain", "charades", "whoAmI", "fillList", "secretHitler", "dakheel", "mafia"] as const).map((g) => (
-          <button key={g} role="tab" aria-selected={game === g} className={game === g ? "primary" : "ghost"} onClick={() => setGame(g)}>{t[g]}</button>
-        ))}
-      </div>
+      {game === null ? (
+        <div className="picker-grid">
+          {PICKER.map(({ id, cover }) => (
+            <button key={id} data-game={id} className="picker-card" aria-pressed={false} onClick={() => setGame(id)}>
+              <img src={`/covers/${cover}.svg`} alt="" width={480} height={300} loading="lazy" />
+              <strong>{STRINGS[lang][id]}</strong>
+              <span className="muted" lang={lang === "ar" ? "en" : "ar"}>{STRINGS[lang === "ar" ? "en" : "ar"][id]}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="picker-head">
+          <h3 ref={heading} tabIndex={-1}>
+            {STRINGS[lang][game]} <span className="muted" lang={lang === "ar" ? "en" : "ar"}>{STRINGS[lang === "ar" ? "en" : "ar"][game]}</span>
+          </h3>
+          <button className="ghost" onClick={() => setGame(null)}>{t.changeGame}</button>
+        </div>
+      )}
 
-      {game === "letters" ? (
+      {game === null ? null : game === "letters" ? (
         <>
           <div className="stepper"><span className="stepper-label">{t.ltPlayersCount}</span><span className="stepper-value">{players.length}</span></div>
           <Stepper label={t.ltTurnSeconds} value={ltSeconds} min={30} max={300} step={10} onChange={setLtSeconds} />

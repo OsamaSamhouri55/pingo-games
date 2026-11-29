@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300">
+<defs><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1.6" fill="#FBF4E8" opacity=".12"/></pattern></defs>
+<rect width="480" height="300" fill="#1F4E6B"/>
+<rect width="480" height="300" fill="url(#dots)"/>
+
+<circle cx="240" cy="160" r="82" fill="#FBF4E8" stroke="#1C1C1C" stroke-width="4"/>
+<path d="M160 150 Q160 88 240 88 Q320 88 320 150 Z" fill="#1C1C1C"/>
+<circle cx="208" cy="168" r="7" fill="#1C1C1C"/><circle cx="272" cy="168" r="7" fill="#1C1C1C"/>
+<path d="M214 210 Q240 226 266 210" stroke="#1C1C1C" stroke-width="5" fill="none" stroke-linecap="round"/>
+<g transform="translate(200 56) rotate(-6)"><rect width="80" height="46" rx="6" fill="#D9A441" stroke="#1C1C1C" stroke-width="3"/><text x="40" y="34" font-size="30" font-weight="800" text-anchor="middle" fill="#1C1C1C" font-family="Arial">?</text></g>
+<text x="380" y="90" font-size="40" font-weight="800" fill="#FBF4E8" font-family="Arial">?</text><text x="70" y="250" font-size="30" font-weight="800" fill="#FBF4E8" font-family="Arial">?</text>
+
+<rect x="6" y="6" width="468" height="288" rx="18" fill="none" stroke="#1C1C1C" stroke-width="4"/>
+</svg>

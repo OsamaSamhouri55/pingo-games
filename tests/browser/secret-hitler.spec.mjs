@@ -14,7 +14,7 @@ test("secret hitler: nominate, vote, discard, enact", async ({ browser }) => {
     phones.push(p);
   }
   await expect(host.page.getByText("Reem", { exact: true }).first()).toBeVisible();
-  await host.page.getByRole("tab", { name: "Secret Hitler" }).click();
+  await host.page.locator('[data-game="secretHitler"]').click();
   await host.page.getByRole("button", { name: "Start game" }).click();
 
   const findPhone = async (text) => {
