@@ -87,6 +87,8 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
   const [waMode, setWaMode] = useState<"aloud" | "typed">("aloud");
   const [waCategory, setWaCategory] = useState<"all" | "people" | "things" | "places" | "animals">("all");
   const [waSeconds, setWaSeconds] = useState(60);
+  const [waQuestions, setWaQuestions] = useState<3 | 5>(5);
+  const [waTeamHint, setWaTeamHint] = useState(true);
   const [drCategory, setDrCategory] = useState<"all" | "food" | "house" | "animals" | "actions">("all");
   const [auCoins, setAuCoins] = useState(100);
   const [auSeconds, setAuSeconds] = useState(20);
@@ -295,12 +297,18 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
         <>
           <Choice label={t.category} value={waCategory} options={[["all", t.catAll], ["people", t.catPeople], ["things", t.catThings], ["places", t.catPlaces], ["animals", t.catAnimals]]} onChange={setWaCategory} />
           <Stepper label={t.waRounds} value={waRounds} min={1} max={10} onChange={setWaRounds} />
+          <OptionGroup label={t.waQuestionsLabel} value={String(waQuestions)}
+            options={[3, 5].map((n) => ({ value: String(n), title: String(n), icon: "letters" }))}
+            onChange={(v) => setWaQuestions(v === "3" ? 3 : 5)} />
+          <OptionGroup label={t.waTeamHintLabel} value={waTeamHint ? "yes" : "no"}
+            options={[{ value: "yes", title: t.yes, icon: "bulb" }, { value: "no", title: t.no, icon: "lock" }]}
+            onChange={(v) => setWaTeamHint(v === "yes")} />
           <OptionGroup label={t.waGuessSeconds} value={String(waSeconds)}
             options={[60, 90].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
             onChange={(v) => setWaSeconds(Number(v))} />
           <Choice label={t.waAskMode} value={waMode} options={[["aloud", t.guessAloud], ["typed", t.guessTyped]]} onChange={setWaMode} />
           <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
-          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "whoAmI", config: { rounds: waRounds, category: waCategory, guessSeconds: waSeconds, askMode: waMode } })}>{t.startGame}</button>
+          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "whoAmI", config: { rounds: waRounds, category: waCategory, guessSeconds: waSeconds, askMode: waMode, questions: waQuestions, teamHint: waTeamHint } })}>{t.startGame}</button>
         </>
       ) : game === "charades" ? (
         <>
@@ -412,8 +420,8 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
             <strong>{t.roles}</strong>
             <span className="muted">{t.playersCount}: {playing}</span>
           </div>
-          <OptionGroup label={t.mafiaCount} value={String(Math.min(3, Math.max(1, counts.mafia)))}
-            options={[1, 2, 3].map((n) => ({ value: String(n), title: String(n), icon: "mask" }))}
+          <OptionGroup label={t.mafiaCount} value={String(Math.min(5, Math.max(1, counts.mafia)))}
+            options={[1, 2, 3, 4, 5].map((n) => ({ value: String(n), title: String(n), icon: "mask" }))}
             onChange={(v) => setCounts({ ...counts, mafia: Number(v) })} />
           <p className="stepper-label" style={{ margin: 0 }}>{t.specialRoles}</p>
           <div className="role-cards">

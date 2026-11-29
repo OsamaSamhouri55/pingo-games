@@ -74,8 +74,8 @@ describe("settings (design: setups, Who am I)", () => {
   const four = [1, 2, 3, 4].map((i) => ({ id: `p${i}`, name: `P${i}` }));
   it("reads rounds, category and guess time with the defaults", async () => {
     const { parseConfig } = await import("./index");
-    expect(parseConfig({})).toEqual({ rounds: 3, category: "all", guessSeconds: 45, askMode: "aloud" });
-    expect(parseConfig({ category: "places", guessSeconds: 500 })).toEqual({ rounds: 3, category: "places", guessSeconds: 120, askMode: "aloud" });
+    expect(parseConfig({})).toEqual({ rounds: 3, category: "all", guessSeconds: 45, askMode: "aloud", questions: 5, teamHint: true });
+    expect(parseConfig({ category: "places", guessSeconds: 500 })).toEqual({ rounds: 3, category: "places", guessSeconds: 120, askMode: "aloud", questions: 5, teamHint: true });
     expect(parseConfig({ category: "aliens" }).category).toBe("all");
   });
   it("deals only cards from the chosen category", async () => {
@@ -131,3 +131,42 @@ describe("typed questions and guesses (ask mode: typed)", () => {
   });
 });
 type WAIPlayerViewLike = { askedMe: { from: string; text: string } | null };
+
+describe("questions per card and team hint (design: setups, Who am I)", () => {
+  const ps = [1, 2, 3].map((i) => ({ id: `w${i}`, name: `W${i}` }));
+  const begin = (cfg: Record<string, unknown> = {}) => {
+    const r = setup(ps, parseConfig({ rounds: 2, ...cfg }), createRng(6));
+    if (!r.ok) throw new Error(r.error);
+    return r.state;
+  };
+  it("parses the questions limit (3 or 5) and the team hint switch", () => {
+    expect(parseConfig({ questions: 3 }).questions).toBe(3);
+    expect(parseConfig({ questions: 9 }).questions).toBe(5);
+    expect(parseConfig({ teamHint: false }).teamHint).toBe(false);
+  });
+  it("each player may ask only the set number of questions about their card, counted out loud", () => {
+    let s = begin({ questions: 3 });
+    for (let i = 0; i < 3; i++) s = act(s, "w1", false, "tally", {}, ctx)!;
+    expect(act(s, "w1", false, "tally", {}, ctx)).toBeNull();
+    expect((playerView(s, "w1") as { me: { questionsLeft: number } }).me.questionsLeft).toBe(0);
+    expect((playerView(s, "w2") as { me: { questionsLeft: number } }).me.questionsLeft).toBe(3);
+  });
+  it("the question count resets when new cards are dealt (after a judged guess)", () => {
+    let s = begin({ questions: 3 });
+    s = act(s, "w1", false, "tally", {}, ctx)!;
+    s = act(s, "w2", false, "know", {}, ctx)!;
+    s = act(s, "tv", true, "judge", { correct: true }, ctx)!;
+    expect(s.asked).toEqual({});
+    expect((playerView(s, "w1") as { me: { questionsLeft: number } }).me.questionsLeft).toBe(3);
+  });
+  it("a team hint goes to the card holder only, once per card; off means no hints", () => {
+    const s = begin();
+    const holder = ps[0].id;
+    const hinted = act(s, ps[1].id, false, "hint", { to: holder, text: "vehicle" }, ctx)!;
+    expect((playerView(hinted, holder) as { me: { hints: string[] } }).me.hints).toEqual(["vehicle"]);
+    expect((playerView(hinted, ps[2].id) as { me: { hints: string[] } }).me.hints).toEqual([]);
+    expect(act(hinted, ps[2].id, false, "hint", { to: holder, text: "again" }, ctx)).toBeNull();
+    expect(act(s, holder, false, "hint", { to: holder, text: "self" }, ctx)).toBeNull();
+    expect(act(begin({ teamHint: false }), ps[1].id, false, "hint", { to: holder, text: "vehicle" }, ctx)).toBeNull();
+  });
+});

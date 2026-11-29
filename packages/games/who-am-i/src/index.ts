@@ -12,12 +12,17 @@ export const CATEGORIES: WAICategory[] = ["all", "people", "things", "places", "
 // askMode: "aloud" = questions and guesses out loud, the host judges; "typed" = questions are sent to a player who
 // answers Yes or No on their phone, and the guess is typed and checked against the card (the host can still judge).
 export type AskMode = "aloud" | "typed";
-export interface WAIConfig { rounds: number; category?: WAICategory; guessSeconds?: number; askMode?: AskMode }
+// questions: how many questions each player may ask about their own card (3 or 5). teamHint: a teammate-free hint: any
+// other player may give the card holder one word about their card (once per card); off = no hints.
+export interface WAIConfig { rounds: number; category?: WAICategory; guessSeconds?: number; askMode?: AskMode; questions?: 3 | 5; teamHint?: boolean }
 export const parseConfig = (raw: unknown): WAIConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const clamp = (v: unknown, min: number, max: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d);
   const category = CATEGORIES.includes(r.category as WAICategory) ? (r.category as WAICategory) : "all";
-  return { rounds: clamp(r.rounds, 1, 10, 3), category, guessSeconds: clamp(r.guessSeconds, 15, 120, 45), askMode: r.askMode === "typed" ? "typed" : "aloud" };
+  return {
+    rounds: clamp(r.rounds, 1, 10, 3), category, guessSeconds: clamp(r.guessSeconds, 15, 120, 45), askMode: r.askMode === "typed" ? "typed" : "aloud",
+    questions: r.questions === 3 ? 3 : 5, teamHint: r.teamHint !== false,
+  };
 };
 const poolOf = (config: WAIConfig): Card[] => {
   const c = config.category ?? "all";
@@ -38,6 +43,8 @@ export interface WAIState {
   lastGuess?: { by: string; text: string; correct: boolean; card: Card } | null;          // typed mode
   avoid: string[];                // keys of cards seen before this game (other games)
   used: string[];                 // keys of cards dealt in this game
+  asked: Record<string, number>;  // questions each player has asked about their own card (this card)
+  hints: Record<string, string[]>; // hints given to each card holder (this card), shown to that holder only
 }
 
 export type SetupResult = { ok: true; state: WAIState } | { ok: false; error: "too_few_players" };
@@ -55,6 +62,8 @@ function deal(players: { id: string }[], rng: Rng, avoid: ReadonlySet<string>, p
 function dealTo(s: WAIState, rng: Rng) {
   s.cards = deal(s.players, rng, new Set([...s.avoid, ...s.used]), poolOf(s.config));
   s.questions = [];
+  s.asked = {};
+  s.hints = {};
   s.used.push(...Object.values(s.cards).map(cardKey));
 }
 
@@ -62,7 +71,7 @@ export function setup(players: { id: string; name: string }[], config: WAIConfig
   if (players.length < 2) return { ok: false, error: "too_few_players" };
   const s: WAIState = {
     config, players, scores: Object.fromEntries(players.map((p) => [p.id, 0])), cards: {}, guesser: null, out: [], round: 1, done: false,
-    avoid: [...avoid], used: [],
+    avoid: [...avoid], used: [], asked: {}, hints: {},
   };
   dealTo(s, rng);
   return { ok: true, state: s };
@@ -133,6 +142,21 @@ export function act(state: WAIState, actor: string, isHost: boolean, action: str
       ok = true;
       break;
     }
+    case "tally": { // a player asked a question out loud about their own card: counted here, up to the limit
+      if (s.config.askMode === "typed" || s.out.includes(actor) || !s.players.some((x) => x.id === actor)) break;
+      if ((s.asked[actor] ?? 0) >= (s.config.questions ?? 5)) break;
+      s.asked[actor] = (s.asked[actor] ?? 0) + 1;
+      ok = true;
+      break;
+    }
+    case "hint": { // another player gives the card holder one word about their card (once per card); the holder alone sees it
+      const to = p.to;
+      if (s.config.teamHint === false || typeof to !== "string" || to === actor || !s.players.some((x) => x.id === to) || !s.players.some((x) => x.id === actor)) break;
+      if (s.out.includes(actor) || (s.hints[to] ?? []).length >= 1 || typeof p.text !== "string" || !/^\S+$/.test(p.text.trim()) || p.text.trim().length > 20) break;
+      s.hints[to] = [...(s.hints[to] ?? []), p.text.trim()];
+      ok = true;
+      break;
+    }
     case "judge": // the host marks the guess
       if (!isHost || !s.guesser) break;
       if (p.correct === true) {
@@ -174,10 +198,12 @@ export interface WAIHostView {
   askMode: AskMode;
   questions: { from: string; to: string; text: string; answer: "yes" | "no" | null }[];   // names, this round
   lastGuess: { by: string; text: string; correct: boolean; card: Card } | null;          // the card is shown once judged
+  questionsPerCard: number;       // questions each player may ask per card
+  teamHint: boolean;              // whether hints from other players are allowed
 }
 export interface WAIPlayerView extends Omit<WAIHostView, "kind"> {
   kind: "player";
-  me: { id: string; out: boolean; isGuesser: boolean };
+  me: { id: string; out: boolean; isGuesser: boolean; questionsLeft: number; hints: string[] };
   askedMe: { from: string; text: string } | null;   // typed mode: a question waiting for my Yes or No
   myOpenQuestion: boolean;                          // typed mode: I asked and the answer has not come yet
   canKnow: boolean;
@@ -198,6 +224,8 @@ function base(s: WAIState): WAIHostView {
     lastGuess: s.lastGuess ? { ...s.lastGuess, by: nameOf(s, s.lastGuess.by) } : null,
     done: s.done,
     winners: s.done ? s.players.filter((p) => s.scores[p.id] === best).map((p) => p.id) : [],
+    questionsPerCard: s.config.questions ?? 5,
+    teamHint: s.config.teamHint !== false,
   };
 }
 
@@ -210,7 +238,7 @@ export function playerView(s: WAIState, id: string): WAIPlayerView | WAIHostView
   return {
     ...base(s),
     kind: "player",
-    me: { id, out: s.out.includes(id), isGuesser: s.guesser === id },
+    me: { id, out: s.out.includes(id), isGuesser: s.guesser === id, questionsLeft: Math.max(0, (s.config.questions ?? 5) - (s.asked[id] ?? 0)), hints: s.hints[id] ?? [] },
     canKnow: !s.done && !s.guesser && !s.out.includes(id),
     askedMe: (() => {
       const q = (s.questions ?? []).find((x) => x.to === id && x.answer === null);

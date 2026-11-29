@@ -78,6 +78,8 @@ export function WhoAmIPhone({ view: v, t, send }: { view: WAIPlayerView; t: Stri
   const act = (action: string) => send({ type: "action", action });
   const [askTo, setAskTo] = useState("");
   const [question, setQuestion] = useState("");
+  const [hintTo, setHintTo] = useState("");
+  const [hintText, setHintText] = useState("");
   const [guess, setGuess] = useState("");
   const typed = v.askMode === "typed";
   const cardCards = v.cardsOfOthers;
@@ -126,6 +128,29 @@ export function WhoAmIPhone({ view: v, t, send }: { view: WAIPlayerView; t: Stri
         )
       )}
       {typed && <QuestionLog v={v} t={t} />}
+      {!typed && !v.me.out && (
+        <div className="stack">
+          <p className="muted" style={{ margin: 0, textAlign: "center" }}>{fmt(t.waQuestionsLeft, { n: v.me.questionsLeft })}</p>
+          <button className="ghost" disabled={v.me.questionsLeft <= 0} onClick={() => act("tally")}>{t.waAskedOne}</button>
+        </div>
+      )}
+      {v.teamHint && !v.me.out && !v.me.isGuesser && (
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); if (hintTo && hintText.trim()) { send({ type: "action", action: "hint", payload: { to: hintTo, text: hintText.trim() } }); setHintText(""); } }}>
+          <label className="stepper-label" htmlFor="wai-hint-to">{t.waHintTo}</label>
+          <select id="wai-hint-to" value={hintTo} onChange={(e) => setHintTo(e.target.value)} className="select">
+            <option value="">—</option>
+            {v.cardsOfOthers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <input value={hintText} maxLength={20} placeholder={t.waHintOneWord} aria-label={t.waHintOneWord} onChange={(e) => setHintText(e.target.value)} />
+          <button className="ghost" type="submit" disabled={!hintTo || !hintText.trim() || /\s/.test(hintText.trim())}>{t.waSendHint}</button>
+        </form>
+      )}
+      {v.me.hints.length > 0 && (
+        <div className="card stack">
+          <p className="muted" style={{ margin: 0 }}>{t.waHintsAboutMe}</p>
+          {v.me.hints.map((h, i) => <p key={i} className="big" style={{ margin: 0 }}>{h}</p>)}
+        </div>
+      )}
       {!typed && v.me.isGuesser && <p className="hint big">{t.waSayIt}</p>}
       {!v.me.isGuesser && v.guesser && <p className="muted big">{fmt(t.waGuessing, { name: guesserName })}</p>}
       <div className="phone-actions">
