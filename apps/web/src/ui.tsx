@@ -103,9 +103,12 @@ export const fmt = (s: string, vars: Record<string, string | number>) => s.repla
 // Option cards (host settings, brief Screen 1): a label row, then a grid of cards. The chosen card shows a tick and is
 // announced as pressed. Icons come from public/host/icons.
 export interface OptionItem<T extends string> { value: T; title: string; sub?: string; icon?: string }
-export function OptionGroup<T extends string>({ label, value, options, onChange }: {
-  label: string; value: T; options: OptionItem<T>[]; onChange: (v: T) => void;
+// iconFolder: a game's own icon folder with dark/ and light/ inside (default: the shared host icons).
+export function OptionGroup<T extends string>({ label, value, options, onChange, iconFolder }: {
+  label: string; value: T; options: OptionItem<T>[]; onChange: (v: T) => void; iconFolder?: string;
 }) {
+  const darkDir = iconFolder ? `${iconFolder}/dark` : "/host/icons";
+  const lightDir = iconFolder ? `${iconFolder}/light` : "/host/icons-light";
   return (
     <div className="og">
       <span className="og-label">{label}</span>
@@ -118,8 +121,8 @@ export function OptionGroup<T extends string>({ label, value, options, onChange 
               {o.icon && (
                 <>
                   {/* the dark icons and the light icons; CSS shows the set for the current theme */}
-                  <img className="og-icon og-icon-dark" src={`/host/icons/${o.icon}.svg`} alt="" width={52} height={52} />
-                  <img className="og-icon og-icon-light" src={`/host/icons-light/${o.icon}.svg`} alt="" width={52} height={52} />
+                  <img className="og-icon og-icon-dark" src={`${darkDir}/${o.icon}.svg`} alt="" width={52} height={52} />
+                  <img className="og-icon og-icon-light" src={`${lightDir}/${o.icon}.svg`} alt="" width={52} height={52} />
                 </>
               )}
               <span className="og-title">{o.title}</span>

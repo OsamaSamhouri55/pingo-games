@@ -45,6 +45,9 @@ type LobbyPlayer = { playerId: string; name: string };
 type Name = { ar: string; en: string };
 
 const CATEGORY_IDS = ["places", "food", "people", "things"] as const;
+type CategoryId = (typeof CATEGORY_IDS)[number];
+// The Al-Dakheel entry of the settings config: its categories (icon and example line) and icon folder.
+const DK_CFG = (hostSettings.games as { slug: string; categories: { value: string; icon: string; sub: string }[]; iconFolder: string }[]).find((g) => g.slug === "al-dakheel")!;
 const MAFIA_TEAM = new Set<MafiaRole>(["mafia", "secretMafia", "mafiaJack"]);
 
 // ---------------- TV: choose a game and its settings ----------------
@@ -459,7 +462,9 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
         </>
       ) : (
         <>
-          <Choice label={t.category} value={categoryId} options={CATEGORY_IDS.map((id) => [id, t.categories[id]] as [typeof id, string])} onChange={setCategoryId} />
+          <OptionGroup label={t.category} value={categoryId} iconFolder={DK_CFG.iconFolder}
+            options={DK_CFG.categories.map((c) => ({ value: c.value as CategoryId, title: t.categories[c.value as CategoryId], sub: c.sub, icon: c.icon }))}
+            onChange={setCategoryId} />
           <Stepper label={t.spies} value={Math.min(spies, maxSpies)} min={1} max={maxSpies} onChange={setSpies} />
           <Stepper label={t.dkSeconds} value={dkSeconds} min={60} max={900} step={30} onChange={setDkSeconds} />
           <SettingNote>{t.dkSpyNote}</SettingNote>

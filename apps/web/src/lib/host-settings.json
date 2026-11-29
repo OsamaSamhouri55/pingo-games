@@ -156,7 +156,31 @@
             }
           ]
         }
-      ]
+      ],
+      "categories": [
+        {
+          "value": "places",
+          "icon": "pin",
+          "sub": "مثل المقاهي والمستشفيات"
+        },
+        {
+          "value": "food",
+          "icon": "bowl",
+          "sub": "مثل الفلافل والشاي"
+        },
+        {
+          "value": "people",
+          "icon": "p2",
+          "sub": "مثل الطبيب والسائق"
+        },
+        {
+          "value": "things",
+          "icon": "bag",
+          "sub": "مثل المفتاح والساعة"
+        }
+      ],
+      "categoryDefault": "places",
+      "iconFolder": "/dakheel"
     },
     {
       "slug": "secret-cabinet",
