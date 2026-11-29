@@ -29,9 +29,9 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     const user = await currentUser(env, request);
     if (!user) return json({ error: "not_logged_in" }, 401);
     const { results } = await env.DB.prepare(
-      "SELECT game, ended_at AS endedAt FROM saved_games WHERE players_json LIKE ? ORDER BY ended_at DESC LIMIT 10")
-      .bind(`%"userId":"${user.id}"%`).all<{ game: string; endedAt: number | null }>();
-    return json(results);
+      "SELECT id, game, ended_at AS endedAt, standings_json AS standings FROM saved_games WHERE players_json LIKE ? ORDER BY ended_at DESC LIMIT 10")
+      .bind(`%"userId":"${user.id}"%`).all<{ id: string; game: string; endedAt: number | null; standings: string | null }>();
+    return json(results.map((r) => ({ id: r.id, game: r.game, endedAt: r.endedAt, standings: r.standings ? JSON.parse(r.standings) : null })));
   }
   if (url.pathname === "/api/account/delete" && request.method === "POST") {
     const user = await currentUser(env, request);

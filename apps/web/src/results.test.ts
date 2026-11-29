@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { standings } from "./results";
+import { standings } from "@pingo/shared";
 
 describe("standings (final result)", () => {
   it("shows nothing until the game is over", () => {

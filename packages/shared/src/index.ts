@@ -42,3 +42,4 @@ export function generateRoomCode(random: () => number = Math.random): string {
   }
   return out;
 }
+export * from "./standings";

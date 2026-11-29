@@ -1,3 +1,4 @@
+import { placeOf, type Standing } from "@pingo/shared";
 import type { STRINGS } from "./lib/i18n";
 
 // Final result (design: results). When a game ends, the TV shows a podium of the top three, and the phone shows
@@ -5,24 +6,9 @@ import type { STRINGS } from "./lib/i18n";
 // own end screen.
 
 type Strings = (typeof STRINGS)[keyof typeof STRINGS];
-export interface Standing { id: string; name: string; score: number }
+export type { Standing } from "@pingo/shared";
 
-export function standings(view: unknown): Standing[] | null {
-  const v = view as {
-    done?: boolean; round?: string; phase?: string;
-    players?: { id: string; name?: string; score?: number }[];
-    teams?: { id: string; name?: string; score?: number }[];
-  };
-  const finished = v.done === true || v.round === "done" || v.phase === "ended";
-  if (!finished) return null;
-  const pick = (list?: { id: string; name?: string; score?: number }[]) =>
-    list && list.length > 0 && list.every((x) => typeof x.score === "number" && typeof x.name === "string" && x.name !== "")
-      ? list.map((x) => ({ id: x.id, name: x.name as string, score: x.score as number })) : null;
-  return pick(v.teams) ?? pick(v.players);
-}
-
-// Places, with ties sharing a place.
-const placeOf = (rows: Standing[], r: Standing) => rows.filter((x) => x.score > r.score).length + 1;
+export { standings } from "@pingo/shared";
 
 export function Podium({ rows, t }: { rows: Standing[]; t: Strings }) {
   const sorted = [...rows].sort((a, b) => b.score - a.score);

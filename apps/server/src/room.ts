@@ -1,4 +1,4 @@
-import { ClientMessage, type ServerMessage } from "@pingo/shared";
+import { ClientMessage, standings, type ServerMessage } from "@pingo/shared";
 import {
   canHostCommand, claimHost, createLobby, createRng, joinLobby, kick, makeHost, moveSeat, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
@@ -174,9 +174,11 @@ export class Room {
     const marks = ids.map(() => "?").join(",");
     const { results } = await this.env.DB.prepare(`SELECT id FROM users WHERE id IN (${marks})`).bind(...ids).all<{ id: string }>();
     const loggedIn = new Set(results.map((r) => r.id));
-    await this.env.DB.prepare("INSERT INTO saved_games (id, game, room_code, players_json, ended_at) VALUES (?, ?, ?, ?, ?)")
+    const rows = standings(this.viewFor(game, { playerId: null, screen: true }));
+    await this.env.DB.prepare("INSERT INTO saved_games (id, game, room_code, players_json, ended_at, standings_json) VALUES (?, ?, ?, ?, ?, ?)")
       .bind(crypto.randomUUID(), game.id, lobby.roomCode,
-        JSON.stringify(lobby.players.map((p) => ({ name: p.name, userId: loggedIn.has(p.playerId) ? p.playerId : null }))), Date.now()).run();
+        JSON.stringify(lobby.players.map((p) => ({ name: p.name, userId: loggedIn.has(p.playerId) ? p.playerId : null }))), Date.now(),
+        rows ? JSON.stringify(rows) : null).run();
     const keys = loggedIn.size > 0 ? this.usedKeysOf(game) : [];
     if (keys.length > 0) {
       const stmts = [...loggedIn].flatMap((uid) => keys.map((q) => this.env.DB.prepare("INSERT OR IGNORE INTO seen_questions (user_id, question_id) VALUES (?, ?)").bind(uid, q)));
