@@ -11,7 +11,9 @@ const LEVELS = [1, 3, 5];
 export const CATEGORY_COUNT = 6;
 export const TEAM_COUNT = 2;
 
-export interface BQConfig { categories: string[]; names: string[] }
+// answerSeconds: how long the team on turn has to answer out loud (15, 30 or 45). Running out reveals nobody.
+export const ANSWER_SECONDS = [15, 30, 45] as const;
+export interface BQConfig { categories: string[]; names: string[]; answerSeconds: number }
 
 const askable = (q: Question) => q.type !== "clues";
 
@@ -24,7 +26,8 @@ export function parseConfig(raw: unknown): BQConfig {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const categories = Array.isArray(r.categories) ? r.categories.filter((x): x is string => typeof x === "string") : [];
   const names = Array.isArray(r.names) ? r.names.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, 16)) : [];
-  return { categories, names };
+  const secs = typeof r.answerSeconds === "number" && (ANSWER_SECONDS as readonly number[]).includes(r.answerSeconds) ? r.answerSeconds : 30;
+  return { categories, names, answerSeconds: secs };
 }
 
 export interface BQTeam { id: string; name: string; members: string[]; colour: number; score: number }
@@ -35,6 +38,7 @@ interface Current {
   answering: { teamId: string; playerId: string | null } | null;
   winner: string | null;          // the team the host picked as correct (null = nobody)
   shown: boolean;                 // the host showed the answer on the TV
+  endsAt?: number;                // when the team's time to answer runs out (0 / missing = no timer)
   double?: boolean;               // the team used ×2 on this question: a correct answer is worth double
   called?: boolean;               // the team used Call: the question went to the other team
 }
@@ -52,6 +56,7 @@ export interface BQState {
   current: Current | null;
   done: boolean;
   lifelines?: Record<string, Lifelines>;   // missing in games saved before lifelines existed: all unused
+  answerSeconds?: number;                  // from the setup; missing in older games: 30
   armedDouble?: boolean;                   // ×2 was used before the cell was picked: the next question is doubled
 }
 
@@ -82,7 +87,7 @@ export function setup(players: { id: string; name: string }[], config: BQConfig,
   const names = [0, 1].map((i) => config.names[i] || `${"الفريق"} ${i + 1}`);
   const teams = makeTeams(players.map((p) => p.id), TEAM_COUNT, rng).map((t, i) => ({ id: t.id, name: names[i], members: t.members, colour: i, score: 0 }));
   const lifelines = Object.fromEntries(teams.map((t) => [t.id, { run: false, call: false, double: false }]));
-  return { ok: true, state: { players, teams, categories: cats, cells, turn: 0, current: null, done: false, lifelines } };
+  return { ok: true, state: { players, teams, categories: cats, cells, turn: 0, current: null, done: false, lifelines, answerSeconds: config.answerSeconds } };
 }
 
 const teamOf = (s: BQState, playerId: string) => s.teams.find((t) => t.members.includes(playerId)) ?? null;
@@ -109,6 +114,7 @@ export function act(state: BQState, actor: string, isHost: boolean, action: stri
       s.current = {
         qid: cell.qid, value: doubled ? cell.value * 2 : cell.value, double: doubled, cell: [ci, ri], stage: "answer",
         answering: { teamId: turnTeam.id, playerId: null }, winner: null, shown: false,
+        endsAt: (ctx.now) + (s.answerSeconds ?? 30) * 1000,
       };
       ok = true;
       break;
@@ -140,6 +146,12 @@ export function act(state: BQState, actor: string, isHost: boolean, action: stri
       ok = true;
       break;
     }
+    case "timeout": // the big screen reports that the time ran out; the server checks the clock. Nobody scores.
+      if (!isHost || !c || c.stage !== "answer" || c.winner !== null || !c.endsAt || ctx.now < c.endsAt - 1000) break;
+      c.stage = "revealed";
+      c.answering = null;
+      ok = true;
+      break;
     case "show": // the host shows the answer inside the question
       if (!isHost || !c) break;
       c.shown = true;
@@ -197,7 +209,7 @@ export interface BQHostView {
   turn: string;
   current: {
     question: BQPublicQuestion; value: number; cell: [number, number]; stage: Current["stage"];
-    answering: Current["answering"]; winner: string | null; answer: Text | null; double: boolean; called: boolean;
+    answering: Current["answering"]; winner: string | null; answer: Text | null; double: boolean; called: boolean; endsAt: number;
   } | null;
   done: boolean;
   winners: string[];
@@ -229,6 +241,7 @@ export function hostView(s: BQState): BQHostView {
     current: s.current ? {
       question: publicQ(s.current.qid), value: s.current.value, cell: s.current.cell, stage: s.current.stage,
       answering: s.current.answering, winner: s.current.winner, double: !!s.current.double, called: !!s.current.called,
+      endsAt: s.current.endsAt ?? 0,
       answer: s.current.stage === "revealed" || s.current.shown ? QUESTION_BY_ID.get(s.current.qid)!.a : null,
     } : null,
     done: s.done,

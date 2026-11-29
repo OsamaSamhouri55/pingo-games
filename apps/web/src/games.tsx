@@ -102,6 +102,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
   const [shVeto, setShVeto] = useState(true);
   const [chSeconds, setChSeconds] = useState(60);
   const [bqNames, setBqNames] = useState<[string, string]>(["", ""]);
+  const [bqSeconds, setBqSeconds] = useState(30);
   const [flc, setFlc] = useState({ mode: "race" as "race" | "turns", teams: 2, lists: 3, raceSeconds: 90, turnSeconds: 15 });
   const flProblem = players.length < 2 || (flc.teams > 0 && players.length < 2) ? fmt(t.needMin, { min: 2, have: players.length }) : "";
   const [sj, setSj] = useState<SJSetupValue>(SJ_DEFAULTS);
@@ -278,6 +279,9 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
               );
             })}
           </div>
+          <OptionGroup label={t.answerSeconds} value={String(bqSeconds)}
+            options={[15, 30, 45].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
+            onChange={(v) => setBqSeconds(Number(v))} />
           <label className="muted">{t.bqNames}</label>
           {[0, 1].map((i) => (
             <input key={i} value={bqNames[i]} maxLength={16} placeholder={fmt(t.bqTeamName, { n: i + 1 })}
@@ -285,7 +289,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
           ))}
           <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : bqCats.length !== 6 ? fmt(t.bqCategories, { n: bqCats.length }) : error}</p>
           <button className="primary" disabled={players.length < 2 || bqCats.length !== 6}
-            onClick={() => send({ type: "start", game: "boardQuiz", config: { categories: bqCats, names: bqNames } })}>{t.startGame}</button>
+            onClick={() => send({ type: "start", game: "boardQuiz", config: { categories: bqCats, names: bqNames, answerSeconds: bqSeconds } })}>{t.startGame}</button>
         </>
       ) : game === "secretHitler" ? (
         <>

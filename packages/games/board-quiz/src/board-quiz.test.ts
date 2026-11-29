@@ -6,7 +6,7 @@ const ctx = { now: 0 };
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
 const cats = PLAYABLE_CATEGORIES.slice(0, 6);
 function start(n = 4, names = ["الأحمر", "الأزرق"], seed = 2): BQState {
-  const r = setup(players(n), { categories: cats, names }, createRng(seed));
+  const r = setup(players(n), { categories: cats, names, answerSeconds: 30 }, createRng(seed));
   if (!r.ok) throw new Error(r.error);
   return r.state;
 }
@@ -33,12 +33,12 @@ describe("setup", () => {
     expect(new Set(start().cells.flat().map((c) => c.qid)).size).toBe(36);
   });
   it("needs exactly six categories, all playable, and two or more players", () => {
-    expect(setup(players(4), { categories: cats.slice(0, 5), names: [] }, createRng(1))).toEqual({ ok: false, error: "bad_categories" });
-    expect(setup(players(1), { categories: cats, names: [] }, createRng(1))).toEqual({ ok: false, error: "too_few_players" });
+    expect(setup(players(4), { categories: cats.slice(0, 5), names: [], answerSeconds: 30 }, createRng(1))).toEqual({ ok: false, error: "bad_categories" });
+    expect(setup(players(1), { categories: cats, names: [], answerSeconds: 30 }, createRng(1))).toEqual({ ok: false, error: "too_few_players" });
   });
   it("gives default team names when none are typed, and reads settings safely", () => {
     expect(start(4, [])).toMatchObject({ teams: [{ name: "الفريق 1" }, { name: "الفريق 2" }] });
-    expect(parseConfig({ categories: [1, "a"], names: ["  x  ", 5] })).toEqual({ categories: ["a"], names: ["x"] });
+    expect(parseConfig({ categories: [1, "a"], names: ["  x  ", 5] })).toEqual({ categories: ["a"], names: ["x"], answerSeconds: 30 });
   });
 });
 
@@ -159,6 +159,31 @@ describe("lifelines", () => {
   it("Run and Call only on a question still being answered", () => {
     refused(start(), "p0", "lifeline", { kind: "run" });
     refused(start(), "p0", "lifeline", { kind: "call" });
+  });
+});
+
+describe("answer timer", () => {
+  const pickAt = (s: BQState, now: number) => act(s, s.teams[s.turn].members[0], false, "pick", { category: 0, row: 0 }, { now });
+  it("the setup takes 15, 30 or 45 seconds, default 30", () => {
+    expect(parseConfig({ answerSeconds: 45 }).answerSeconds).toBe(45);
+    expect(parseConfig({ answerSeconds: 20 }).answerSeconds).toBe(30);
+    expect(parseConfig({}).answerSeconds).toBe(30);
+  });
+  it("a picked question gets the time to answer", () => {
+    const r = pickAt(start(), 1000)!;
+    expect(hostView(r).current!.endsAt).toBe(1000 + 30_000);
+  });
+  it("the timeout reveals the question with nobody scoring, only once the time has run out", () => {
+    const s = pickAt(start(), 1000)!;
+    expect(act(s, "tv", true, "timeout", {}, { now: 1000 + 10_000 })).toBeNull();
+    const r = act(s, "tv", true, "timeout", {}, { now: 1000 + 30_000 })!;
+    expect(r.current!.stage).toBe("revealed");
+    expect(r.current!.winner).toBeNull();
+    expect(r.teams.every((x) => x.score === 0)).toBe(true);
+  });
+  it("only the host reports the timeout", () => {
+    const s = pickAt(start(), 1000)!;
+    refused(s, s.teams[s.turn].members[0], "timeout", {});
   });
 });
 

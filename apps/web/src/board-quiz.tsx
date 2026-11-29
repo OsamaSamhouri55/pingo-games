@@ -1,6 +1,7 @@
 import { PLAYABLE_CATEGORIES, type BQHostView, type BQPlayerView } from "@pingo/game-board-quiz";
 import { SJ_CATEGORIES, type Text } from "@pingo/game-seen-jeem";
 import type { Lang, STRINGS } from "./lib/i18n";
+import { useEffect, useRef } from "react";
 import { fmt, useCountdown } from "./ui";
 import { CategoryBoard, CategoryPicker, Lifelines } from "./quiz-board";
 
@@ -61,8 +62,18 @@ function Question({ v, t, lang }: { v: View; t: Strings; lang: Lang }) {
 export function BoardQuizTable({ view: v, t, lang, send }: { view: BQHostView; t: Strings; lang: Lang; send: Send }) {
   const act = (action: string, payload?: object) => send({ type: "action", action, payload });
   const c = v.current;
+  // The team's time to answer: the big screen shows it and reports the timeout once; the server checks the clock.
+  const { left, text } = useCountdown(c?.endsAt ?? 0);
+  const sentFor = useRef(0);
+  useEffect(() => {
+    if (c && c.stage === "answer" && !c.winner && c.endsAt > 0 && left <= 0 && sentFor.current !== c.endsAt) {
+      sentFor.current = c.endsAt;
+      act("timeout");
+    }
+  });
   return (
     <section className="stack">
+      {c && c.stage === "answer" && c.endsAt > 0 && <p className="timer small-timer" aria-live="off">{text}</p>}
       <Scoreboard v={v} t={t} highlight={c?.answering?.teamId ?? v.turn} onAdjust={(teamId, delta) => act("adjust", { teamId, delta })} />
       {v.done ? (
         <div className="sj-card stack">
