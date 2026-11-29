@@ -47,17 +47,17 @@ type Name = { ar: string; en: string };
 const CATEGORY_IDS = ["places", "food", "people", "things"] as const;
 type CategoryId = (typeof CATEGORY_IDS)[number];
 // The Fill the List entry of the settings config: play modes and team counts (icons, example lines) and icon folder.
-const FL_CFG = (hostSettings.games as { slug: string; iconFolder: string; modes: { value: string; icon: string; sub: string }[]; teamCounts: { value: string; icon: string }[] }[]).find((g) => g.slug === "fill-list")!;
+const FL_CFG = (hostSettings.games as { slug: string; iconFolder: string; modes: { value: string; icon: string; sub: string; sub_en: string }[]; teamCounts: { value: string; icon: string }[] }[]).find((g) => g.slug === "fill-list")!;
 
 // The Al-Dakheel entry of the settings config: its categories (icon and example line) and icon folder.
-const DK_CFG = (hostSettings.games as { slug: string; categories: { value: string; icon: string; sub: string }[]; iconFolder: string }[]).find((g) => g.slug === "al-dakheel")!;
+const DK_CFG = (hostSettings.games as { slug: string; categories: { value: string; icon: string; sub: string; sub_en: string }[]; iconFolder: string }[]).find((g) => g.slug === "al-dakheel")!;
 const MAFIA_TEAM = new Set<MafiaRole>(["mafia", "secretMafia", "mafiaJack"]);
 
 // ---------------- TV: choose a game and its settings ----------------
 // Mafia setup (design: games-spec): the special roles offered as on/off cards, in the design's order.
 const OPTIONAL_ROLES = ["sheikh", "queen", "sniper", "mafiaJack", "citizenJack", "secretMafia"] as const;
 // Defaults come from the Mafia entry of the settings config (host-settings.json), not from this file.
-type MafiaRoleCfg = { key: string; engine: keyof RoleCounts; name: string; effect: string; icon: string; default: boolean };
+type MafiaRoleCfg = { key: string; engine: keyof RoleCounts; name: string; name_en: string; effect: string; effect_en: string; icon: string; default: boolean };
 const MAFIA = (hostSettings.games as { slug: string; roles?: MafiaRoleCfg[] }[]).find((g) => g.slug === "mafia")!;
 const MAFIA_ROLES: MafiaRoleCfg[] = MAFIA.roles ?? [];
 
@@ -370,7 +370,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
       ) : game === "fillList" ? (
         <>
           <OptionGroup label={t.flMode} value={flc.mode} iconFolder={FL_CFG.iconFolder}
-            options={FL_CFG.modes.map((m) => ({ value: m.value as "race" | "turns", title: m.value === "race" ? t.flRace : t.flTurns, sub: m.sub, icon: m.icon }))}
+            options={FL_CFG.modes.map((m) => ({ value: m.value as "race" | "turns", title: m.value === "race" ? t.flRace : t.flTurns, sub: lang === "en" ? m.sub_en : m.sub, icon: m.icon }))}
             onChange={(v) => setFlc({ ...flc, mode: v })} />
           {flc.mode === "race" && (
             <OptionGroup label={t.teamsCount} value={String(flc.teams)} iconFolder={FL_CFG.iconFolder}
@@ -446,7 +446,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
                     <img className="og-icon og-icon-dark" src={`/mafia/dark/${r.icon}.svg`} alt="" width={56} height={56} />
                     <img className="og-icon og-icon-light" src={`/mafia/light/${r.icon}.svg`} alt="" width={56} height={56} />
                   </span>
-                  <span className="mx-role-text"><strong>{r.name}</strong><span className="muted small">{r.effect}</span></span>
+                  <span className="mx-role-text"><strong>{lang === "en" ? r.name_en : r.name}</strong><span className="muted small">{lang === "en" ? r.effect_en : r.effect}</span></span>
                   {on && (
                     <span className="mx-tick">
                       <img className="og-icon og-icon-dark" src="/mafia/dark/check.svg" alt="" width={18} height={18} />
@@ -467,7 +467,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
       ) : (
         <>
           <OptionGroup label={t.category} value={categoryId} iconFolder={DK_CFG.iconFolder}
-            options={DK_CFG.categories.map((c) => ({ value: c.value as CategoryId, title: t.categories[c.value as CategoryId], sub: c.sub, icon: c.icon }))}
+            options={DK_CFG.categories.map((c) => ({ value: c.value as CategoryId, title: t.categories[c.value as CategoryId], sub: lang === "en" ? c.sub_en : c.sub, icon: c.icon }))}
             onChange={setCategoryId} />
           <Stepper label={t.spies} value={Math.min(spies, maxSpies)} min={1} max={maxSpies} onChange={setSpies} />
           <Stepper label={t.dkSeconds} value={dkSeconds} min={60} max={900} step={30} onChange={setDkSeconds} />

@@ -61,7 +61,9 @@
           "name": "الشيخ",
           "effect": "كل ليلة تفحص لاعباً: مافيا أم لا",
           "icon": "magnifier",
-          "default": true
+          "default": true,
+          "name_en": "Sheikh",
+          "effect_en": "Each night checks a player: mafia or not"
         },
         {
           "key": "queen",
@@ -70,7 +72,9 @@
           "effect": "كل ليلة تحمي لاعباً من القتل",
           "icon": "shield",
           "default": true,
-          "nameOpen": "The plan says الملكة; the render says البنت. Owner to confirm."
+          "nameOpen": "The plan says الملكة; the render says البنت. Owner to confirm.",
+          "name_en": "Queen",
+          "effect_en": "Each night protects a player from being killed"
         },
         {
           "key": "sniper",
@@ -78,7 +82,9 @@
           "name": "القنّاص",
           "effect": "رصاصة واحدة باللعبة: إن أصابت مواطناً تموتان معاً",
           "icon": "target",
-          "default": false
+          "default": false,
+          "name_en": "Sniper",
+          "effect_en": "One bullet in the game: if it hits a citizen, both die"
         },
         {
           "key": "mafiaJack",
@@ -86,7 +92,9 @@
           "name": "ولد المافيا",
           "effect": "كل ليلة تُسكت لاعباً طوال النهار التالي",
           "icon": "mask",
-          "default": false
+          "default": false,
+          "name_en": "Mafia Jack",
+          "effect_en": "Each night silences a player for the next day"
         },
         {
           "key": "citizenJack",
@@ -94,7 +102,9 @@
           "name": "ولد المواطنين",
           "effect": "عند خروجك تأخذ لاعباً معك",
           "icon": "star",
-          "default": false
+          "default": false,
+          "name_en": "Citizen Jack",
+          "effect_en": "When you are out, you take a player with you"
         },
         {
           "key": "secretMafia",
@@ -102,7 +112,9 @@
           "name": "شيخ المافيا",
           "effect": "من فريق المافيا، والشيخ يراك «ليس مافيا»",
           "icon": "skull",
-          "default": false
+          "default": false,
+          "name_en": "Secret Mafia",
+          "effect_en": "Part of the mafia team; the sheikh sees you as 'not mafia'"
         }
       ],
       "citizensNote": "المضيف: الشاشة أو المضيف يقرأ الأدوار (تختار قبل البداية)."
@@ -161,22 +173,26 @@
         {
           "value": "places",
           "icon": "pin",
-          "sub": "مثل المقاهي والمستشفيات"
+          "sub": "مثل المقاهي والمستشفيات",
+          "sub_en": "like cafes and hospitals"
         },
         {
           "value": "food",
           "icon": "bowl",
-          "sub": "مثل الفلافل والشاي"
+          "sub": "مثل الفلافل والشاي",
+          "sub_en": "like falafel and tea"
         },
         {
           "value": "people",
           "icon": "p2",
-          "sub": "مثل الطبيب والسائق"
+          "sub": "مثل الطبيب والسائق",
+          "sub_en": "like doctor and driver"
         },
         {
           "value": "things",
           "icon": "bag",
-          "sub": "مثل المفتاح والساعة"
+          "sub": "مثل المفتاح والساعة",
+          "sub_en": "like key and clock"
         }
       ],
       "categoryDefault": "places",
@@ -286,12 +302,14 @@
         {
           "value": "turns",
           "icon": "hourglass",
-          "sub": "يجاوب كل فريق بالتناوب"
+          "sub": "يجاوب كل فريق بالتناوب",
+          "sub_en": "each team answers in turn"
         },
         {
           "value": "race",
           "icon": "bolt",
-          "sub": "كل الفرق تجاوب بنفس الوقت"
+          "sub": "كل الفرق تجاوب بنفس الوقت",
+          "sub_en": "all teams answer at the same time"
         }
       ],
       "modeDefault": "race",
