@@ -2,6 +2,7 @@ import { PLAYABLE_CATEGORIES, type BQHostView, type BQPlayerView } from "@pingo/
 import { SJ_CATEGORIES, type Text } from "@pingo/game-seen-jeem";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { fmt, useCountdown } from "./ui";
+import type { Lifelines as LifelinesState } from "@pingo/game-board-quiz";
 import { CategoryBoard, CategoryPicker } from "./quiz-board";
 
 // جاوب بالرقم: a 6 × 6 board (two each of 200 / 400 / 600) and two teams. The host reveals the answer and picks who answered.
@@ -39,12 +40,32 @@ function Grid({ v, lang, onPick }: { v: View; lang: Lang; onPick?: (ci: number, 
   return <CategoryBoard cats={cats} sides={[[0, 1, 2, 3, 4, 5], []]} onPick={onPick && !v.current ? onPick : undefined} />;
 }
 
+// The three lifelines of the team on turn (Run, Call, ×2). A used one is shown struck through and cannot be pressed.
+export function Lifelines({ ll, t, onUse }: { ll: LifelinesState | undefined; t: Strings; onUse: (kind: "run" | "call" | "double") => void }) {
+  const items: { kind: "run" | "call" | "double"; label: string; hint: string }[] = [
+    { kind: "run", label: t.lfRun, hint: t.lfRunHint },
+    { kind: "call", label: t.lfCall, hint: t.lfCallHint },
+    { kind: "double", label: t.lfDouble, hint: t.lfDoubleHint },
+  ];
+  return (
+    <div className="bq-lifelines" role="group" aria-label={t.lfTitle}>
+      {items.map((it) => {
+        const used = !!ll?.[it.kind];
+        return (
+          <button key={it.kind} className={`bq-lf ${used ? "used" : ""}`} disabled={used} title={it.hint} aria-label={`${it.label}: ${it.hint}`}
+            onClick={() => onUse(it.kind)}>{it.label}</button>
+        );
+      })}
+    </div>
+  );
+}
+
 function Question({ v, t, lang }: { v: View; t: Strings; lang: Lang }) {
   const c = v.current!;
   const winner = v.teams.find((x) => x.id === c.winner) ?? null;
   return (
     <div className="sj-card stack">
-      <div className="row-between muted"><span>{v.categories[c.cell[0]][lang]}</span><span className="sj-value">{c.value}</span></div>
+      <div className="row-between muted"><span>{v.categories[c.cell[0]][lang]}</span><span className="sj-value">{c.double ? `${t.lfDoubled} ` : ""}{c.double ? c.value * 2 : c.value}</span></div>
       <p className="sj-question">{tx(c.question.text, lang)}</p>
       {c.question.image && <img className="sj-image" src={c.question.image} alt="" />}
       {c.question.hint && <p className="sj-hint">{tx(c.question.hint, lang)}</p>}
@@ -76,6 +97,7 @@ export function BoardQuizTable({ view: v, t, lang, send }: { view: BQHostView; t
               {!c.answer && <button className="ghost" onClick={() => act("show")}>{t.showAnswer}</button>}
             </div>
           )}
+          {c.stage === "answer" && !c.winner && <Lifelines ll={v.lifelines[v.turn]} t={t} onUse={(k) => act("lifeline", { kind: k })} />}
           {c.stage === "answer" && (
             <div className="row-gap bq-award">
               {v.teams.map((tm) => (
@@ -112,7 +134,14 @@ export function BoardQuizPhone({ view: v, t, lang, send }: { view: BQPlayerView;
   } else if (c) {
     body = c.stage === "revealed"
       ? <p className="card big">{c.winner ? fmt(t.gotIt, { team: v.teams.find((x) => x.id === c.winner)!.name, points: c.value }) : t.nobodyGotIt}</p>
-      : <p className="card big">{tx(c.question.text, lang)}</p>;
+      : (
+        <div className="stack">
+          <p className="card big">{tx(c.question.text, lang)}</p>
+          {c.stage === "answer" && v.me.teamId === v.turn && (
+            <Lifelines ll={v.lifelines[v.turn]} t={t} onUse={(k) => act("lifeline", { kind: k })} />
+          )}
+        </div>
+      );
   } else if (v.canPick) {
     body = (
       <div className="card stack">

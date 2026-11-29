@@ -113,6 +113,41 @@ describe("score correction", () => {
   });
 });
 
+describe("lifelines", () => {
+  // the team on turn picks a cell, so a question is on the board
+  const onQuestion = (s: BQState) => go(s, s.teams[s.turn].members[0], false, "pick", { category: 0, row: 0 });
+  it("Run skips the question: nobody scores, the cell is used and the turn passes", () => {
+    const s = onQuestion(start());
+    const t = s.turn;
+    const r = go(s, s.teams[t].members[0], false, "lifeline", { kind: "run" });
+    expect(r.current).toBeNull();
+    expect(r.cells[0][0].used).toBe(true);
+    expect(r.turn).not.toBe(t);
+    expect(r.teams.every((x) => x.score === 0)).toBe(true);
+  });
+  it("Call hands the question to the other team; ×2 doubles the points awarded", () => {
+    const s = onQuestion(start());
+    const t = s.turn;
+    const called = go(s, s.teams[t].members[0], false, "lifeline", { kind: "call" });
+    expect(hostView(called).current!.answering!.teamId).toBe(s.teams[t === 0 ? 1 : 0].id);
+    const doubled = go(onQuestion(start()), start().teams[0].members[0], false, "lifeline", { kind: "double" });
+    const value = doubled.current!.value;
+    const scored = go(doubled, "tv", true, "award", { teamId: doubled.teams[doubled.turn].id });
+    expect(scored.teams[doubled.turn].score).toBe(value * 2);
+  });
+  it("each lifeline is used once per team; the other team cannot use the lifelines of the team on turn", () => {
+    const s = onQuestion(start());
+    const t = s.turn;
+    const u = go(s, s.teams[t].members[0], false, "lifeline", { kind: "double" });
+    refused(u, u.teams[t].members[0], "lifeline", { kind: "double" });
+    refused(s, s.teams[t === 0 ? 1 : 0].members[0], "lifeline", { kind: "run" });
+    refused(s, "tv", "lifeline", { kind: "bogus" }, true);
+  });
+  it("lifelines are only used on a question still being answered", () => {
+    refused(start(), "p0", "lifeline", { kind: "run" });
+  });
+});
+
 describe("hidden information (leak test)", () => {
   it("keeps the answer off the TV and phones until the host shows it", () => {
     let s = start();

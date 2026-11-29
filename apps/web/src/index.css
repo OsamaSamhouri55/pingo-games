@@ -530,3 +530,8 @@ button.waiting { width: 100%; }
 .podium-bar span { font-size: 28px; line-height: 1; font-weight: 800; color: var(--color-muted); }
 .podium-col.first .podium-bar { background: color-mix(in srgb, var(--color-accent) 30%, var(--color-surface)); border-color: var(--color-accent); }
 .podium-col.first .podium-bar span { color: var(--color-accent); }
+
+/* Board quiz lifelines (Run, Call, ×2): a used one is struck through */
+.bq-lifelines { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.bq-lf { min-width: 96px; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 2px solid var(--color-accent); background: var(--color-surface); color: var(--color-accent); font-weight: 800; font-size: 18px; box-shadow: none; }
+.bq-lf:disabled { opacity: 1; text-decoration: line-through; border-color: var(--color-border); color: var(--color-muted); }
