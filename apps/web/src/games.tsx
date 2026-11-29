@@ -146,6 +146,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
         </div>
       ) : (
         <div className="picker-head">
+          <img className="picker-thumb" src={`/covers/${GAMES.find((g) => g.id === game)?.cover ?? ""}.svg`} alt="" width={72} height={45} />
           <h3 ref={heading} tabIndex={-1}>
             {STRINGS[lang][game]}{lang === "en" && <span className="muted" lang="ar"> {STRINGS.ar[game]}</span>}
           </h3>

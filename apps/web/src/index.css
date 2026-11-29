@@ -580,3 +580,9 @@ button.waiting { width: 100%; }
 /* Share button under the QR code */
 .share-btn { min-height: 44px; height: 44px; padding: 0 18px; border: 2px solid var(--color-border-strong); }
 .share-note { margin: 0; font-size: 14px; font-weight: 800; color: var(--color-on-accent); }
+
+/* Chosen game in the lobby: cover thumbnail beside the name (brief: lobby game block) */
+.picker-head { gap: 14px; justify-content: flex-start; }
+.picker-head h3 { flex: 1 1 auto; }
+.picker-thumb { width: 72px; height: 45px; border-radius: 8px; border: 2px solid var(--color-border-strong); flex: none; object-fit: cover; }
+.picker-head .ghost { margin-inline-start: auto; }
