@@ -586,3 +586,16 @@ button.waiting { width: 100%; }
 .picker-head h3 { flex: 1 1 auto; }
 .picker-thumb { width: 72px; height: 45px; border-radius: 8px; border: 2px solid var(--color-border-strong); flex: none; object-fit: cover; }
 .picker-head .ghost { margin-inline-start: auto; }
+
+/* Host option cards (brief Screen 1) */
+.og { display: grid; gap: 14px; }
+.og-label { font-size: 17px; font-weight: 800; }
+.og-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.og-card { position: relative; display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 128px; padding: 14px 10px; border: 2px solid var(--color-border-strong); border-radius: 16px; background: var(--color-surface); color: var(--color-text); text-align: center; box-shadow: none; }
+.og-card.on { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface)); }
+.og-card:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.og-icon { width: 52px; height: 52px; }
+.og-title { font-size: 16px; font-weight: 800; }
+.og-sub { font-size: 13px; color: var(--color-muted); }
+.og-tick { position: absolute; top: 8px; inset-inline-end: 8px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--color-primary); color: var(--color-on-primary); font-size: 14px; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .og-card { transition: none; } }

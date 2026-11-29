@@ -70,3 +70,29 @@ export function Reveal({ hiddenLabel, hideLabel, children }: { hiddenLabel: stri
 }
 
 export const fmt = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
+
+// Option cards (host settings, brief Screen 1): a label row, then a grid of cards. The chosen card shows a tick and is
+// announced as pressed. Icons come from public/host/icons.
+export interface OptionItem<T extends string> { value: T; title: string; sub?: string; icon?: string }
+export function OptionGroup<T extends string>({ label, value, options, onChange }: {
+  label: string; value: T; options: OptionItem<T>[]; onChange: (v: T) => void;
+}) {
+  return (
+    <div className="og">
+      <span className="og-label">{label}</span>
+      <div className="og-cards">
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <button key={o.value} className={`og-card ${on ? "on" : ""}`} aria-pressed={on} onClick={() => onChange(o.value)}>
+              {on && <span className="og-tick" aria-hidden="true">✓</span>}
+              {o.icon && <img className="og-icon" src={`/host/icons/${o.icon}.svg`} alt="" width={52} height={52} />}
+              <span className="og-title">{o.title}</span>
+              {o.sub && <span className="og-sub">{o.sub}</span>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

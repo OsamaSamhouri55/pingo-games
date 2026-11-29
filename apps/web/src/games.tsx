@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Choice, fmt, Reveal, SettingNote, Stepper, Toggle, useCountdown } from "./ui";
+import { Choice, fmt, OptionGroup, Reveal, SettingNote, Stepper, Toggle, useCountdown } from "./ui";
 import { Podium, StandingsList, standings } from "./results";
 import { MafiaAppPhone, MafiaAppTable } from "./mafia-app";
 import { reloadForNewVersion } from "./lib/version";
@@ -304,17 +304,23 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
         </>
       ) : game === "seenJeem" ? (
         <>
-          <Choice label={t.teamsCount} value={String(sj.teams)}
-            options={[["0", t.soloPlay], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"]]}
+          <OptionGroup label={t.teamsCount} value={String(sj.teams)}
+            options={[{ value: "0", title: t.soloPlay, icon: "p1" }, { value: "2", title: "2", icon: "p2" }, { value: "3", title: "3", icon: "p3" },
+              { value: "4", title: "4" }, { value: "5", title: "5" }, { value: "6", title: "6" }]}
             onChange={(v) => setSj({ ...sj, teams: Number(v) })} />
-          <Choice label={t.roundQuick} value={sj.quick ? "yes" : "no"} options={[["yes", t.yes], ["no", t.no]]} onChange={(v) => setSj({ ...sj, quick: v === "yes" })} />
+          <OptionGroup label={t.roundQuick} value={sj.quick ? "yes" : "no"}
+            options={[{ value: "yes", title: t.yes, sub: t.quickSubYes, icon: "bolt" }, { value: "no", title: t.no, sub: t.quickSubNo, icon: "cards" }]}
+            onChange={(v) => setSj({ ...sj, quick: v === "yes" })} />
           {sj.quick && <Stepper label={t.quickCount} value={sj.quickCount} min={3} max={15} onChange={(n) => setSj({ ...sj, quickCount: n })} />}
-          <Choice label={t.roundBoard} value={sj.board ? "yes" : "no"} options={[["yes", t.yes], ["no", t.no]]} onChange={(v) => setSj({ ...sj, board: v === "yes" })} />
+          <OptionGroup label={t.roundBoard} value={sj.board ? "yes" : "no"}
+            options={[{ value: "yes", title: t.yes, sub: t.boardSubYes, icon: "grid" }, { value: "no", title: t.no, sub: t.boardSubNo, icon: "check" }]}
+            onChange={(v) => setSj({ ...sj, board: v === "yes" })} />
           {sj.board && <Stepper label={t.doublesLabel} value={sj.doubles} min={0} max={2} onChange={(n) => setSj({ ...sj, doubles: n })} />}
-          <Choice label={t.roundFinal} value={sj.final ? "yes" : "no"} options={[["yes", t.yes], ["no", t.no]]} onChange={(v) => setSj({ ...sj, final: v === "yes" })} />
-          <Choice label={t.answerSeconds} value={String(sj.answerSeconds)} options={[["15", "15"], ["30", "30"], ["45", "45"], ["60", "60"]]}
+          <OptionGroup label={t.answerSeconds} value={String(sj.answerSeconds)}
+            options={[15, 30, 45, 60].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
             onChange={(v) => setSj({ ...sj, answerSeconds: Number(v) })} />
-          <Choice label={t.judgeLabel} value={sj.judgeId ?? ""} options={[["", t.judgeScreen], ...players.map((p) => [p.playerId, p.name] as [string, string])]}
+          <OptionGroup label={t.judgeLabel} value={sj.judgeId ?? ""}
+            options={[{ value: "", title: t.judgeScreen, sub: t.judgeScreenSub, icon: "screen" }, ...players.map((p) => ({ value: p.playerId, title: p.name }))]}
             onChange={(v) => setSj({ ...sj, judgeId: v || null })} />
           <p className="error" role="alert">{sjProblem || error}</p>
           <button className="primary" disabled={!!sjProblem} onClick={() => send({ type: "start", game: "seenJeem", config: sj })}>{t.startGame}</button>
