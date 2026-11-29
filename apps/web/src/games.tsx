@@ -347,7 +347,6 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
             {OPTIONAL_ROLES.map((r) => (
               <button key={r} className={`role-card ${counts[r] > 0 ? "on" : ""}`} aria-pressed={counts[r] > 0}
                 onClick={() => setCounts({ ...counts, [r]: counts[r] > 0 ? 0 : 1 })}>
-                <span className="role-badge" aria-hidden="true">{[...t.mafiaRoles[r]][0]}</span>
                 <span className="role-text"><strong>{t.mafiaRoles[r]}</strong> · {t.mafiaRoleHints[r]}</span>
                 <span className="role-tick" aria-hidden="true">✓</span>
               </button>
