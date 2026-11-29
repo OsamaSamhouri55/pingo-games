@@ -86,7 +86,13 @@ export function OptionGroup<T extends string>({ label, value, options, onChange 
           return (
             <button key={o.value} className={`og-card ${on ? "on" : ""}`} aria-pressed={on} onClick={() => onChange(o.value)}>
               {on && <span className="og-tick" aria-hidden="true">✓</span>}
-              {o.icon && <img className="og-icon" src={`/host/icons/${o.icon}.svg`} alt="" width={52} height={52} />}
+              {o.icon && (
+                <>
+                  {/* the dark icons and the light icons; CSS shows the set for the current theme */}
+                  <img className="og-icon og-icon-dark" src={`/host/icons/${o.icon}.svg`} alt="" width={52} height={52} />
+                  <img className="og-icon og-icon-light" src={`/host/icons-light/${o.icon}.svg`} alt="" width={52} height={52} />
+                </>
+              )}
               <span className="og-title">{o.title}</span>
               {o.sub && <span className="og-sub">{o.sub}</span>}
             </button>

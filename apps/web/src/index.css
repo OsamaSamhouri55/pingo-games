@@ -599,3 +599,12 @@ button.waiting { width: 100%; }
 .og-sub { font-size: 13px; color: var(--color-muted); }
 .og-tick { position: absolute; top: 8px; inset-inline-end: 8px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--color-primary); color: var(--color-on-primary); font-size: 14px; font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .og-card { transition: none; } }
+
+/* Option icons per theme: the light set on light, the dark set on dark (device theme unless the user picked one) */
+.og-icon-light { display: none; }
+:root[data-theme="light"] .og-icon-dark { display: none; }
+:root[data-theme="light"] .og-icon-light { display: block; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .og-icon-dark { display: none; }
+  :root:not([data-theme="dark"]) .og-icon-light { display: block; }
+}
