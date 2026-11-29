@@ -366,14 +366,119 @@
       "id": "whoAmI",
       "minPlayers": 2,
       "teamMode": false,
-      "groups": []
+      "groups": [
+        {
+          "type": "cards",
+          "key": "questions",
+          "label": "أسئلة لكل دور",
+          "default": "5",
+          "options": [
+            {
+              "value": "3",
+              "title": "٣",
+              "icon": "letters"
+            },
+            {
+              "value": "5",
+              "title": "٥",
+              "icon": "letters"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "guessSeconds",
+          "label": "وقت كل لاعب",
+          "default": "60",
+          "options": [
+            {
+              "value": "60",
+              "title": "٦٠ ث",
+              "icon": "clock"
+            },
+            {
+              "value": "90",
+              "title": "٩٠ ث",
+              "icon": "clock"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "teamHint",
+          "label": "السماح بتلميح من الفريق",
+          "default": "yes",
+          "options": [
+            {
+              "value": "yes",
+              "title": "نعم",
+              "icon": "bulb"
+            },
+            {
+              "value": "no",
+              "title": "لا",
+              "icon": "lock"
+            }
+          ]
+        }
+      ]
     },
     {
       "slug": "drawing",
       "id": "drawing",
       "minPlayers": 3,
       "teamMode": true,
-      "groups": []
+      "groups": [
+        {
+          "type": "stepper",
+          "key": "rounds",
+          "label": "عدد الجولات",
+          "min": 1,
+          "max": 6,
+          "default": 3
+        },
+        {
+          "type": "cards",
+          "key": "seconds",
+          "label": "وقت الرسم",
+          "default": "60",
+          "options": [
+            {
+              "value": "45",
+              "title": "٤٥ ث",
+              "icon": "clock"
+            },
+            {
+              "value": "60",
+              "title": "٦٠ ث",
+              "icon": "clock"
+            },
+            {
+              "value": "90",
+              "title": "٩٠ ث",
+              "icon": "clock"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "hint",
+          "label": "تلميح للمخمّنين",
+          "default": "yes",
+          "options": [
+            {
+              "value": "yes",
+              "title": "نعم",
+              "icon": "bulb"
+            },
+            {
+              "value": "no",
+              "title": "لا",
+              "icon": "lock"
+            }
+          ]
+        }
+      ]
     },
     {
       "slug": "word-chain",
@@ -406,7 +511,62 @@
       "id": "fiveRight",
       "minPlayers": 2,
       "teamMode": true,
-      "groups": []
+      "groups": [
+        {
+          "type": "cards",
+          "key": "target",
+          "label": "عدد الإجابات الصحيحة المطلوبة",
+          "default": "5",
+          "options": [
+            {
+              "value": "5",
+              "title": "٥",
+              "icon": "check"
+            },
+            {
+              "value": "7",
+              "title": "٧",
+              "icon": "check"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "seconds",
+          "label": "وقت الإجابة",
+          "default": "30",
+          "options": [
+            {
+              "value": "20",
+              "title": "٢٠ ث",
+              "icon": "clock"
+            },
+            {
+              "value": "30",
+              "title": "٣٠ ث",
+              "icon": "clock"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "hint",
+          "label": "تلميح",
+          "default": "yes",
+          "options": [
+            {
+              "value": "yes",
+              "title": "نعم",
+              "icon": "bulb"
+            },
+            {
+              "value": "no",
+              "title": "لا",
+              "icon": "lock"
+            }
+          ]
+        }
+      ]
     },
     {
       "slug": "letters",
@@ -500,7 +660,49 @@
       "maxPlayers": 10,
       "teamMode": true,
       "fixedRow": "فريقان · لوحة ٥×٥ · ٩ كلمات لكل فريق",
-      "groups": [],
+      "groups": [
+        {
+          "type": "cards",
+          "key": "clueSeconds",
+          "label": "وقت التلميح",
+          "default": "0",
+          "options": [
+            {
+              "value": "0",
+              "title": "بدون حد",
+              "icon": "hourglass"
+            },
+            {
+              "value": "60",
+              "title": "٦٠ ث",
+              "icon": "hourglass"
+            },
+            {
+              "value": "90",
+              "title": "٩٠ ث",
+              "icon": "hourglass"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "guessSeconds",
+          "label": "وقت التخمين",
+          "default": "0",
+          "options": [
+            {
+              "value": "0",
+              "title": "بدون حد",
+              "icon": "hourglass"
+            },
+            {
+              "value": "60",
+              "title": "٦٠ ث",
+              "icon": "hourglass"
+            }
+          ]
+        }
+      ],
       "hint": "٤ لاعبين على الأقل (فريقان)"
     },
     {
@@ -696,14 +898,140 @@
       "id": "scale",
       "minPlayers": 2,
       "teamMode": false,
-      "groups": []
+      "groups": [
+        {
+          "type": "stepper",
+          "key": "rounds",
+          "label": "عدد الجولات",
+          "min": 3,
+          "max": 10,
+          "default": 5
+        },
+        {
+          "type": "cards",
+          "key": "seconds",
+          "label": "وقت الجولة",
+          "default": "45",
+          "options": [
+            {
+              "value": "30",
+              "title": "٣٠ ث",
+              "icon": "clock"
+            },
+            {
+              "value": "45",
+              "title": "٤٥ ث",
+              "icon": "clock"
+            },
+            {
+              "value": "60",
+              "title": "٦٠ ث",
+              "icon": "clock"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "hint",
+          "label": "تلميح بعد ثلث الوقت",
+          "default": "yes",
+          "options": [
+            {
+              "value": "yes",
+              "title": "نعم",
+              "icon": "bulb"
+            },
+            {
+              "value": "no",
+              "title": "لا",
+              "icon": "lock"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "teams",
+          "label": "عدد الفرق",
+          "default": "0",
+          "options": [
+            {
+              "value": "0",
+              "title": "كل واحد لحاله",
+              "icon": "p1"
+            },
+            {
+              "value": "2",
+              "title": "فريقين",
+              "icon": "p1"
+            }
+          ]
+        }
+      ]
     },
     {
       "slug": "one-hint",
       "id": "oneHint",
       "minPlayers": 2,
       "teamMode": false,
-      "groups": []
+      "groups": [
+        {
+          "type": "stepper",
+          "key": "rounds",
+          "label": "عدد الجولات",
+          "min": 3,
+          "max": 10,
+          "default": 5
+        },
+        {
+          "type": "stepper",
+          "key": "hintsPerQuestion",
+          "label": "عدد التلميحات لكل سؤال",
+          "min": 1,
+          "max": 3,
+          "default": 1
+        },
+        {
+          "type": "cards",
+          "key": "guessSeconds",
+          "label": "وقت التخمين",
+          "default": "45",
+          "options": [
+            {
+              "value": "30",
+              "title": "٣٠ ث",
+              "icon": "clock"
+            },
+            {
+              "value": "45",
+              "title": "٤٥ ث",
+              "icon": "clock"
+            },
+            {
+              "value": "60",
+              "title": "٦٠ ث",
+              "icon": "clock"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "teams",
+          "label": "عدد الفرق",
+          "default": "0",
+          "options": [
+            {
+              "value": "0",
+              "title": "كل واحد لحاله",
+              "icon": "p1"
+            },
+            {
+              "value": "2",
+              "title": "فريقين",
+              "icon": "p1"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
