@@ -472,6 +472,39 @@
             }
           ]
         }
+      ],
+      "iconFolder": "/who-am-i",
+      "categories": [
+        {
+          "value": "all",
+          "icon": "all"
+        },
+        {
+          "value": "people",
+          "icon": "p2"
+        },
+        {
+          "value": "things",
+          "icon": "bag"
+        },
+        {
+          "value": "places",
+          "icon": "pin"
+        },
+        {
+          "value": "animals",
+          "icon": "paw"
+        }
+      ],
+      "modes": [
+        {
+          "value": "aloud",
+          "icon": "mic"
+        },
+        {
+          "value": "typed",
+          "icon": "phone"
+        }
       ]
     },
     {

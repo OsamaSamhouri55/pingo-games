@@ -46,6 +46,11 @@ type Name = { ar: string; en: string };
 
 const CATEGORY_IDS = ["places", "food", "people", "things"] as const;
 type CategoryId = (typeof CATEGORY_IDS)[number];
+// The Who Am I entry of the settings config: categories and question modes (icons) and its icon folder.
+type WaCategory = "all" | "people" | "things" | "places" | "animals";
+const WA_CFG = (hostSettings.games as { slug: string; iconFolder: string; categories: { value: string; icon: string }[]; modes: { value: string; icon: string }[] }[]).find((g) => g.slug === "who-am-i")!;
+const waCatName = (t: Strings, v: string) => (v === "people" ? t.catPeople : v === "things" ? t.catThings : v === "places" ? t.catPlaces : v === "animals" ? t.catAnimals : t.catAll);
+
 // The Fill the List entry of the settings config: play modes and team counts (icons, example lines) and icon folder.
 const FL_CFG = (hostSettings.games as { slug: string; iconFolder: string; modes: { value: string; icon: string; sub: string; sub_en: string }[]; teamCounts: { value: string; icon: string }[] }[]).find((g) => g.slug === "fill-list")!;
 
@@ -302,7 +307,9 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
         </>
       ) : game === "whoAmI" ? (
         <>
-          <Choice label={t.category} value={waCategory} options={[["all", t.catAll], ["people", t.catPeople], ["things", t.catThings], ["places", t.catPlaces], ["animals", t.catAnimals]]} onChange={setWaCategory} />
+          <OptionGroup label={t.category} value={waCategory} iconFolder={WA_CFG.iconFolder}
+            options={WA_CFG.categories.map((c) => ({ value: c.value as WaCategory, title: waCatName(t, c.value), icon: c.icon }))}
+            onChange={setWaCategory} />
           <Stepper label={t.waRounds} value={waRounds} min={1} max={10} onChange={setWaRounds} />
           <OptionGroup label={t.waQuestionsLabel} value={String(waQuestions)}
             options={[3, 5].map((n) => ({ value: String(n), title: String(n), icon: "letters" }))}
@@ -313,7 +320,9 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
           <OptionGroup label={t.waGuessSeconds} value={String(waSeconds)}
             options={[60, 90].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
             onChange={(v) => setWaSeconds(Number(v))} />
-          <Choice label={t.waAskMode} value={waMode} options={[["aloud", t.guessAloud], ["typed", t.guessTyped]]} onChange={setWaMode} />
+          <OptionGroup label={t.waAskMode} value={waMode} iconFolder={WA_CFG.iconFolder}
+            options={WA_CFG.modes.map((m) => ({ value: m.value as "aloud" | "typed", title: m.value === "typed" ? t.guessTyped : t.guessAloud, icon: m.icon }))}
+            onChange={setWaMode} />
           <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
           <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "whoAmI", config: { rounds: waRounds, category: waCategory, guessSeconds: waSeconds, askMode: waMode, questions: waQuestions, teamHint: waTeamHint } })}>{t.startGame}</button>
         </>
