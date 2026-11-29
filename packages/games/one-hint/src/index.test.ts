@@ -71,3 +71,58 @@ describe("one hint (تلميح واحد)", () => {
     expect(JSON.stringify(playerView(s, a))).toContain(word);
   });
 });
+
+describe("settings: hints, guess time and two teams (design: setups, One Hint)", () => {
+  const withCfg = (cfg: Record<string, unknown>, seed = 9) => {
+    const r = setup(PLAYERS, parseConfig(cfg), createRng(seed));
+    if (!r.ok) throw new Error(r.error);
+    return r.state;
+  };
+  const clued = (s: HintState, text: string) => {
+    let st = s;
+    for (const id of PLAYERS.map((p) => p.id).filter((id) => id !== st.rounds[0].guesserId)) {
+      st = act(st, id, false, "clue", { text }, { now })!;
+    }
+    return st;
+  };
+  it("reads the settings, with the design defaults (1 hint, 45 seconds, everyone together)", () => {
+    expect(parseConfig({})).toMatchObject({ hints: 1, guessSeconds: 45, teams: 0 });
+    expect(parseConfig({ hints: 9, guessSeconds: 5, teams: 3 })).toMatchObject({ hints: 1, guessSeconds: 45, teams: 0 });
+  });
+  it("gives as many clues per player as there are hints, then no more", () => {
+    const s = withCfg({ rounds: 2, hints: 2 });
+    const giver = PLAYERS.find((p) => p.id !== s.rounds[0].guesserId)!.id;
+    const one = act(s, giver, false, "clue", { text: "alpha" }, { now })!;
+    const two = act(one, giver, false, "clue", { text: "beta" }, { now })!;
+    expect(act(two, giver, false, "clue", { text: "gamma" }, { now })).toBeNull();
+    expect((playerView(two, giver) as { me: { myClues: string[]; cluesLeft: number } }).me).toMatchObject({ myClues: ["alpha", "beta"], cluesLeft: 0 });
+    expect(hostView(two).givers).toBe((PLAYERS.length - 1) * 2);
+  });
+  it("the guess timer starts at the reveal; running out is a wrong guess, only after the time", () => {
+    const s = clued(withCfg({ rounds: 2, guessSeconds: 60 }), "word");
+    const r = act(s, "tv", true, "reveal", {}, { now: 1000 })!;
+    expect(hostView(r).endsAt).toBe(1000 + 60_000);
+    expect(act(r, "tv", true, "timeout", {}, { now: 1000 + 30_000 })).toBeNull();
+    const out = act(r, "tv", true, "timeout", {}, { now: 1000 + 60_000 })!;
+    expect(out.rounds[0].stage).toBe("judged");
+    expect(out.rounds[0].correct).toBe(false);
+    expect(out.score).toBe(0);
+  });
+  it("two teams: the guesser alternates between teams, and a right guess scores for the guesser's team", () => {
+    const s = withCfg({ rounds: 2, teams: 2 });
+    expect(s.teams).toHaveLength(2);
+    const team0 = s.teams![0].members;
+    const team1 = s.teams![1].members;
+    expect(team0).toContain(s.rounds[0].guesserId);
+    expect(team1).toContain(s.rounds[1].guesserId);
+    const r = act(clued(s, "word"), "tv", true, "reveal", {}, { now })!;
+    const judged = act(act(r, s.rounds[0].guesserId, false, "guess", { text: "word" }, { now })!, "tv", true, "judge", { correct: true }, { now })!;
+    expect(judged.teams!.find((t) => t.members.includes(s.rounds[0].guesserId))!.score).toBe(1);
+    expect(judged.teams!.find((t) => !t.members.includes(s.rounds[0].guesserId))!.score).toBe(0);
+    expect(hostView(judged).teams).toHaveLength(2);
+  });
+  it("everyone plays together by default: no teams in the state", () => {
+    expect(withCfg({ rounds: 2 }).teams).toBeUndefined();
+    expect(hostView(withCfg({ rounds: 2 })).teams).toEqual([]);
+  });
+});

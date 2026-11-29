@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { HintHostView, HintPlayerView } from "@pingo/game-one-hint";
 import type { STRINGS } from "./lib/i18n";
-import { fmt } from "./ui";
+import { fmt, useCountdown } from "./ui";
 
 // تلميح واحد (One Hint): one player guesses the word; everyone else gives one word as a clue.
 
@@ -10,11 +10,25 @@ type Send = (msg: object) => void;
 
 export function OneHintTable({ view: v, t, send }: { view: HintHostView; t: Strings; send: Send }) {
   const act = (action: string, payload?: object) => send({ type: "action", action, payload });
+  // The guess time: the big screen reports the timeout once; the server checks the clock.
+  const { left, text } = useCountdown(v.endsAt);
+  const sentFor = useRef(0);
+  useEffect(() => {
+    if (v.stage === "guess" && v.endsAt > 0 && left <= 0 && sentFor.current !== v.endsAt) {
+      sentFor.current = v.endsAt;
+      act("timeout");
+    }
+  });
   return (
     <section className="stack">
       <div className="scoreboard">
-        <div className="score-chip"><span className="score-name">{t.ohScore}</span><span className="score-value">{v.score}</span></div>
+        {v.teams.length > 0 ? v.teams.map((tm) => (
+          <div key={tm.id} className="score-chip"><span className="score-name">{tm.name}</span><span className="score-value">{tm.score}</span></div>
+        )) : (
+          <div className="score-chip"><span className="score-name">{t.ohScore}</span><span className="score-value">{v.score}</span></div>
+        )}
       </div>
+      {v.stage === "guess" && v.endsAt > 0 && <p className="timer small-timer" aria-live="off">{text}</p>}
       {v.done ? (
         <p className="phase-title">🏆 {v.score} / {v.rounds}</p>
       ) : (
@@ -65,10 +79,13 @@ export function OneHintPhone({ view: v, t, send }: { view: HintPlayerView; t: St
       ) : v.word && (
         <p className="sj-question" style={{ fontSize: 34 }}>{t.ohWord}: {v.word.ar}</p>
       )}
-      {v.stage === "clues" && !v.me.isGuesser && (v.me.myClue === null ? (
-        <form className="row-gap" onSubmit={sendClue}>
-          <input value={text} maxLength={20} placeholder={t.ohGiveClue} onChange={(e) => setText(e.target.value)} style={{ minHeight: 48 }} />
-          <button className="primary" type="submit" style={{ minHeight: 48 }} disabled={!text.trim() || /\s/.test(text.trim())}>{t.send}</button>
+      {v.stage === "clues" && !v.me.isGuesser && (v.me.cluesLeft > 0 ? (
+        <form className="stack" onSubmit={sendClue}>
+          <p className="muted" style={{ margin: 0 }}>{fmt(t.ohCluesLeft, { n: v.me.cluesLeft })}</p>
+          <div className="row-gap">
+            <input value={text} maxLength={20} placeholder={t.ohGiveClue} onChange={(e) => setText(e.target.value)} style={{ minHeight: 48 }} />
+            <button className="primary" type="submit" style={{ minHeight: 48 }} disabled={!text.trim() || /\s/.test(text.trim())}>{t.send}</button>
+          </div>
         </form>
       ) : <p className="muted big">{t.ohSent}</p>)}
       {v.stage === "clues" && v.me.isGuesser && <p className="muted big">{t.ohWaitClues}</p>}

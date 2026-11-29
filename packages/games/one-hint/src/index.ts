@@ -1,4 +1,4 @@
-import { normaliseAnswer, unseenFirst, type Rng } from "@pingo/engine";
+import { makeTeams, normaliseAnswer, unseenFirst, type Rng } from "@pingo/engine";
 import { WORDS, type Word } from "./words";
 
 // تلميح واحد (One Hint), an original co-op game. Each round one player guesses a secret word.
@@ -8,11 +8,17 @@ import { WORDS, type Word } from "./words";
 
 export const MIN_PLAYERS = 3;
 export const MAX_ROUNDS = 10;
-export interface HintConfig { rounds: number }
+// hints: one-word clues each non-guesser gives per round (1 to 3). guessSeconds: the time to guess (30, 45 or 60).
+// teams: 0 = everyone plays together (the design default); 2 = two teams take turns guessing and score separately;
+// everyone else still gives clues, whichever team they are on.
+export interface HintConfig { rounds: number; hints: number; guessSeconds: number; teams: 0 | 2 }
+export const GUESS_SECONDS = [30, 45, 60] as const;
 export const parseConfig = (raw: unknown): HintConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const n = typeof r.rounds === "number" && Number.isFinite(r.rounds) ? Math.round(r.rounds) : 5;
-  return { rounds: Math.min(MAX_ROUNDS, Math.max(1, n)) };
+  const hints = typeof r.hints === "number" && [1, 2, 3].includes(r.hints) ? r.hints : 1;
+  const secs = typeof r.guessSeconds === "number" && (GUESS_SECONDS as readonly number[]).includes(r.guessSeconds) ? r.guessSeconds : 45;
+  return { rounds: Math.min(MAX_ROUNDS, Math.max(1, n)), hints, guessSeconds: secs, teams: r.teams === 2 ? 2 : 0 };
 };
 
 export type Stage = "clues" | "guess" | "judged";
@@ -25,7 +31,9 @@ export interface HintRound {
   guess: string | null;
   correct: boolean | null;
   stage: Stage;
+  endsAt?: number;            // when the guess time runs out (set at the reveal)
 }
+export interface HintTeam { id: string; name: string; members: string[]; colour: number; score: number }
 export interface HintState {
   config: HintConfig;
   players: { id: string; name: string }[];
@@ -33,6 +41,7 @@ export interface HintState {
   round: number;
   score: number;
   done: boolean;
+  teams?: HintTeam[];         // two-team games only
 }
 
 export type SetupResult = { ok: true; state: HintState } | { ok: false; error: "too_few_players" | "too_many_rounds" };
@@ -40,12 +49,23 @@ export type SetupResult = { ok: true; state: HintState } | { ok: false; error: "
 export function setup(players: { id: string; name: string }[], config: HintConfig, rng: Rng, avoid: ReadonlySet<string> = new Set()): SetupResult {
   if (players.length < MIN_PLAYERS) return { ok: false, error: "too_few_players" };
   if (config.rounds > WORDS.length) return { ok: false, error: "too_many_rounds" };
-  const order = rng.shuffle(players.map((p) => p.id));
   const words = unseenFirst(WORDS, (w) => "hint:" + w.en, avoid, rng).slice(0, config.rounds);
+  let guesserFor: (i: number) => string;
+  let teams: HintTeam[] | undefined;
+  if (config.teams === 2) {
+    // two teams take turns: round i is guessed by the next member of team i % 2
+    teams = makeTeams(players.map((p) => p.id), 2, rng).map((t, i) => ({ id: t.id, name: `الفريق ${i + 1}`, members: t.members, colour: i, score: 0 }));
+    if (teams.length < 2) return { ok: false, error: "too_few_players" };
+    const queues = teams.map((t) => rng.shuffle(t.members));
+    guesserFor = (i) => queues[i % 2][Math.floor(i / 2) % queues[i % 2].length];
+  } else {
+    const order = rng.shuffle(players.map((p) => p.id));
+    guesserFor = (i) => order[i % order.length];
+  }
   const rounds: HintRound[] = words.map((word, i) => ({
-    guesserId: order[i % order.length], word, clues: [], shown: [], guess: null, correct: null, stage: "clues" as Stage,
+    guesserId: guesserFor(i), word, clues: [], shown: [], guess: null, correct: null, stage: "clues" as Stage,
   }));
-  return { ok: true, state: { config, players, rounds, round: 0, score: 0, done: false } };
+  return { ok: true, state: { config, players, rounds, round: 0, score: 0, done: false, ...(teams ? { teams } : {}) } };
 }
 
 // The key a used word is remembered by (no-repeat across games).
@@ -60,16 +80,16 @@ const oneWord = (t: string) => {
   return clean.length >= 1 && clean.length <= 20 && !/\s/.test(clean);
 };
 
-export function act(state: HintState, actor: string, isHost: boolean, action: string, payload: unknown, _ctx: Ctx): HintState | null {
+export function act(state: HintState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): HintState | null {
   if (state.done) return null;
   const s = JSON.parse(JSON.stringify(state)) as HintState;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;
   const r = cur(s);
   let ok = false;
   switch (action) {
-    case "clue": { // a non-guesser gives their one word (each player once per round)
+    case "clue": { // a non-guesser gives one word per hint (up to the number of hints) in a round
       if (r.stage !== "clues" || actor === r.guesserId || !s.players.some((x) => x.id === actor)) break;
-      if (r.clues.some((c) => c.playerId === actor) || typeof p.text !== "string" || !oneWord(p.text)) break;
+      if (r.clues.filter((c) => c.playerId === actor).length >= s.config.hints || typeof p.text !== "string" || !oneWord(p.text)) break;
       r.clues.push({ playerId: actor, text: p.text.trim() });
       ok = true;
       break;
@@ -89,6 +109,14 @@ export function act(state: HintState, actor: string, isHost: boolean, action: st
         })
         .map((c) => c.text);
       r.stage = "guess";
+      r.endsAt = ctx.now + s.config.guessSeconds * 1000;
+      ok = true;
+      break;
+    }
+    case "timeout": { // the guess time ran out: a wrong guess; the server checks the clock
+      if (!isHost || r.stage !== "guess" || !r.endsAt || ctx.now < r.endsAt - 1000) break;
+      r.correct = false;
+      r.stage = "judged";
       ok = true;
       break;
     }
@@ -103,7 +131,11 @@ export function act(state: HintState, actor: string, isHost: boolean, action: st
     case "judge": { // the host marks the guess right or wrong
       if (!isHost || r.stage !== "guess" || typeof p.correct !== "boolean") break;
       r.correct = p.correct;
-      if (p.correct) s.score += 1;
+      if (p.correct) {
+        s.score += 1;
+        const team = s.teams?.find((t) => t.members.includes(r.guesserId));
+        if (team) team.score += 1;
+      }
       r.stage = "judged";
       ok = true;
       break;
@@ -130,8 +162,10 @@ export interface HintHostView {
   rounds: number;
   stage: Stage;
   guesserName: string;
-  cluesIn: string[];                 // player ids who have given a clue (their words stay hidden)
-  givers: number;                    // how many clues are expected this round
+  cluesIn: string[];                 // player ids, once per clue given (their words stay hidden)
+  givers: number;                    // how many clues are expected this round (players but the guesser, times the hints)
+  endsAt: number;                    // when the guess time runs out (0 = not guessing)
+  teams: HintTeam[];                 // two-team games: the teams and their scores (empty otherwise)
   shown: string[];                   // clues after the reveal
   guess: string | null;
   word: Word | null;                 // shown on the TV only once the round is judged
@@ -141,7 +175,7 @@ export interface HintHostView {
 export interface HintPlayerView extends Omit<HintHostView, "kind" | "word"> {
   kind: "player";
   word: Word | null;                 // only the givers see the word; the guesser never does
-  me: { id: string; isGuesser: boolean; myClue: string | null };
+  me: { id: string; isGuesser: boolean; myClue: string | null; myClues: string[]; cluesLeft: number };
 }
 
 function base(s: HintState): HintHostView {
@@ -155,7 +189,9 @@ function base(s: HintState): HintHostView {
     stage: r ? r.stage : "judged",
     guesserName: guesser ? guesser.name : "",
     cluesIn: r ? r.clues.map((c) => c.playerId) : [],
-    givers: r ? s.players.length - 1 : 0,
+    givers: r ? (s.players.length - 1) * s.config.hints : 0,
+    endsAt: r && r.stage === "guess" ? r.endsAt ?? 0 : 0,
+    teams: s.teams ?? [],
     shown: r && r.stage !== "clues" ? r.shown : [],
     guess: r ? r.guess : null,
     word: null,
@@ -175,7 +211,8 @@ export function playerView(s: HintState, id: string): HintPlayerView | HintHostV
   const b = base(s);
   const { word: _hidden, ...rest } = b;
   void _hidden;
-  const myClue = r ? (r.clues.find((c) => c.playerId === id)?.text ?? null) : null;
+  const mine = r ? r.clues.filter((c) => c.playerId === id).map((c) => c.text) : [];
   const word = r && !isGuesser && s.players.some((p) => p.id === id) ? r.word : null;
-  return { ...rest, kind: "player", word, me: { id, isGuesser, myClue } };
+  const cluesLeft = r && !isGuesser && s.players.some((p) => p.id === id) ? Math.max(0, s.config.hints - mine.length) : 0;
+  return { ...rest, kind: "player", word, me: { id, isGuesser, myClue: mine[mine.length - 1] ?? null, myClues: mine, cluesLeft } };
 }
