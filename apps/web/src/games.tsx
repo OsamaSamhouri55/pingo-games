@@ -83,7 +83,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
   const [chMode, setChMode] = useState<"aloud" | "typed">("aloud");
   const [waMode, setWaMode] = useState<"aloud" | "typed">("aloud");
   const [waCategory, setWaCategory] = useState<"all" | "people" | "things" | "places" | "animals">("all");
-  const [waSeconds, setWaSeconds] = useState(45);
+  const [waSeconds, setWaSeconds] = useState(60);
   const [drCategory, setDrCategory] = useState<"all" | "food" | "house" | "animals" | "actions">("all");
   const [auCoins, setAuCoins] = useState(100);
   const [auSeconds, setAuSeconds] = useState(20);
@@ -98,7 +98,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
   const [drRounds, setDrRounds] = useState(3);
   const [frPrompts, setFrPrompts] = useState(3);
   const [frSeconds, setFrSeconds] = useState(60);
-  const [drSeconds, setDrSeconds] = useState(30);
+  const [drSeconds, setDrSeconds] = useState(60);
   const [shVeto, setShVeto] = useState(true);
   const [chSeconds, setChSeconds] = useState(60);
   const [chLevel, setChLevel] = useState<"easy" | "mixed" | "hard">("mixed");
@@ -247,7 +247,9 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
         <>
           <Choice label={t.category} value={drCategory} options={[["all", t.catAll], ["food", t.catFood], ["house", t.catHouse], ["animals", t.catAnimals], ["actions", t.catActions]]} onChange={setDrCategory} />
           <Stepper label={t.drRounds} value={drRounds} min={1} max={10} onChange={setDrRounds} />
-          <Stepper label={t.drSeconds} value={drSeconds} min={30} max={180} step={10} onChange={setDrSeconds} />
+          <OptionGroup label={t.drSeconds} value={String(drSeconds)}
+            options={[45, 60, 90].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
+            onChange={(v) => setDrSeconds(Number(v))} />
           <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
           <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "drawing", config: { rounds: drRounds, seconds: drSeconds, category: drCategory } })}>{t.startGame}</button>
         </>
@@ -255,7 +257,9 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
         <>
           <Choice label={t.category} value={waCategory} options={[["all", t.catAll], ["people", t.catPeople], ["things", t.catThings], ["places", t.catPlaces], ["animals", t.catAnimals]]} onChange={setWaCategory} />
           <Stepper label={t.waRounds} value={waRounds} min={1} max={10} onChange={setWaRounds} />
-          <Stepper label={t.waGuessSeconds} value={waSeconds} min={15} max={120} step={5} onChange={setWaSeconds} />
+          <OptionGroup label={t.waGuessSeconds} value={String(waSeconds)}
+            options={[60, 90].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
+            onChange={(v) => setWaSeconds(Number(v))} />
           <Choice label={t.waAskMode} value={waMode} options={[["aloud", t.guessAloud], ["typed", t.guessTyped]]} onChange={setWaMode} />
           <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
           <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "whoAmI", config: { rounds: waRounds, category: waCategory, guessSeconds: waSeconds, askMode: waMode } })}>{t.startGame}</button>
