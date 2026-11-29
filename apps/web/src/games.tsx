@@ -46,6 +46,9 @@ type Name = { ar: string; en: string };
 
 const CATEGORY_IDS = ["places", "food", "people", "things"] as const;
 type CategoryId = (typeof CATEGORY_IDS)[number];
+// The Fill the List entry of the settings config: play modes and team counts (icons, example lines) and icon folder.
+const FL_CFG = (hostSettings.games as { slug: string; iconFolder: string; modes: { value: string; icon: string; sub: string }[]; teamCounts: { value: string; icon: string }[] }[]).find((g) => g.slug === "fill-list")!;
+
 // The Al-Dakheel entry of the settings config: its categories (icon and example line) and icon folder.
 const DK_CFG = (hostSettings.games as { slug: string; categories: { value: string; icon: string; sub: string }[]; iconFolder: string }[]).find((g) => g.slug === "al-dakheel")!;
 const MAFIA_TEAM = new Set<MafiaRole>(["mafia", "secretMafia", "mafiaJack"]);
@@ -102,7 +105,6 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
   const [auSeconds, setAuSeconds] = useState(20);
   const [ltDictionary, setLtDictionary] = useState(true);
   const [wcSeconds, setWcSeconds] = useState(12);
-  const [wcLoose, setWcLoose] = useState(true);
   const [ohRounds, setOhRounds] = useState(5);
   const [ohHints, setOhHints] = useState(1);
   const [ohGuessSeconds, setOhGuessSeconds] = useState(45);
@@ -283,10 +285,8 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
           <p className="muted small" style={{ margin: 0 }}>{t.wcRule}</p>
           <Stepper label={t.wcLivesSetting} value={wcLives} min={1} max={5} onChange={setWcLives} />
           <Stepper label={t.wcTurnSeconds} value={wcSeconds} min={5} max={60} editable units={{ seconds: t.unitSeconds, minutes: t.unitMinutes }} onChange={setWcSeconds} />
-          <Toggle label={t.wcLooseRule} value={wcLoose} onChange={setWcLoose} />
-          {wcLoose && <SettingNote>{t.wcLooseNote}</SettingNote>}
           <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
-          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "wordChain", config: { lives: wcLives, turnSeconds: wcSeconds, loose: wcLoose } })}>{t.startGame}</button>
+          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "wordChain", config: { lives: wcLives, turnSeconds: wcSeconds, loose: true } })}>{t.startGame}</button>
         </>
       ) : game === "drawing" ? (
         <>
@@ -369,10 +369,14 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
         </>
       ) : game === "fillList" ? (
         <>
-          <Choice label={t.flMode} value={flc.mode} options={[["race", t.flRace], ["turns", t.flTurns]]} onChange={(v) => setFlc({ ...flc, mode: v })} />
-          <Choice label={t.teamsCount} value={String(flc.teams)}
-            options={[["0", t.soloPlay], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"]]}
-            onChange={(v) => setFlc({ ...flc, teams: Number(v) })} />
+          <OptionGroup label={t.flMode} value={flc.mode} iconFolder={FL_CFG.iconFolder}
+            options={FL_CFG.modes.map((m) => ({ value: m.value as "race" | "turns", title: m.value === "race" ? t.flRace : t.flTurns, sub: m.sub, icon: m.icon }))}
+            onChange={(v) => setFlc({ ...flc, mode: v })} />
+          {flc.mode === "race" && (
+            <OptionGroup label={t.teamsCount} value={String(flc.teams)} iconFolder={FL_CFG.iconFolder}
+              options={FL_CFG.teamCounts.map((c) => ({ value: c.value, title: c.value === "0" ? t.soloPlay : c.value, icon: c.icon }))}
+              onChange={(v) => setFlc({ ...flc, teams: Number(v) })} />
+          )}
           <Stepper label={t.flLists} value={flc.lists} min={1} max={10} onChange={(n) => setFlc({ ...flc, lists: n })} />
           {flc.mode === "race"
             ? <OptionGroup label={t.flRaceSeconds} value={String(flc.raceSeconds)}

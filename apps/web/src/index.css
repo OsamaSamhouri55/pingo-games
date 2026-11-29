@@ -625,3 +625,7 @@ button.waiting { width: 100%; }
 .mx-role-text { display: grid; gap: 4px; min-width: 0; font-size: 17px; }
 .mx-tick { position: absolute; top: 8px; inset-inline-end: 8px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--color-primary); }
 .mx-tick .og-icon { width: 18px; height: 18px; }
+
+/* The active unit (seconds or minutes) is clearly marked: filled with the primary colour and bold */
+.unit-switch button[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); font-weight: 800; }
+.unit-switch button[aria-pressed="false"] { background: transparent; color: var(--color-muted); font-weight: 700; }
