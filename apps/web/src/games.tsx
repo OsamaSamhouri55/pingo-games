@@ -341,7 +341,9 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
         </>
       ) : game === "mafia" ? (
         <>
-          <Choice label={t.narratorMode} value={mode} options={[["app", t.narratorApp], ["human", t.narratorHuman]]} onChange={setMode} />
+          <OptionGroup label={t.narratorMode} value={mode}
+            options={[{ value: "app", title: t.narratorApp, icon: "mic" }, { value: "human", title: t.narratorHuman, icon: "p1" }]}
+            onChange={setMode} />
           {mode === "app" ? (
             <p className="muted" style={{ margin: 0 }}>{t.appNarratorHint}</p>
           ) : (
@@ -358,7 +360,8 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
             <strong>{t.roles}</strong>
             <span className="muted">{t.playersCount}: {playing}</span>
           </div>
-          <Choice label={t.mafiaCount} value={String(Math.min(3, Math.max(1, counts.mafia)))} options={[["1", "1"], ["2", "2"], ["3", "3"]]}
+          <OptionGroup label={t.mafiaCount} value={String(Math.min(3, Math.max(1, counts.mafia)))}
+            options={[1, 2, 3].map((n) => ({ value: String(n), title: String(n), icon: "mask" }))}
             onChange={(v) => setCounts({ ...counts, mafia: Number(v) })} />
           <p className="stepper-label" style={{ margin: 0 }}>{t.specialRoles}</p>
           <div className="role-cards">
