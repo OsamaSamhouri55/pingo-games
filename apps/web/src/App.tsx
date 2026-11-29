@@ -44,7 +44,7 @@ function TopBar({ t, toggle, status }: { t: Strings; toggle: () => void; status?
   const { user, signOut } = useContext(SessionContext);
   return (
     <header className="topbar">
-      <h1 className="brand">{t.appName}{t.appName !== "Pingo" && <span className="brand-latin">PINGO</span>}</h1>
+      <h1 className="brand">{t.appName}</h1>
       <div className="topbar-controls">
         {status && (
           <span className="status">
