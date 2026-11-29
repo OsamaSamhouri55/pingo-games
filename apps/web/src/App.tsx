@@ -323,7 +323,7 @@ function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
       </section>
       <section id="game-picker" className="card tv-players">
         <h2>{t.games}</h2>
-        <GameSetup t={t} players={players} send={send} error={error ? errorText(t, error) : ""} />
+        <GameSetup t={t} lang={lang} players={players} send={send} error={error ? errorText(t, error) : ""} />
       </section>
     </main>
   );

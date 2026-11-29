@@ -77,7 +77,7 @@ import hostSettings from "./lib/host-settings.json";
 // chosen game's settings, the start button and "Change game". The list of games lives in lib/games-catalog.ts.
 const PICKER: { id: GameId; cover: string }[] = GAMES;
 
-export function GameSetup({ t, players, send, error }: { t: Strings; players: LobbyPlayer[]; send: Send; error: string }) {
+export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang: Lang; players: LobbyPlayer[]; send: Send; error: string }) {
   const [game, setGame] = useState<GameId | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   // choosing a game moves focus to its heading, so screen readers announce the change
@@ -109,7 +109,6 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
   const [ohHints, setOhHints] = useState(1);
   const [ohGuessSeconds, setOhGuessSeconds] = useState(45);
   const [ohTeams, setOhTeams] = useState<0 | 2>(0);
-  const lang: Lang = localStorage.getItem("pingo.lang") === "en" ? "en" : "ar";
   const [bqCats, setBqCats] = useState<string[]>([]);
   const [chRounds, setChRounds] = useState(3);
   const [waRounds, setWaRounds] = useState(3);
@@ -164,7 +163,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
             <button key={id} data-game={id} className="picker-card" aria-pressed={false} onClick={() => setGame(id)}>
               <img src={`/covers/${cover}.svg`} alt="" width={480} height={300} loading="lazy" />
               <strong>{STRINGS[lang][id]}</strong>
-              {lang === "en" && <span className="muted" lang="ar">{STRINGS.ar[id]}</span>}
+
             </button>
           ))}
         </div>
@@ -172,7 +171,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
         <div className="picker-head">
           <img className="picker-thumb" src={`/covers/${GAMES.find((g) => g.id === game)?.cover ?? ""}.svg`} alt="" width={72} height={45} />
           <h3 ref={heading} tabIndex={-1}>
-            {STRINGS[lang][game]}{lang === "en" && <span className="muted" lang="ar"> {STRINGS.ar[game]}</span>}
+            {STRINGS[lang][game]}
           </h3>
           <button className="ghost" onClick={() => setGame(null)}>{t.changeGame}</button>
         </div>
