@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale";
 import type { STRINGS } from "./lib/i18n";
-import { fmt } from "./ui";
+import { fmt, useCountdown } from "./ui";
 
 // المقياس (The Scale): a secret target on a line between two words. The giver says a clue; both teams place a marker.
 
@@ -23,8 +23,20 @@ function Line({ left, right, marks }: { left: string; right: string; marks: { at
   );
 }
 
+// The third the target is in, as words (the hint).
+const thirdName = (t: Strings, third: "left" | "middle" | "right") => (third === "left" ? t.scThirdLeft : third === "middle" ? t.scThirdMiddle : t.scThirdRight);
+
 export function ScaleTable({ view: v, t, lang, send }: { view: ScaleHostView; t: Strings; lang: "ar" | "en"; send: Send }) {
   const act = (action: string) => send({ type: "action", action });
+  // The markers' time: the big screen reports the timeout and the half-way hint once each; the server checks the clock.
+  const { left, text } = useCountdown(v.endsAt);
+  const sentTimeout = useRef(0);
+  const sentHint = useRef(0);
+  useEffect(() => {
+    if (v.stage !== "guess" || !v.endsAt) return;
+    if (left <= 0 && sentTimeout.current !== v.endsAt) { sentTimeout.current = v.endsAt; act("timeout"); }
+    else if (v.hint === null && v.hintAt > 0 && left <= v.endsAt - v.hintAt && sentHint.current !== v.endsAt) { sentHint.current = v.endsAt; act("hint"); }
+  });
   const words = v.spectrum ? (lang === "en" ? v.spectrum.en : v.spectrum.ar) : (["", ""] as [string, string]);
   const teamName = (id: string) => v.teams.find((x) => x.id === id)?.name ?? "";
   const colourOf = (id: string) => COLOURS[v.teams.find((x) => x.id === id)?.colour ?? 0];
@@ -38,6 +50,8 @@ export function ScaleTable({ view: v, t, lang, send }: { view: ScaleHostView; t:
           </div>
         ))}
       </div>
+      {v.stage === "guess" && v.endsAt > 0 && <p className="timer small-timer" aria-live="off">{text}</p>}
+      {v.hint && <p className="card big" style={{ margin: 0, textAlign: "center" }}>{fmt(t.scHintShown, { third: thirdName(t, v.hint) })}</p>}
       {v.done ? (
         <p className="phase-title">🏆 {v.winners.length === 1 ? teamName(v.winners[0]) : "—"}</p>
       ) : (
@@ -94,6 +108,7 @@ export function ScalePhone({ view: v, t, lang, send }: { view: ScalePlayerView; 
         ...(reveal ? reveal.marks.map((m) => ({ at: m.position, colour: COLOURS[v.teams.find((x) => x.id === m.teamId)?.colour ?? 0] })) : []),
       ]} />}
       {v.me.isGiver && v.stage !== "scored" && <p className="card">{t.scYouGive}</p>}
+      {v.hint && !v.me.isGiver && <p className="card big" style={{ margin: 0, textAlign: "center" }}>{fmt(t.scHintShown, { third: thirdName(t, v.hint) })}</p>}
       {v.me.isGiver && v.stage === "clue" && (
         <>
           <p className="sj-question" style={{ fontSize: 28 }}>{t.scClueSay}</p>

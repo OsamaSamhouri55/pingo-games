@@ -7,11 +7,15 @@ import { SPECTRA, type Spectrum } from "./spectra";
 
 export const MIN_PLAYERS = 3;
 export const MAX_ROUNDS = 10;
-export interface ScaleConfig { rounds: number }
+// teams: 0 = every player plays alone (the design default); 2 = two teams.
+// seconds: the time to place the markers (30, 45 or 60). hint: after a third of the time, the third the target is in.
+export interface ScaleConfig { rounds: number; seconds: number; hint: boolean; teams: 0 | 2 }
+export const SCALE_SECONDS = [30, 45, 60] as const;
 export const parseConfig = (raw: unknown): ScaleConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const n = typeof r.rounds === "number" && Number.isFinite(r.rounds) ? Math.round(r.rounds) : 4;
-  return { rounds: Math.min(MAX_ROUNDS, Math.max(1, n)) };
+  const secs = typeof r.seconds === "number" && (SCALE_SECONDS as readonly number[]).includes(r.seconds) ? r.seconds : 45;
+  return { rounds: Math.min(MAX_ROUNDS, Math.max(1, n)), seconds: secs, hint: r.hint !== false, teams: r.teams === 2 ? 2 : 0 };
 };
 
 // Points for a marker this far from the target (0..100 scale).
@@ -31,6 +35,8 @@ export interface ScaleRound {
   guesses: Record<string, { playerId: string; position: number }>;  // per team id
   points: Record<string, number>;       // per team id, set at the reveal
   stage: Stage;
+  endsAt?: number;                      // when the markers' time runs out (0 / missing = no timer)
+  hintOpen?: boolean;                   // the hint (the third the target is in) is open
 }
 export interface ScaleState {
   config: ScaleConfig;
@@ -46,7 +52,13 @@ export type SetupResult = { ok: true; state: ScaleState } | { ok: false; error: 
 export function setup(players: { id: string; name: string }[], config: ScaleConfig, rng: Rng): SetupResult {
   if (players.length < MIN_PLAYERS) return { ok: false, error: "too_few_players" };
   if (config.rounds > SPECTRA.length) return { ok: false, error: "too_many_rounds" };
-  const teams = makeTeams(players.map((p) => p.id), 2, rng).map((t, i) => ({ id: t.id, name: `الفريق ${i + 1}`, members: t.members, colour: i, score: 0 }));
+  // teams: two teams, or (0) each player alone, named after the player
+  const byId = new Map(players.map((p) => [p.id, p.name]));
+  const teams = makeTeams(players.map((p) => p.id), config.teams, rng).map((t, i) => ({
+    id: t.id,
+    name: config.teams === 2 ? `الفريق ${i + 1}` : byId.get(t.members[0]) ?? "",
+    members: t.members, colour: i % 10, score: 0,
+  }));
   if (teams.length < 2) return { ok: false, error: "too_few_players" };
   const order = rng.shuffle(players.map((p) => p.id));
   const spectra = rng.shuffle(SPECTRA);
@@ -66,16 +78,41 @@ export interface Ctx { now: number }
 const cur = (s: ScaleState) => s.rounds[s.round];
 const isInt = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 100;
 
-export function act(state: ScaleState, actor: string, isHost: boolean, action: string, payload: unknown, _ctx: Ctx): ScaleState | null {
+// Points for each team, set when the round is revealed (a team that placed no marker scores nothing).
+function reveal(s: ScaleState, r: ScaleRound) {
+  r.stage = "scored";
+  for (const t of s.teams) {
+    const g = r.guesses[t.id];
+    r.points[t.id] = g ? pointsFor(Math.abs(g.position - r.target)) : 0;
+    t.score += r.points[t.id];
+  }
+}
+
+// The third of the line the target is in: the hint for everyone guessing.
+export const thirdOf = (target: number): "left" | "middle" | "right" => (target < 34 ? "left" : target < 67 ? "middle" : "right");
+
+export function act(state: ScaleState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): ScaleState | null {
   if (state.done) return null;
   const s = JSON.parse(JSON.stringify(state)) as ScaleState;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;
   const r = cur(s);
   let ok = false;
   switch (action) {
-    case "clue": // the giver has said the clue out loud; the teams may now guess
+    case "clue": // the giver has said the clue out loud; the teams may now guess, against the clock
       if (!(actor === r.giverId || isHost) || r.stage !== "clue") break;
       r.stage = "guess";
+      r.endsAt = s.config.seconds > 0 ? ctx.now + s.config.seconds * 1000 : 0;
+      ok = true;
+      break;
+    case "hint": // the big screen reports that a third of the time has passed; the server checks the clock
+      if (!isHost || r.stage !== "guess" || !s.config.hint || r.hintOpen || !r.endsAt) break;
+      if (ctx.now < r.endsAt - (s.config.seconds * 1000 * 2) / 3 - 1000) break;
+      r.hintOpen = true;
+      ok = true;
+      break;
+    case "timeout": // the time ran out: the markers placed so far are scored
+      if (!isHost || r.stage !== "guess" || !r.endsAt || ctx.now < r.endsAt - 1000) break;
+      reveal(s, r);
       ok = true;
       break;
     case "guess": { // a member of a team places (or moves) the team's marker; the giver never guesses
@@ -87,12 +124,7 @@ export function act(state: ScaleState, actor: string, isHost: boolean, action: s
     }
     case "reveal": // the host reveals the target and scores each team
       if (!isHost || r.stage !== "guess") break;
-      r.stage = "scored";
-      for (const t of s.teams) {
-        const g = r.guesses[t.id];
-        r.points[t.id] = g ? pointsFor(Math.abs(g.position - r.target)) : 0;
-        t.score += r.points[t.id];
-      }
+      reveal(s, r);
       ok = true;
       break;
     case "next": // the host moves to the next round, or ends the game after the last one
@@ -123,6 +155,9 @@ export interface ScaleHostView {
   reveal: { target: number; marks: { teamId: string; position: number; points: number }[] } | null;
   done: boolean;
   winners: string[];
+  endsAt: number;                       // the markers' time runs out at (0 = no timer)
+  hintAt: number;                       // when a third of the time has passed (0 = no hint)
+  hint: "left" | "middle" | "right" | null;   // the third the target is in, once the hint is open
 }
 export interface ScalePlayerView extends Omit<ScaleHostView, "kind"> {
   kind: "player";
@@ -148,6 +183,9 @@ function base(s: ScaleState): ScaleHostView {
       : null,
     done: s.done,
     winners: s.done ? s.teams.filter((t) => t.score === best).map((t) => t.id) : [],
+    endsAt: r?.endsAt ?? 0,
+    hintAt: r && r.stage === "guess" && r.endsAt && s.config.hint ? r.endsAt - (s.config.seconds * 1000 * 2) / 3 : 0,
+    hint: r && r.stage === "guess" && r.hintOpen ? thirdOf(r.target) : null,
   };
 }
 
