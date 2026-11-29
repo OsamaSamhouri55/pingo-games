@@ -57,6 +57,6 @@ test("board quiz: ×2 is used before the cell is picked, once", async ({ browser
   await dbl.click();
   await expect(dbl).toBeDisabled();
   await host.page.locator(".qb-pill").first().click();
-  await expect(dbl).toBeDisabled();
+  await expect(dbl).toHaveCount(0);   // ×2 is only offered before a cell is chosen
   for (const c of [host, ...phones]) await c.context.close();
 });
