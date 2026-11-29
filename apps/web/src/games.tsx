@@ -207,7 +207,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
               <>
                 <p className="error" role="alert" aria-live="polite">{problem || error}</p>
                 <button className="primary" disabled={!!problem} onClick={() => send({ type: "start", game: "cipher",
-                  config: { timer: cpTimer, clueSeconds: cpClue, guessSeconds: cpGuess, spymasters: cpRandom ? null : cpSpies } })}>{t.startGame}</button>
+                  config: { clueSeconds: cpTimer ? cpClue : 0, guessSeconds: cpTimer ? cpGuess : 0, spymasters: cpRandom ? null : cpSpies } })}>{t.startGame}</button>
               </>
             );
           })()}

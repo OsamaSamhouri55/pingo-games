@@ -129,7 +129,7 @@ describe("guessing", () => {
     expect(act(s, operative(s, t), false, "endTurn", {})!.turn).toBe(other);
   });
   it("with the timer on, the TV's timeout passes the turn only after the time is up", () => {
-    const s = start(5, parseConfig({ timer: true, clueSeconds: 60 }));
+    const s = start(5, parseConfig({ clueSeconds: 60 }));
     expect(act(s, "tv", true, "timeout", {}, { now: 1000 + 30_000 })).toBeNull();
     expect(act(s, "tv", true, "timeout", {}, { now: 1000 + 60_000 })!.turn).not.toBe(s.turn);
     expect(act(s, operative(s, s.turn), false, "timeout", {}, { now: 1000 + 60_000 })).toBeNull();

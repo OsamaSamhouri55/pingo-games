@@ -12,18 +12,18 @@ export type Team = 0 | 1;
 export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 10;
 
+// clueSeconds / guessSeconds: the time for the spymaster's clue and for the guesses. 0 = no limit (design default).
 export interface CipherConfig {
-  timer: boolean;
   clueSeconds: number;
   guessSeconds: number;
   spymasters: [string, string] | null;   // chosen by the host (red, green); null = random
 }
 export const parseConfig = (raw: unknown): CipherConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  const secs = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.min(180, Math.max(20, Math.round(v))) : 60);
+  const secs = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? (v <= 0 ? 0 : Math.min(180, Math.max(20, Math.round(v)))) : 0);
   const sm = Array.isArray(r.spymasters) && r.spymasters.length === 2 && r.spymasters.every((x) => typeof x === "string") && r.spymasters[0] !== r.spymasters[1]
     ? (r.spymasters as [string, string]) : null;
-  return { timer: r.timer === true, clueSeconds: secs(r.clueSeconds), guessSeconds: secs(r.guessSeconds), spymasters: sm };
+  return { clueSeconds: secs(r.clueSeconds), guessSeconds: secs(r.guessSeconds), spymasters: sm };
 };
 
 export type ClueError = "empty" | "one_word" | "on_board";
@@ -77,7 +77,7 @@ export function setup(players: { id: string; name: string }[], config: CipherCon
     state: {
       config: { ...config, spymasters: chosen }, players, teams, words, key, revealed: Array(SIZE).fill(false),
       starting, turn: starting, stage: "clue", clue: null, guessesLeft: 0,
-      endsAt: config.timer ? now + config.clueSeconds * 1000 : 0,
+      endsAt: config.clueSeconds > 0 ? now + config.clueSeconds * 1000 : 0,
       clues: [], lastGuess: null, rejected: null, winner: null, winReason: null, done: false,
       used: words.map(wordKey),
     },
@@ -109,7 +109,7 @@ function endTurn(s: CipherState, now: number) {
   s.clue = null;
   s.guessesLeft = 0;
   s.rejected = null;
-  s.endsAt = s.config.timer ? now + s.config.clueSeconds * 1000 : 0;
+  s.endsAt = s.config.clueSeconds > 0 ? now + s.config.clueSeconds * 1000 : 0;
 }
 function win(s: CipherState, t: Team, reason: "words" | "assassin") {
   s.winner = t;
@@ -141,7 +141,7 @@ export function act(state: CipherState, actor: string, isHost: boolean, action: 
       s.stage = "guess";
       s.guessesLeft = n === 0 || n === 9 ? SIZE : n + 1;   // 0 and 9 mean "no limit"
       s.rejected = null;
-      s.endsAt = s.config.timer ? now + s.config.guessSeconds * 1000 : 0;
+      s.endsAt = s.config.guessSeconds > 0 ? now + s.config.guessSeconds * 1000 : 0;
       return s;
     }
     case "guess": {
