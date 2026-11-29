@@ -59,3 +59,24 @@ export function CategoryPicker({ cats, t, onConfirm }: { cats: BoardCategory[]; 
   );
 }
 
+
+// The three lifelines of the team on turn (Run, Call, ×2). A used one is shown struck through and cannot be pressed.
+export function Lifelines({ ll, t, onUse }: { ll: { run: boolean; call: boolean; double: boolean } | undefined; t: Strings; onUse: (kind: "run" | "call" | "double") => void }) {
+  const items: { kind: "run" | "call" | "double"; label: string; hint: string }[] = [
+    { kind: "run", label: t.lfRun, hint: t.lfRunHint },
+    { kind: "call", label: t.lfCall, hint: t.lfCallHint },
+    { kind: "double", label: t.lfDouble, hint: t.lfDoubleHint },
+  ];
+  return (
+    <div className="bq-lifelines" role="group" aria-label={t.lfTitle}>
+      {items.map((it) => {
+        const used = !!ll?.[it.kind];
+        return (
+          <button key={it.kind} className={`bq-lf ${used ? "used" : ""}`} disabled={used} title={it.hint} aria-label={`${it.label}: ${it.hint}`}
+            onClick={() => onUse(it.kind)}>{it.label}</button>
+        );
+      })}
+    </div>
+  );
+}
+

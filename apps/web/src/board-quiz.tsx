@@ -2,8 +2,7 @@ import { PLAYABLE_CATEGORIES, type BQHostView, type BQPlayerView } from "@pingo/
 import { SJ_CATEGORIES, type Text } from "@pingo/game-seen-jeem";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { fmt, useCountdown } from "./ui";
-import type { Lifelines as LifelinesState } from "@pingo/game-board-quiz";
-import { CategoryBoard, CategoryPicker } from "./quiz-board";
+import { CategoryBoard, CategoryPicker, Lifelines } from "./quiz-board";
 
 // جاوب بالرقم: a 6 × 6 board (two each of 200 / 400 / 600) and two teams. The host reveals the answer and picks who answered.
 
@@ -38,26 +37,6 @@ function Scoreboard({ v, t, highlight, onAdjust }: { v: View; t: Strings; highli
 function Grid({ v, lang, onPick }: { v: View; lang: Lang; onPick?: (ci: number, ri: number) => void }) {
   const cats = v.categories.map((c, ci) => ({ label: c[lang], cells: v.cells[ci] }));
   return <CategoryBoard cats={cats} sides={[[0, 1, 2, 3, 4, 5], []]} onPick={onPick && !v.current ? onPick : undefined} />;
-}
-
-// The three lifelines of the team on turn (Run, Call, ×2). A used one is shown struck through and cannot be pressed.
-export function Lifelines({ ll, t, onUse }: { ll: LifelinesState | undefined; t: Strings; onUse: (kind: "run" | "call" | "double") => void }) {
-  const items: { kind: "run" | "call" | "double"; label: string; hint: string }[] = [
-    { kind: "run", label: t.lfRun, hint: t.lfRunHint },
-    { kind: "call", label: t.lfCall, hint: t.lfCallHint },
-    { kind: "double", label: t.lfDouble, hint: t.lfDoubleHint },
-  ];
-  return (
-    <div className="bq-lifelines" role="group" aria-label={t.lfTitle}>
-      {items.map((it) => {
-        const used = !!ll?.[it.kind];
-        return (
-          <button key={it.kind} className={`bq-lf ${used ? "used" : ""}`} disabled={used} title={it.hint} aria-label={`${it.label}: ${it.hint}`}
-            onClick={() => onUse(it.kind)}>{it.label}</button>
-        );
-      })}
-    </div>
-  );
 }
 
 function Question({ v, t, lang }: { v: View; t: Strings; lang: Lang }) {

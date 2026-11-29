@@ -76,6 +76,7 @@ export interface SJState {
   finalQ: string | null;
   final: FinalState | null;
   current: Current | null;
+  lifelines?: Record<string, { run: boolean; call: boolean; double: boolean }>;   // board round, per team, once each
 }
 
 const Q = (id: string): Question => {
@@ -271,6 +272,33 @@ export function act(state: SJState, actor: string, isHost: boolean, action: stri
       ok = true;
       break;
     }
+    case "lifeline": { // board round, the host's buttons on the TV, for the team on turn: Run, Call or ×2 (once each per team)
+      const kind = p.kind;
+      const b = s.board;
+      if (!isHost || !c || s.round !== "board" || !b || !c.cell || c.stage === "revealed" || c.winner) break;
+      if (kind !== "run" && kind !== "call" && kind !== "double") break;
+      const turnTeam = s.teams[b.turn];
+      s.lifelines ??= Object.fromEntries(s.teams.map((t) => [t.id, { run: false, call: false, double: false }]));
+      const ll = s.lifelines[turnTeam.id];
+      if (ll[kind] || (kind === "double" && c.double)) break;
+      ll[kind] = true;
+      if (kind === "run") {
+        b.cells[c.cell[0]][c.cell[1]].used = true;   // skipped: nobody scores this cell
+        b.turn = (b.turn + 1) % s.teams.length;
+        s.current = null;
+        if (b.cells.every((col) => col.every((cell) => cell.used))) enterRound(s, 2, ctx.now);
+      } else if (kind === "call") {                  // the question goes to the other teams' buzzers
+        c.answering = null;
+        c.locked.push(turnTeam.id);
+        const someoneLeft = s.teams.some((t) => !c.locked.includes(t.id));
+        c.stage = someoneLeft && !c.shown ? "buzz" : "revealed";
+      } else {                                        // ×2: this question is worth double
+        c.double = true;
+        c.value *= 2;
+      }
+      ok = true;
+      break;
+    }
     case "adjust": { // the host corrects a team's score by 100 (the TV's − / +)
       const team = s.teams.find((t) => t.id === p.teamId);
       if (!isHost || !team || (p.delta !== 100 && p.delta !== -100)) break;
@@ -360,6 +388,7 @@ const answerOf = (id: string): Answer => ({ text: Q(id).a });
 export interface SJHostView {
   game: "seenJeem"; kind: "table";
   round: Round;
+  lifelines: Record<string, { run: boolean; call: boolean; double: boolean }>;   // per team: which are used
   solo: boolean;
   teams: { id: string; members: string[]; colour: number; score: number }[];
   players: { id: string; name: string }[];
@@ -398,6 +427,7 @@ export function hostView(s: SJState): SJHostView {
   return {
     game: "seenJeem", kind: "table",
     round: s.round,
+    lifelines: s.lifelines ?? Object.fromEntries(s.teams.map((t) => [t.id, { run: false, call: false, double: false }])),
     solo: s.config.teams === 0,
     teams: s.teams.map((t) => ({ id: t.id, members: t.members, colour: t.colour, score: t.score })),
     players: s.players,

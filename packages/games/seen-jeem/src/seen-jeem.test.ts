@@ -229,3 +229,51 @@ describe("no repeats for a player", () => {
     expect(new Set(questionsUsed(s)).size).toBe(questionsUsed(s).length);
   });
 });
+
+describe("lifelines (board round)", () => {
+  // host skips quick-fire to the board, then picks the first cell for the team on turn
+  const onBoard = (cfg: Partial<SJConfig> = {}) => {
+    let s = start(4, cfg);
+    s = host(s, "skipRound");
+    return host(s, "pick", { category: 0, row: 0 });
+  };
+  it("Run skips the cell: no points, the turn passes, the cell is used", () => {
+    const s = onBoard();
+    const t = s.board!.turn;
+    const r = host(s, "lifeline", { kind: "run" });
+    expect(r.current).toBeNull();
+    expect(r.board!.cells[0][0].used).toBe(true);
+    expect(r.board!.turn).not.toBe(t);
+    expect(r.teams.every((x) => x.score === 0)).toBe(true);
+  });
+  it("Call locks the team on turn out and opens the buzzers to the others", () => {
+    const s = onBoard();
+    const turnTeam = s.teams[s.board!.turn].id;
+    const r = host(s, "lifeline", { kind: "call" });
+    expect(r.current!.locked).toContain(turnTeam);
+    expect(r.current!.stage).toBe("buzz");
+    expect(r.current!.answering).toBeNull();
+  });
+  it("×2 doubles the question's value; a double cell cannot be doubled again", () => {
+    const s = onBoard();
+    const v = s.current!.value;
+    const r = host(s, "lifeline", { kind: "double" });
+    expect(r.current!.value).toBe(v * 2);
+    // a cell that is already a double cell: ×2 is refused
+    let d = start(4);
+    d = host(d, "skipRound");
+    const cells = d.board!.cells;
+    const ci = cells.findIndex((col) => col.some((c) => c.double));
+    const ri = cells[ci].findIndex((c) => c.double);
+    d = host(d, "pick", { category: ci, row: ri });
+    refused(d, "tv", "lifeline", { kind: "double" }, true);
+  });
+  it("each lifeline is once per team, host only, and not after the question is revealed", () => {
+    const s = onBoard();
+    const used = host(s, "lifeline", { kind: "double" });
+    expect(act(used, "x", true, "lifeline", { kind: "double" }, ctx)).toBeNull();
+    refused(s, teamOf(s, s.board!.turn), "lifeline", { kind: "run" });
+    refused(s, "x", "lifeline", { kind: "run" });
+    expect(act(s, "x", true, "lifeline", { kind: "bogus" }, ctx)).toBeNull();
+  });
+});

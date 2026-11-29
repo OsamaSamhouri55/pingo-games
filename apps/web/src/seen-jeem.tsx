@@ -1,7 +1,7 @@
 import { SJ_CATEGORIES, type SJCategoryId, type SJHostView, type SJPlayerView, type Text } from "@pingo/game-seen-jeem";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { fmt, useCountdown } from "./ui";
-import { CategoryBoard } from "./quiz-board";
+import { CategoryBoard, Lifelines } from "./quiz-board";
 
 // جاوب صح (Answer right), as on the show: no answer options. Teams buzz, answer out loud, the host judges.
 
@@ -168,6 +168,9 @@ export function SeenJeemTable({ view: v, t, lang, send }: { view: SJHostView; t:
       {v.round === "done" ? <Winners v={v} t={t} /> : v.round === "final" ? <FinalTable v={v} t={t} lang={lang} send={send} /> : c ? (
         <>
           <QuestionCard v={v} t={t} lang={lang} />
+          {c.cell && c.stage !== "revealed" && v.board && (
+            <Lifelines ll={v.lifelines[v.board.turn]} t={t} onUse={(k) => act("lifeline", { kind: k })} />
+          )}
           <div className="row-gap">
             {c.stage === "buzz" && <button className="ghost" onClick={() => act("reveal")}>{t.nobodyKnows}</button>}
             {c.question.type === "clues" && c.stage !== "revealed" && <button className="ghost" onClick={() => act("clue")}>{t.nextClue}</button>}
