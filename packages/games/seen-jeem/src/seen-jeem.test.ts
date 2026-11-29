@@ -24,6 +24,16 @@ const play = (s: SJState, id: string, action: string, payload?: unknown) => {
 const refused = (s: SJState, id: string, action: string, payload?: unknown, isHost = false) => expect(act(s, id, isHost, action, payload, ctx)).toBeNull();
 const teamOf = (s: SJState, team: number) => s.teams[team].members[0];
 
+describe("score correction", () => {
+  it("the host adds or takes 100 from a team; players cannot", () => {
+    const s = start();
+    const id = s.teams[0].id;
+    expect(host(s, "adjust", { teamId: id, delta: 100 }).teams[0].score).toBe(s.teams[0].score + 100);
+    refused(s, teamOf(s, 0), "adjust", { teamId: id, delta: 100 });
+    refused(s, "tv", "adjust", { teamId: id, delta: 7 }, true);
+  });
+});
+
 describe("question bank", () => {
   it("has unique ids and enough categories with all five difficulty levels to build a board", () => {
     expect(new Set(QUESTIONS.map((q) => q.id)).size).toBe(QUESTIONS.length);

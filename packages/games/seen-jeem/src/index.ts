@@ -271,6 +271,13 @@ export function act(state: SJState, actor: string, isHost: boolean, action: stri
       ok = true;
       break;
     }
+    case "adjust": { // the host corrects a team's score by 100 (the TV's − / +)
+      const team = s.teams.find((t) => t.id === p.teamId);
+      if (!isHost || !team || (p.delta !== 100 && p.delta !== -100)) break;
+      team.score += p.delta;
+      ok = true;
+      break;
+    }
     case "end":
       if (!isHost) break;
       s.round = "done";

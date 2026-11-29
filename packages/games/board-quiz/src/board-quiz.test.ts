@@ -102,6 +102,17 @@ describe("picking and answering", () => {
   });
 });
 
+describe("score correction", () => {
+  it("the host adds or takes 100 from a team; players cannot", () => {
+    const s = start();
+    const id = s.teams[0].id;
+    expect(go(s, "tv", true, "adjust", { teamId: id, delta: 100 }).teams[0].score).toBe(100);
+    expect(go(s, "tv", true, "adjust", { teamId: id, delta: -100 }).teams[0].score).toBe(-100);
+    refused(s, "p0", "adjust", { teamId: id, delta: 100 });
+    refused(s, "tv", "adjust", { teamId: id, delta: 500 }, true);
+  });
+});
+
 describe("hidden information (leak test)", () => {
   it("keeps the answer off the TV and phones until the host shows it", () => {
     let s = start();
