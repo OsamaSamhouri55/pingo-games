@@ -18,7 +18,7 @@ test("board quiz: pick six categories, a cell, then Run passes the turn", async 
 
   await host.page.locator('[data-game="boardQuiz"]').click();
   // six categories from the playable list
-  const cats = host.page.locator(".setup .chips button");
+  const cats = host.page.locator(".bq-tile");
   for (let i = 0; i < 6; i++) await cats.nth(i).click();
   await host.page.getByRole("button", { name: "Start game" }).click();
 
@@ -47,7 +47,7 @@ test("board quiz: ×2 is used before the cell is picked, once", async ({ browser
     phones.push(p);
   }
   await host.page.locator('[data-game="boardQuiz"]').click();
-  const cats = host.page.locator(".setup .chips button");
+  const cats = host.page.locator(".bq-tile");
   for (let i = 0; i < 6; i++) await cats.nth(i).click();
   await host.page.getByRole("button", { name: "Start game" }).click();
   await expect(host.page.locator(".qb-pill").first()).toBeVisible();

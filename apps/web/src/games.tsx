@@ -82,6 +82,7 @@ function designCounts(_players: number): RoleCounts {
 // chosen game's settings, the start button and "Change game".
 import { GAMES, type GameId } from "./lib/games-catalog";
 import hostSettings from "./lib/host-settings.json";
+import { BQ_ICONS } from "./lib/board-quiz-icons";
 
 // The host picker (plan: docs/plans/host-picker.md). State A: a grid of game cards with covers. State B: only the
 // chosen game's settings, the start button and "Change game". The list of games lives in lib/games-catalog.ts.
@@ -353,12 +354,26 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
       ) : game === "boardQuiz" ? (
         <>
           <p className="big" style={{ margin: 0 }}>{fmt(t.bqCategories, { n: bqCats.length })}</p>
-          <div className="chips">
+          <div className="bq-grid" role="group" aria-label={t.bqCategories}>
             {bqPlayableCategories().map((c) => {
               const on = bqCats.includes(c.id);
+              const icon = BQ_ICONS.find((e) => e.appId === c.id);
               return (
-                <button key={c.id} className={on ? "primary" : "ghost"} disabled={!on && bqCats.length >= 6}
-                  onClick={() => setBqCats(on ? bqCats.filter((x) => x !== c.id) : [...bqCats, c.id])}>{c[lang]}</button>
+                <button key={c.id} className={`bq-tile ${on ? "on" : ""}`} aria-pressed={on} disabled={!on && bqCats.length >= 6}
+                  onClick={() => setBqCats(on ? bqCats.filter((x) => x !== c.id) : [...bqCats, c.id])}>
+                  {on && (
+                    <span className="bq-tick" aria-hidden="true">
+                      <img src="/host/icons/check.svg" alt="" width={16} height={16} />
+                    </span>
+                  )}
+                  {icon && (
+                    <span className="bq-icon">
+                      <img className="og-icon og-icon-dark" src={`/board-quiz-categories/dark/${icon.file}`} alt="" width={36} height={36} />
+                      <img className="og-icon og-icon-light" src={`/board-quiz-categories/light/${icon.file}`} alt="" width={36} height={36} />
+                    </span>
+                  )}
+                  <span className="bq-label">{c[lang]}</span>
+                </button>
               );
             })}
           </div>

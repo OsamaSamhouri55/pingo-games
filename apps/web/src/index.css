@@ -629,3 +629,17 @@ button.waiting { width: 100%; }
 /* The active unit (seconds or minutes) is clearly marked: filled with the primary colour and bold */
 .unit-switch button[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); font-weight: 800; }
 .unit-switch button[aria-pressed="false"] { background: transparent; color: var(--color-muted); font-weight: 700; }
+
+/* Board quiz category tiles: six columns, the icon above the label. Disabled tiles dim the icon with the label. */
+.bq-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 900px) { .bq-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.bq-tile { position: relative; display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 96px; padding: 10px 6px; border: 2px solid var(--color-border-strong); border-radius: 14px; background: var(--color-surface); color: var(--color-text); text-align: center; box-shadow: none; }
+.bq-tile.on { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface)); }
+.bq-tile:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.bq-tile:disabled .bq-icon, .bq-tile:disabled .bq-label { opacity: 0.4; }
+.bq-tile:disabled { cursor: not-allowed; }
+.bq-icon { display: grid; }
+.bq-icon .og-icon { width: 36px; height: 36px; }
+.bq-label { font-size: 16px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.bq-tick { position: absolute; top: 6px; inset-inline-end: 6px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--color-primary); }
+.bq-tick img { width: 16px; height: 16px; }
