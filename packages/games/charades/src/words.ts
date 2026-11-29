@@ -26,3 +26,11 @@ export const WORDS: Word[] = [
   { ar: "حصان", en: "horse", category: "animals" }, { ar: "بقرة", en: "cow", category: "animals" }, { ar: "دجاجة", en: "chicken", category: "animals" },
   { ar: "أسد", en: "lion", category: "animals" }, { ar: "أفعى", en: "snake", category: "animals" },
 ];
+
+// Word level, for the setup's word-level choice. A first pass by the engineer: owner to review.
+// easy: a single everyday thing. hard: actions and phrases. mixed: everything else (the default uses every word).
+const EASY = new Set(["طيارة", "سمكة", "قطة", "فيل", "قرد", "أرنب", "تفاحة", "موزة", "بيتزا", "مفتاح", "ساعة", "سيارة", "دراجة",
+  "شمس", "مطر", "بحر", "جبل", "هاتف", "باب", "كرسي", "سرير", "خبز", "شاي", "حصان", "بقرة", "دجاجة", "أسد", "كعكة", "ثلج", "مظلة"]);
+export type WordLevel = "easy" | "mixed" | "hard";
+export const levelOf = (w: Word): WordLevel => (EASY.has(w.ar) ? "easy" : w.category === "actions" || w.ar.includes(" ") ? "hard" : "mixed");
+

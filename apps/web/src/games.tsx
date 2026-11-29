@@ -101,6 +101,8 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
   const [drSeconds, setDrSeconds] = useState(30);
   const [shVeto, setShVeto] = useState(true);
   const [chSeconds, setChSeconds] = useState(60);
+  const [chLevel, setChLevel] = useState<"easy" | "mixed" | "hard">("mixed");
+  const [chHint, setChHint] = useState(true);
   const [bqNames, setBqNames] = useState<[string, string]>(["", ""]);
   const [bqSeconds, setBqSeconds] = useState(30);
   const [flc, setFlc] = useState({ mode: "race" as "race" | "turns", teams: 2, lists: 3, raceSeconds: 90, turnSeconds: 15 });
@@ -261,11 +263,19 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
       ) : game === "charades" ? (
         <>
           <Stepper label={t.chRounds} value={chRounds} min={1} max={10} onChange={setChRounds} />
-          <Stepper label={t.chSeconds} value={chSeconds} min={30} max={180} step={10} onChange={setChSeconds} />
+          <OptionGroup label={t.chSeconds} value={String(chSeconds)}
+            options={[30, 60, 90].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
+            onChange={(v) => setChSeconds(Number(v))} />
+          <OptionGroup label={t.chLevelLabel} value={chLevel}
+            options={[{ value: "easy" as const, title: t.chLevelEasy, icon: "star" }, { value: "mixed" as const, title: t.chLevelMixed, icon: "dice" }, { value: "hard" as const, title: t.chLevelHard, icon: "bulb" }]}
+            onChange={setChLevel} />
+          <OptionGroup label={t.chHintLabel} value={chHint ? "yes" : "no"}
+            options={[{ value: "yes", title: t.yes, icon: "bulb" }, { value: "no", title: t.no, icon: "lock" }]}
+            onChange={(v) => setChHint(v === "yes")} />
           <Choice label={t.guessModeLabel} value={chMode} options={[["aloud", t.guessAloud], ["typed", t.guessTyped]]} onChange={setChMode} />
           <SettingNote>{t.chNote}</SettingNote>
           <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
-          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "charades", config: { rounds: chRounds, seconds: chSeconds, guessMode: chMode } })}>{t.startGame}</button>
+          <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "charades", config: { rounds: chRounds, seconds: chSeconds, guessMode: chMode, level: chLevel, hint: chHint } })}>{t.startGame}</button>
         </>
       ) : game === "boardQuiz" ? (
         <>

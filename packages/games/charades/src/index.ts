@@ -1,5 +1,5 @@
 import { makeTeams, matchAnswer, unseenFirst, type Rng } from "@pingo/engine";
-import { WORDS, type Word, type WordCategory } from "./words";
+import { levelOf, WORDS, type Word, type WordCategory } from "./words";
 
 export { WORDS };
 export type { Word, WordCategory };
@@ -11,11 +11,13 @@ export const TEAM_COUNT = 2;
 // guessMode: "aloud" = the team shouts guesses and the host marks them; "typed" = the team types guesses on their
 // phones and a right one scores at once (the host can still mark or skip).
 export type GuessMode = "aloud" | "typed";
-export interface CharadesConfig { seconds: number; rounds: number; guessMode?: GuessMode }
+export type Level = "easy" | "mixed" | "hard";
+export interface CharadesConfig { seconds: number; rounds: number; guessMode?: GuessMode; level?: Level; hint?: boolean }
 export const parseConfig = (raw: unknown): CharadesConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const clamp = (v: unknown, min: number, max: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d);
-  return { seconds: clamp(r.seconds, 30, 180, 60), rounds: clamp(r.rounds, 1, 10, 3), guessMode: r.guessMode === "typed" ? "typed" : "aloud" };
+  const level: Level = r.level === "easy" || r.level === "hard" ? r.level : "mixed";
+  return { seconds: clamp(r.seconds, 30, 180, 60), rounds: clamp(r.rounds, 1, 10, 3), guessMode: r.guessMode === "typed" ? "typed" : "aloud", level, hint: r.hint !== false };
 };
 
 export interface CTeam { id: string; name: string; members: string[]; colour: number; score: number }
@@ -30,7 +32,7 @@ export interface CharadesState {
   used: string[];               // keys of the words played in this game
   turn: number;                 // team index on turn
   actorIndex: number[];         // per team: which member acts next
-  current: { word: Word; actor: string; team: number; endsAt: number } | null;
+  current: { word: Word; actor: string; team: number; endsAt: number; hintOpen?: boolean } | null;
   turnsPlayed: number;
   totalTurns: number;           // every team gets this many turns
   done: boolean;
@@ -46,7 +48,7 @@ export function setup(players: { id: string; name: string }[], config: CharadesC
   return {
     ok: true,
     state: {
-      config, players, teams, deck: unseenFirst(WORDS, wordKey, avoid, rng), used: [], turn: 0, actorIndex: teams.map(() => 0),
+      config, players, teams, deck: unseenFirst(WORDS.filter((w) => config.level === undefined || config.level === "mixed" || levelOf(w) === config.level), wordKey, avoid, rng), used: [], turn: 0, actorIndex: teams.map(() => 0),
       current: null, turnsPlayed: 0, totalTurns: config.rounds * TEAM_COUNT, done: false,
     },
   };
@@ -90,6 +92,11 @@ export function act(state: CharadesState, actor: string, isHost: boolean, action
       ok = true;
       break;
     }
+    case "hint": // the big screen reports that half the time has passed; the server checks the clock and opens the hint
+      if (!isHost || !s.current || s.config.hint === false || s.current.hintOpen || ctx.now < s.current.endsAt - (s.config.seconds * 1000) / 2 - 1000) break;
+      s.current.hintOpen = true;
+      ok = true;
+      break;
     case "correct": // the team guessed the word
       if (!isHost || !s.current) break;
       s.teams[s.current.team].score += 1;
@@ -133,9 +140,12 @@ export interface CharadesHostView {
   guessMode: GuessMode;
   guesses: { name: string; text: string; correct: boolean }[];   // typed guesses this turn (never the word otherwise)
   lastGot: { word: Word; by: string } | null;                    // shown after a typed guess is right
+  hintAt: number;                                                // when half the time has passed (0 = no hint)
+  hint: string | null;                                           // the hint, once it is open: the word's first letter
 }
-export interface CharadesPlayerView extends Omit<CharadesHostView, "kind"> {
+export interface CharadesPlayerView extends Omit<CharadesHostView, "kind" | "hint"> {
   kind: "player";
+  hint: string | null;          // the team's guessers see the hint once it is open
   me: { id: string; teamId: string | null };
   word: Word | null;            // only the acting player sees the word
   canGuess: boolean;
@@ -156,6 +166,8 @@ const base = (s: CharadesState): CharadesHostView => {
     guessMode: s.config.guessMode ?? "aloud",
     guesses: (s.guesses ?? []).map((g) => ({ name: s.players.find((p) => p.id === g.playerId)?.name ?? "", text: g.text, correct: g.correct })),
     lastGot: s.lastGot ? { word: s.lastGot.word, by: s.players.find((p) => p.id === s.lastGot!.by)?.name ?? "" } : null,
+    hintAt: s.current && s.config.hint !== false ? s.current.endsAt - (s.config.seconds * 1000) / 2 : 0,
+    hint: s.current?.hintOpen ? s.current.word.ar.charAt(0) : null,
   };
 };
 
@@ -170,6 +182,8 @@ export function playerView(s: CharadesState, id: string): CharadesPlayerView | C
     kind: "player",
     me: { id, teamId: team.id },
     word: isActor ? s.current!.word : null,
+    // the hint goes to the team's guessers (not the actor, who has the word) once it is open
+    hint: !isActor && s.current?.hintOpen && s.current.team === s.teams.indexOf(team) ? s.current.word.ar.charAt(0) : null,
     canGuess: !!s.current && s.current.team === s.teams.indexOf(team),
   };
 }

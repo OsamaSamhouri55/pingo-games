@@ -294,7 +294,72 @@
       "id": "charades",
       "minPlayers": 2,
       "teamMode": true,
-      "groups": []
+      "groups": [
+        {
+          "type": "cards",
+          "key": "seconds",
+          "label": "وقت التمثيل",
+          "default": "60",
+          "options": [
+            {
+              "value": "30",
+              "title": "٣٠ ث",
+              "icon": "clock"
+            },
+            {
+              "value": "60",
+              "title": "٦٠ ث",
+              "icon": "clock"
+            },
+            {
+              "value": "90",
+              "title": "٩٠ ث",
+              "icon": "clock"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "level",
+          "label": "مستوى الكلمات",
+          "default": "mixed",
+          "options": [
+            {
+              "value": "easy",
+              "title": "سهل",
+              "icon": "star"
+            },
+            {
+              "value": "mixed",
+              "title": "مختلط",
+              "icon": "dice"
+            },
+            {
+              "value": "hard",
+              "title": "صعب",
+              "icon": "bulb"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "hint",
+          "label": "تلميح بعد نصف الوقت",
+          "default": "yes",
+          "options": [
+            {
+              "value": "yes",
+              "title": "نعم",
+              "icon": "bulb"
+            },
+            {
+              "value": "no",
+              "title": "لا",
+              "icon": "lock"
+            }
+          ]
+        }
+      ]
     },
     {
       "slug": "who-am-i",

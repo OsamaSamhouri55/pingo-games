@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
 import { act, hostView, parseConfig, playerView, setup, type CharadesState } from "./index";
-import { WORDS } from "./words";
+import { levelOf, WORDS } from "./words";
 
 const ctx = { now: 1000 };
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
@@ -113,3 +113,49 @@ describe("typed guesses (guess mode: typed)", () => {
     expect(act(s, mate, false, "guess", { text: "x" }, { now: 1000 })).toBeNull();
   });
 });
+
+describe("word level and hint (design: setups, Charades)", () => {
+  it("reads the level and hint settings, with the design defaults", () => {
+    expect(parseConfig({})).toMatchObject({ level: "mixed", hint: true });
+    expect(parseConfig({ level: "hard", hint: false })).toMatchObject({ level: "hard", hint: false });
+    expect(parseConfig({ level: "silly" }).level).toBe("mixed");
+  });
+  it("easy and hard decks only use words of that level", () => {
+    const easy = setup(players(4), { ...cfg, level: "easy" }, createRng(3));
+    const hard = setup(players(4), { ...cfg, level: "hard" }, createRng(3));
+    if (!easy.ok || !hard.ok) throw new Error("setup");
+    expect(easy.state.deck.every((w) => levelOf(w) === "easy")).toBe(true);
+    expect(hard.state.deck.every((w) => levelOf(w) === "hard")).toBe(true);
+    expect(WORDS.some((w) => levelOf(w) === "easy") && WORDS.some((w) => levelOf(w) === "hard")).toBe(true);
+  });
+  it("the hint opens only after half the time, only for the host, and only once", () => {
+    const s = act(start(), "tv", true, "start", {}, { now: 1000 })!;
+    const half = 1000 + 30_000;
+    expect(act(s, "tv", true, "hint", {}, { now: 1000 + 10_000 })).toBeNull();
+    const open = act(s, "tv", true, "hint", {}, { now: half })!;
+    expect(open.current!.hintOpen).toBe(true);
+    expect(act(open, "tv", true, "hint", {}, { now: half + 1000 })).toBeNull();
+    refused(s, s.current!.actor, "hint", {});
+  });
+  it("hint setting off: no hint at all", () => {
+    const r = setup(players(4), { ...cfg, hint: false }, createRng(1));
+    if (!r.ok) throw new Error(r.error);
+    const s = act(r.state, "tv", true, "start", {}, { now: 1000 })!;
+    refused(s, "tv", "hint", {}, true);
+  });
+  it("the hint never reaches the acting player; the guessing team sees it once open; the other team does not", () => {
+    const s = act(start(), "tv", true, "start", {}, { now: 1000 })!;
+    const open = act(s, "tv", true, "hint", {}, { now: 1000 + 30_000 })!;
+    const actor = open.current!.actor;
+    const guessers = open.teams[open.current!.team].members.filter((m) => m !== actor);
+    const other = open.teams[open.current!.team === 0 ? 1 : 0].members[0];
+    expect((playerView(open, actor) as { hint: string | null }).hint).toBeNull();
+    expect((playerView(open, guessers[0]) as { hint: string | null }).hint).toBe(open.current!.word.ar.charAt(0));
+    expect((playerView(open, other) as { hint: string | null }).hint).toBeNull();
+    expect(JSON.stringify(playerView(open, other))).not.toContain(open.current!.word.ar.charAt(0) + '"');
+  });
+});
+
+function refused(s: CharadesState, id: string, action: string, payload?: unknown, isHost = false) {
+  expect(act(s, id, isHost, action, payload, ctx)).toBeNull();
+}

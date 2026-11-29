@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CharadesHostView, CharadesPlayerView } from "@pingo/game-charades";
 import type { STRINGS } from "./lib/i18n";
-import { fmt } from "./ui";
+import { fmt, useCountdown } from "./ui";
 import { PhaseBar, StateCard } from "./game-ui";
 
 // مثّل (charades). The word is only ever sent to the acting player's phone.
@@ -13,6 +13,15 @@ type Send = (msg: object) => void;
 export function CharadesTable({ view: v, t, send }: { view: CharadesHostView; t: Strings; send: Send }) {
   const act = (action: string) => send({ type: "action", action });
   const turnTeam = v.teams.find((x) => x.id === v.turn);
+  // Half the time has passed: the big screen reports it once; the server checks the clock and opens the hint.
+  const { left } = useCountdown(v.endsAt);
+  const sentFor = useRef(0);
+  useEffect(() => {
+    if (v.actor && !v.done && v.hintAt > 0 && v.hint === null && left <= v.endsAt - v.hintAt && sentFor.current !== v.endsAt) {
+      sentFor.current = v.endsAt;
+      act("hint");
+    }
+  });
   return (
     <section className="stack">
       <PhaseBar chip={t.charades} endsAt={v.actor && !v.done ? v.endsAt : null} t={t} />
@@ -91,6 +100,7 @@ export function CharadesPhone({ view: v, t, send }: { view: CharadesPlayerView; 
   return (
     <div className="stack">
       <PhaseBar chip={me ? `${me.name} · ${me.score}` : t.charades} endsAt={v.actor && !v.done ? v.endsAt : null} t={t} />
+      {v.hint && <p className="card big" style={{ margin: 0, textAlign: "center" }}>{fmt(t.chHintShown, { letter: v.hint })}</p>}
       {body}
     </div>
   );
