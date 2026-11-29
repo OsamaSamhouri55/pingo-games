@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Choice, fmt, Reveal, SettingNote, Stepper, Toggle, useCountdown } from "./ui";
+import { Podium, StandingsList, standings } from "./results";
 import { MafiaAppPhone, MafiaAppTable } from "./mafia-app";
 import { reloadForNewVersion } from "./lib/version";
 import { SeenJeemPhone, SeenJeemTable, SJ_DEFAULTS, type SJSetupValue } from "./seen-jeem";
@@ -402,7 +403,7 @@ function AppRulesForm({ t, rules, onChange }: { t: Strings; rules: AppRules; onC
 const nameOf = (n: Name | undefined, lang: Lang) => (n ? n[lang] : "");
 
 // ---------------- TV views ----------------
-export function GameTable({ view, t, lang, send }: { view: MafiaHostView | AppHostView | DakheelHostView | SJHostView | FLHostView | SHHostView | BQHostView | CharadesHostView | WAIHostView | DrawHostView | WordChainHostView | FiveHostView | LettersHostView | ScaleHostView | HintHostView | AuctionHostView | CipherHostView; t: Strings; lang: Lang; send: Send }) {
+function GameTableBody({ view, t, lang, send }: { view: MafiaHostView | AppHostView | DakheelHostView | SJHostView | FLHostView | SHHostView | BQHostView | CharadesHostView | WAIHostView | DrawHostView | WordChainHostView | FiveHostView | LettersHostView | ScaleHostView | HintHostView | AuctionHostView | CipherHostView; t: Strings; lang: Lang; send: Send }) {
   if (view.game === "scale") return <ScaleTable view={view} t={t} lang={lang} send={send} />;
   if (view.game === "oneHint") return <OneHintTable view={view} t={t} send={send} />;
   if (view.game === "auction") return <AuctionTable view={view} t={t} lang={lang} send={send} />;
@@ -442,7 +443,7 @@ export function GameTable({ view, t, lang, send }: { view: MafiaHostView | AppHo
 
 
 // ---------------- phone views ----------------
-export function GamePhone({ view, t, lang, send }: {
+function GamePhoneBody({ view, t, lang, send }: {
   view: MafiaPlayerView | MafiaNarratorView | MafiaHostView | AppPlayerView | AppHostView | DakheelPlayerView | DakheelHostView
     | SJPlayerView | SJHostView | FLPlayerView | FLHostView | SHPlayerView | SHHostView | BQPlayerView | BQHostView | CharadesPlayerView | CharadesHostView | WAIPlayerView | WAIHostView | DrawPlayerView | DrawHostView | WordChainPlayerView | WordChainHostView | FivePlayerView | FiveHostView | LettersPlayerView | LettersHostView | ScalePlayerView | ScaleHostView | HintPlayerView | HintHostView | AuctionPlayerView | AuctionHostView | CipherPlayerView | CipherHostView;
   t: Strings; lang: Lang; send: Send;
@@ -530,3 +531,13 @@ function UpdateNeeded({ t }: { t: Strings }) {
   return <p className="card">{t.updateNeeded}</p>;
 }
 
+
+// The final result sits above each game's own end screen (see results.tsx).
+export function GameTable(props: Parameters<typeof GameTableBody>[0]) {
+  const rows = standings(props.view);
+  return <>{rows && <Podium rows={rows} t={props.t} />}<GameTableBody {...props} /></>;
+}
+export function GamePhone(props: Parameters<typeof GamePhoneBody>[0]) {
+  const rows = standings(props.view);
+  return <>{rows && <StandingsList rows={rows} t={props.t} />}<GamePhoneBody {...props} /></>;
+}
