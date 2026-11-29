@@ -4,139 +4,108 @@
     {
       "slug": "mafia",
       "id": "mafia",
-      "minPlayers": 5,
+      "minPlayers": 4,
       "teamMode": false,
       "groups": [
         {
           "type": "cards",
-          "key": "mafiaCount",
-          "label": "عدد المافيا",
-          "default": "2",
+          "key": "narrator",
+          "label": "الراوي",
+          "sub": "من يدير الليل والتصويت",
+          "default": "app",
           "options": [
             {
-              "value": "1",
-              "title": "1",
+              "value": "human",
+              "title": "شخص",
+              "sub": "يدير الليل والتصويت",
+              "icon": "p1"
+            },
+            {
+              "value": "app",
+              "title": "التطبيق",
+              "sub": "يدير الليل والتصويت، وكل اللاعبين ياخذوا أدوار",
+              "icon": "mic"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "mafiaCount",
+          "label": "عدد المافيا",
+          "sub": "اختر عدد أفراد المافيا",
+          "default": "1",
+          "options": [
+            {
+              "value": "3",
+              "title": "٣",
               "icon": "mask"
             },
             {
               "value": "2",
-              "title": "2",
+              "title": "٢",
               "icon": "mask"
-            }
-          ]
-        },
-        {
-          "type": "cards",
-          "key": "sheikh",
-          "label": "دور الشيخ (تحقيق)",
-          "default": "yes",
-          "options": [
-            {
-              "value": "yes",
-              "title": "نعم",
-              "icon": "eye"
             },
             {
-              "value": "no",
-              "title": "لا",
-              "icon": "cards"
-            }
-          ]
-        },
-        {
-          "type": "cards",
-          "key": "queen",
-          "label": "دور الملكة (الحماية)",
-          "default": "yes",
-          "options": [
-            {
-              "value": "yes",
-              "title": "نعم",
-              "icon": "shield"
-            },
-            {
-              "value": "no",
-              "title": "لا",
-              "icon": "cards"
-            }
-          ]
-        },
-        {
-          "type": "cards",
-          "key": "sniper",
-          "label": "دور القنّاص",
-          "default": "yes",
-          "options": [
-            {
-              "value": "yes",
-              "title": "نعم",
-              "icon": "star"
-            },
-            {
-              "value": "no",
-              "title": "لا",
-              "icon": "cards"
-            }
-          ]
-        },
-        {
-          "type": "cards",
-          "key": "jack",
-          "label": "دور جاك",
-          "default": "yes",
-          "options": [
-            {
-              "value": "yes",
-              "title": "نعم",
-              "icon": "skull"
-            },
-            {
-              "value": "no",
-              "title": "لا",
-              "icon": "cards"
-            }
-          ]
-        },
-        {
-          "type": "cards",
-          "key": "queenSelf",
-          "label": "حماية الملكة لنفسها",
-          "default": "once",
-          "options": [
-            {
-              "value": "never",
-              "title": "أبداً"
-            },
-            {
-              "value": "once",
-              "title": "مرة واحدة"
-            },
-            {
-              "value": "always",
-              "title": "دائماً"
-            }
-          ]
-        },
-        {
-          "type": "cards",
-          "key": "narrator",
-          "label": "المحاور",
-          "default": "app",
-          "options": [
-            {
-              "value": "app",
-              "title": "التطبيق يحكي",
-              "icon": "mic"
-            },
-            {
-              "value": "human",
-              "title": "مضيف يحكي",
-              "icon": "p1"
+              "value": "1",
+              "title": "١",
+              "icon": "mask"
             }
           ]
         }
       ],
-      "hint": "يتطلب ٥ لاعبين على الأقل"
+      "hint": "يتطلب ٥ لاعبين على الأقل",
+      "roles": [
+        {
+          "key": "sheikh",
+          "engine": "sheikh",
+          "name": "الشيخ",
+          "effect": "كل ليلة تفحص لاعباً: مافيا أم لا",
+          "icon": "magnifier",
+          "default": true
+        },
+        {
+          "key": "queen",
+          "engine": "queen",
+          "name": "البنت",
+          "effect": "كل ليلة تحمي لاعباً من القتل",
+          "icon": "shield",
+          "default": true,
+          "nameOpen": "The plan says الملكة; the render says البنت. Owner to confirm."
+        },
+        {
+          "key": "sniper",
+          "engine": "sniper",
+          "name": "القنّاص",
+          "effect": "رصاصة واحدة باللعبة: إن أصابت مواطناً تموتان معاً",
+          "icon": "target",
+          "default": false
+        },
+        {
+          "key": "mafiaJack",
+          "engine": "mafiaJack",
+          "name": "ولد المافيا",
+          "effect": "كل ليلة تُسكت لاعباً طوال النهار التالي",
+          "icon": "mask",
+          "default": false
+        },
+        {
+          "key": "citizenJack",
+          "engine": "citizenJack",
+          "name": "ولد المواطنين",
+          "effect": "عند خروجك تأخذ لاعباً معك",
+          "icon": "star",
+          "default": false
+        },
+        {
+          "key": "secretMafia",
+          "engine": "secretMafia",
+          "name": "شيخ المافيا",
+          "effect": "من فريق المافيا، والشيخ يراك «ليس مافيا»",
+          "icon": "skull",
+          "default": false
+        }
+      ],
+      "citizensNote": "المضيف: الشاشة أو المضيف يقرأ الأدوار (تختار قبل البداية)."
     },
     {
       "slug": "al-dakheel",

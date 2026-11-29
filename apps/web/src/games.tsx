@@ -50,17 +50,22 @@ const MAFIA_TEAM = new Set<MafiaRole>(["mafia", "secretMafia", "mafiaJack"]);
 // ---------------- TV: choose a game and its settings ----------------
 // Mafia setup (design: games-spec): the special roles offered as on/off cards, in the design's order.
 const OPTIONAL_ROLES = ["sheikh", "queen", "sniper", "mafiaJack", "citizenJack", "secretMafia"] as const;
-function designCounts(players: number): RoleCounts {
+// Defaults come from the Mafia entry of the settings config (host-settings.json), not from this file.
+type MafiaRoleCfg = { key: string; engine: keyof RoleCounts; name: string; effect: string; icon: string; default: boolean };
+const MAFIA = (hostSettings.games as { slug: string; roles?: MafiaRoleCfg[] }[]).find((g) => g.slug === "mafia")!;
+const MAFIA_ROLES: MafiaRoleCfg[] = MAFIA.roles ?? [];
+
+function designCounts(_players: number): RoleCounts {
   const counts = Object.fromEntries(SPECIAL_ROLES.map((r) => [r, 0])) as RoleCounts;
-  counts.mafia = Math.min(3, Math.max(1, Math.round(players / 3.5)));
-  counts.sheikh = 1;
-  counts.queen = 1;
+  counts.mafia = 1;
+  for (const r of MAFIA_ROLES) counts[r.engine] = r.default ? 1 : 0;
   return counts;
 }
 
 // The host picker (plan: docs/plans/host-picker.md). State A: a grid of game cards with covers. State B: only the
 // chosen game's settings, the start button and "Change game".
 import { GAMES, type GameId } from "./lib/games-catalog";
+import hostSettings from "./lib/host-settings.json";
 
 // The host picker (plan: docs/plans/host-picker.md). State A: a grid of game cards with covers. State B: only the
 // chosen game's settings, the start button and "Change game". The list of games lives in lib/games-catalog.ts.
@@ -421,17 +426,29 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
             <span className="muted">{t.playersCount}: {playing}</span>
           </div>
           <OptionGroup label={t.mafiaCount} value={String(Math.min(5, Math.max(1, counts.mafia)))}
-            options={[1, 2, 3, 4, 5].map((n) => ({ value: String(n), title: String(n), icon: "mask" }))}
+            options={[3, 2, 1].map((n) => ({ value: String(n), title: String(n), icon: "mask" }))}
             onChange={(v) => setCounts({ ...counts, mafia: Number(v) })} />
           <p className="stepper-label" style={{ margin: 0 }}>{t.specialRoles}</p>
-          <div className="role-cards">
-            {OPTIONAL_ROLES.map((r) => (
-              <button key={r} className={`role-card ${counts[r] > 0 ? "on" : ""}`} aria-pressed={counts[r] > 0}
-                onClick={() => setCounts({ ...counts, [r]: counts[r] > 0 ? 0 : 1 })}>
-                <span className="role-text"><strong>{t.mafiaRoles[r]}</strong> · {t.mafiaRoleHints[r]}</span>
-                <span className="role-tick" aria-hidden="true">✓</span>
-              </button>
-            ))}
+          <div className="mx-roles">
+            {MAFIA_ROLES.map((r) => {
+              const on = counts[r.engine] > 0;
+              return (
+                <button key={r.key} className={`mx-role ${on ? "on" : ""}`} aria-pressed={on}
+                  onClick={() => setCounts({ ...counts, [r.engine]: on ? 0 : 1 })}>
+                  <span className="mx-role-icon">
+                    <img className="og-icon og-icon-dark" src={`/mafia/dark/${r.icon}.svg`} alt="" width={56} height={56} />
+                    <img className="og-icon og-icon-light" src={`/mafia/light/${r.icon}.svg`} alt="" width={56} height={56} />
+                  </span>
+                  <span className="mx-role-text"><strong>{r.name}</strong><span className="muted small">{r.effect}</span></span>
+                  {on && (
+                    <span className="mx-tick">
+                      <img className="og-icon og-icon-dark" src="/mafia/dark/check.svg" alt="" width={18} height={18} />
+                      <img className="og-icon og-icon-light" src="/mafia/light/check.svg" alt="" width={18} height={18} />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
           <div className="stepper"><span className="stepper-label">{t.citizensAuto}</span><span className="stepper-value">{Math.max(0, citizens)}</span></div>
           <p className="muted small" style={{ margin: 0 }}>{t.mafiaHostNote}</p>

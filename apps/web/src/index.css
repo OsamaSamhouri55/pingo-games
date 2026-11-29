@@ -614,3 +614,14 @@ button.waiting { width: 100%; }
 .unit-switch { display: inline-flex; height: 40px; border: 2px solid var(--color-border-strong); border-radius: var(--radius-md); overflow: hidden; margin-top: 8px; }
 .unit-switch .seg-btn { min-width: 84px; min-height: 0; height: 100%; padding: 0 12px; border-radius: 0; background: transparent; color: var(--color-text); font-weight: 800; box-shadow: none; }
 .unit-switch .seg-btn.on { background: var(--color-paper); color: var(--color-on-accent); }
+
+/* Mafia special roles (host settings, mafia-dark / mafia-light): a grid of role cards with icon, name, effect and a tick */
+.mx-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.mx-role { position: relative; display: flex; align-items: center; gap: 12px; min-height: 88px; padding: 12px; text-align: start; border: 2px solid var(--color-border-strong); border-radius: 16px; background: var(--color-surface); color: var(--color-text); box-shadow: none; }
+.mx-role.on { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface)); }
+.mx-role:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.mx-role-icon { flex: none; width: 56px; height: 56px; }
+.mx-role-icon .og-icon { width: 56px; height: 56px; }
+.mx-role-text { display: grid; gap: 4px; min-width: 0; font-size: 17px; }
+.mx-tick { position: absolute; top: 8px; inset-inline-end: 8px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--color-primary); }
+.mx-tick .og-icon { width: 18px; height: 18px; }
