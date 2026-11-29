@@ -297,8 +297,12 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
             onChange={(v) => setFlc({ ...flc, teams: Number(v) })} />
           <Stepper label={t.flLists} value={flc.lists} min={1} max={10} onChange={(n) => setFlc({ ...flc, lists: n })} />
           {flc.mode === "race"
-            ? <Choice label={t.flRaceSeconds} value={String(flc.raceSeconds)} options={[["60", "60"], ["90", "90"], ["120", "120"], ["180", "180"]]} onChange={(v) => setFlc({ ...flc, raceSeconds: Number(v) })} />
-            : <Choice label={t.flTurnSeconds} value={String(flc.turnSeconds)} options={[["10", "10"], ["15", "15"], ["20", "20"], ["30", "30"]]} onChange={(v) => setFlc({ ...flc, turnSeconds: Number(v) })} />}
+            ? <OptionGroup label={t.flRaceSeconds} value={String(flc.raceSeconds)}
+                options={[60, 90, 120, 180].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
+                onChange={(v) => setFlc({ ...flc, raceSeconds: Number(v) })} />
+            : <OptionGroup label={t.flTurnSeconds} value={String(flc.turnSeconds)}
+                options={[10, 15, 20, 30].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
+                onChange={(v) => setFlc({ ...flc, turnSeconds: Number(v) })} />}
           <p className="error" role="alert">{flProblem || error}</p>
           <button className="primary" disabled={!!flProblem} onClick={() => send({ type: "start", game: "fillList", config: flc })}>{t.startGame}</button>
         </>
