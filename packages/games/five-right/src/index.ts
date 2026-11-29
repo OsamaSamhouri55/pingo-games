@@ -7,11 +7,16 @@ import { PROMPTS, type Prompt } from "./prompts";
 // Key used to remember a prompt as seen.
 export const promptKey = (p: Prompt) => "prompt:" + p.en;
 
-export interface FiveConfig { teams: number; prompts: number; seconds: number }
+// target: the number of correct answers that closes a prompt (the prompt ends as soon as the teams reach it; 5 or 7).
+// hint: halfway through a prompt's time, the first letter of an answer not yet found is shown.
+export interface FiveConfig { teams: number; prompts: number; seconds: number; target: number; hint: boolean }
 export const parseConfig = (raw: unknown): FiveConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const clamp = (v: unknown, min: number, max: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d);
-  return { teams: clamp(r.teams, 2, 6, 2), prompts: clamp(r.prompts, 1, PROMPTS.length, 3), seconds: clamp(r.seconds, 30, 180, 60) };
+  return {
+    teams: clamp(r.teams, 2, 6, 2), prompts: clamp(r.prompts, 1, PROMPTS.length, 3), seconds: clamp(r.seconds, 20, 180, 60),
+    target: r.target === 7 ? 7 : 5, hint: r.hint !== false,
+  };
 };
 
 export interface FiveTeam { id: string; name: string; members: string[]; colour: number; score: number }
@@ -25,6 +30,7 @@ export interface FiveState {
   log: { teamId: string; playerId: string; text: string; ok: boolean }[];
   endsAt: number;
   stage: "playing" | "done";
+  hintOpen?: boolean;                  // the hint for the current prompt is open
 }
 
 export type SetupResult = { ok: true; state: FiveState } | { ok: false; error: "too_few_players" };
@@ -38,6 +44,13 @@ export function setup(players: { id: string; name: string }[], config: FiveConfi
 }
 
 export interface Ctx { now: number }
+
+// Moves to the next prompt (with a fresh timer), or ends the game after the last one.
+function nextPrompt(s: FiveState, now: number) {
+  s.hintOpen = false;
+  if (s.index + 1 >= s.prompts.length) s.stage = "done";
+  else { s.index += 1; s.endsAt = now + s.config.seconds * 1000; }
+}
 
 export function act(state: FiveState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): FiveState | null {
   if (state.stage === "done") return null;
@@ -59,13 +72,19 @@ export function act(state: FiveState, actor: string, isHost: boolean, action: st
         team.score += 1;
       }
       s.log.push({ teamId: team.id, playerId: actor, text, ok: isNew });
+      // the prompt closes as soon as the teams have found the target number of correct answers
+      if (isNew && (s.found[s.index]?.length ?? 0) >= s.config.target) nextPrompt(s, ctx.now);
       ok = true;
       break;
     }
+    case "hint": // the big screen reports that half the time has passed; the server checks the clock
+      if (!isHost || s.stage !== "playing" || !s.config.hint || s.hintOpen || ctx.now < s.endsAt - (s.config.seconds * 1000) / 2 - 1000) break;
+      s.hintOpen = true;
+      ok = true;
+      break;
     case "next": // the host ends this prompt (time up or all found) and moves on
       if (!isHost || s.stage !== "playing") break;
-      if (s.index + 1 >= s.prompts.length) s.stage = "done";
-      else { s.index += 1; s.endsAt = ctx.now + s.config.seconds * 1000; }
+      nextPrompt(s, ctx.now);
       ok = true;
       break;
     case "end":
@@ -87,6 +106,9 @@ export interface FiveHostView {
   endsAt: number;
   done: boolean;
   winners: string[];
+  target: number;                       // correct answers that close a prompt
+  hintAt: number;                       // when half the time has passed (0 = no hint)
+  hint: string | null;                  // the first letter of an answer not yet found, once the hint is open
 }
 export interface FivePlayerView extends Omit<FiveHostView, "kind"> { kind: "player"; me: { id: string; teamId: string | null } }
 
@@ -108,6 +130,14 @@ function base(s: FiveState): FiveHostView {
     endsAt: s.endsAt,
     done: s.stage === "done",
     winners: s.stage === "done" ? s.teams.filter((t) => t.score === best).map((t) => t.id) : [],
+    target: s.config.target,
+    hintAt: prompt && s.config.hint ? s.endsAt - (s.config.seconds * 1000) / 2 : 0,
+    hint: prompt && s.hintOpen
+      ? (() => {
+          const open = prompt.answers.find((_, i) => !found.includes(String(i)));
+          return open ? open.spellings[0].charAt(0) : null;
+        })()
+      : null,
   };
 }
 

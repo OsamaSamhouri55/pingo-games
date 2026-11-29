@@ -515,7 +515,7 @@
         {
           "type": "cards",
           "key": "target",
-          "label": "عدد الإجابات الصحيحة المطلوبة",
+          "label": "الإجابات الصحيحة اللي تقفل السؤال",
           "default": "5",
           "options": [
             {
@@ -551,7 +551,7 @@
         {
           "type": "cards",
           "key": "hint",
-          "label": "تلميح",
+          "label": "تلميح في منتصف الوقت",
           "default": "yes",
           "options": [
             {

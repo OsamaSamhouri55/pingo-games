@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FiveHostView, FivePlayerView } from "@pingo/game-five-right";
 import type { STRINGS } from "./lib/i18n";
-import { fmt } from "./ui";
+import { fmt, useCountdown } from "./ui";
 import { PhaseBar } from "./game-ui";
 
 // خمسة صح (five right): teams type answers to the prompt; each new correct answer scores a point.
@@ -13,6 +13,15 @@ const COLOURS = ["var(--color-team-1)", "var(--color-team-2)", "var(--color-team
 
 export function FiveRightTable({ view: v, t, send }: { view: FiveHostView; t: Strings; send: Send }) {
   const act = (action: string) => send({ type: "action", action });
+  // Halfway through the prompt's time: the big screen reports it once; the server checks the clock and opens the hint.
+  const { left } = useCountdown(v.endsAt);
+  const sentFor = useRef(0);
+  useEffect(() => {
+    if (!v.done && v.prompt && v.hint === null && v.hintAt > 0 && left <= v.endsAt - v.hintAt && sentFor.current !== v.endsAt) {
+      sentFor.current = v.endsAt;
+      act("hint");
+    }
+  });
   return (
     <section className="stack mafia-tv">
       <PhaseBar chip={v.done ? t.frOver : fmt(t.frChip, { i: v.promptNumber, n: v.promptsTotal })} endsAt={v.done ? null : v.endsAt} t={t} />
@@ -21,7 +30,8 @@ export function FiveRightTable({ view: v, t, send }: { view: FiveHostView; t: St
       ) : v.prompt ? (
         <div className="stack">
           <h2 className="tv-headline" style={{ textAlign: "center", margin: 0 }}>{v.prompt.ar}</h2>
-          <p className="muted" style={{ margin: 0 }}>{fmt(t.frFound, { n: v.prompt.shown.length, total: v.prompt.total })}</p>
+          <p className="muted" style={{ margin: 0 }}>{fmt(t.frFound, { n: v.prompt.shown.length, total: v.target })}</p>
+          {v.hint && <p className="card big" style={{ margin: 0, textAlign: "center" }}>{fmt(t.frHintShown, { letter: v.hint })}</p>}
           <div className="chips">
             {v.prompt.shown.map((s) => <span key={s.index} className="tag" style={{ fontSize: 22, padding: "6px 12px" }}>{s.text}</span>)}
           </div>
