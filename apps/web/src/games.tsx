@@ -157,8 +157,12 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
       {game === null ? null : game === "letters" ? (
         <>
           <div className="stepper"><span className="stepper-label">{t.ltPlayersCount}</span><span className="stepper-value">{players.length}</span></div>
-          <Stepper label={t.ltTurnSeconds} value={ltSeconds} min={30} max={300} step={10} onChange={setLtSeconds} />
-          <Toggle label={t.ltDictionary} value={ltDictionary} onChange={setLtDictionary} />
+          <OptionGroup label={t.ltTurnSeconds} value={String(ltSeconds)}
+            options={[60, 90, 120].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
+            onChange={(v) => setLtSeconds(Number(v))} />
+          <OptionGroup label={t.ltDictionary} value={ltDictionary ? "yes" : "no"}
+            options={[{ value: "yes", title: t.yes, icon: "letters" }, { value: "no", title: t.no, icon: "lock" }]}
+            onChange={(v) => setLtDictionary(v === "yes")} />
           <SettingNote>{t.ltBingoNote}</SettingNote>
           <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : players.length > 4 ? t.ltTooMany : error}</p>
           <button className="primary" disabled={players.length < 2 || players.length > 4} onClick={() => send({ type: "start", game: "letters", config: { turnSeconds: ltSeconds, dictionary: ltDictionary } })}>{t.startGame}</button>
@@ -198,7 +202,9 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
         <>
           <Stepper label={t.auRounds} value={auRounds} min={1} max={12} onChange={setAuRounds} />
           <Stepper label={t.auStartCoins} value={auCoins} min={20} max={500} step={10} onChange={setAuCoins} />
-          <Stepper label={t.auBidSeconds} value={auSeconds} min={10} max={60} step={5} onChange={setAuSeconds} />
+          <OptionGroup label={t.auBidSeconds} value={String(auSeconds)}
+            options={[10, 20, 30].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "hourglass" }))}
+            onChange={(v) => setAuSeconds(Number(v))} />
           <SettingNote>{t.auRuleNote}</SettingNote>
           <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
           <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "auction", config: { rounds: auRounds, coins: auCoins, bidSeconds: auSeconds } })}>{t.startGame}</button>
