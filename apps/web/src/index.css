@@ -608,3 +608,9 @@ button.waiting { width: 100%; }
   :root:not([data-theme="dark"]) .og-icon-dark { display: none; }
   :root:not([data-theme="dark"]) .og-icon-light { display: block; }
 }
+
+/* Stepper extras: a typed value and a seconds / minutes switch */
+.stepper-input { width: 88px; min-height: 44px; text-align: center; font-size: 24px; font-weight: 800; padding: 0 8px; }
+.unit-switch { display: inline-flex; height: 40px; border: 2px solid var(--color-border-strong); border-radius: var(--radius-md); overflow: hidden; margin-top: 8px; }
+.unit-switch .seg-btn { min-width: 84px; min-height: 0; height: 100%; padding: 0 12px; border-radius: 0; background: transparent; color: var(--color-text); font-weight: 800; box-shadow: none; }
+.unit-switch .seg-btn.on { background: var(--color-paper); color: var(--color-on-accent); }

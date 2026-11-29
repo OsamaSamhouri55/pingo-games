@@ -2,15 +2,44 @@ import { useEffect, useState, type ReactNode } from "react";
 
 // Shared building blocks for game screens (PLAN section 3: packages/ui later).
 
-export function Stepper({ label, value, min, max, step = 1, onChange }: { label: string; value: number; min: number; max: number; step?: number; onChange: (n: number) => void }) {
+// A value with − and + buttons. Optional: `editable` lets the number be typed; `units` adds a seconds / minutes switch
+// (the value is always stored in seconds; the switch only changes how it is shown and typed).
+export function Stepper({ label, value, min, max, step = 1, onChange, editable = false, units }: {
+  label: string; value: number; min: number; max: number; step?: number; onChange: (n: number) => void;
+  editable?: boolean; units?: { seconds: string; minutes: string };
+}) {
+  const [minutes, setMinutes] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null);
+  const inMinutes = !!units && minutes;
+  const shown = inMinutes ? String(Math.round((value / 60) * 100) / 100) : String(value);
+  const stepStored = inMinutes ? 15 : step;          // in minutes the buttons move by a quarter minute (15 s)
+  const set = (stored: number) => onChange(Math.min(max, Math.max(min, Math.round(stored))));
+  const commit = () => {
+    if (draft === null) return;
+    const n = Number(draft.replace(",", "."));
+    setDraft(null);
+    if (Number.isFinite(n) && draft.trim() !== "") set(inMinutes ? n * 60 : n);
+  };
   return (
     <div className="stepper">
       <span className="stepper-label">{label}</span>
       <div className="stepper-controls">
-        <button className="ghost" aria-label={`${label} −`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))}>−</button>
-        <span className="stepper-value">{value}</span>
-        <button className="ghost" aria-label={`${label} +`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))}>+</button>
+        <button className="ghost" aria-label={`${label} −`} disabled={value <= min} onClick={() => set(value - stepStored)}>−</button>
+        {editable ? (
+          <input className="stepper-input" inputMode="decimal" aria-label={label} value={draft ?? shown}
+            onChange={(e) => setDraft(e.target.value)} onBlur={commit}
+            onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
+        ) : (
+          <span className="stepper-value">{shown}</span>
+        )}
+        <button className="ghost" aria-label={`${label} +`} disabled={value >= max} onClick={() => set(value + stepStored)}>+</button>
       </div>
+      {units && (
+        <div className="unit-switch" role="group" aria-label={label}>
+          <button className={`seg-btn ${!minutes ? "on" : ""}`} aria-pressed={!minutes} onClick={() => setMinutes(false)}>{units.seconds}</button>
+          <button className={`seg-btn ${minutes ? "on" : ""}`} aria-pressed={minutes} onClick={() => setMinutes(true)}>{units.minutes}</button>
+        </div>
+      )}
     </div>
   );
 }

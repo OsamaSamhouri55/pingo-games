@@ -274,7 +274,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
         <>
           <p className="muted small" style={{ margin: 0 }}>{t.wcRule}</p>
           <Stepper label={t.wcLivesSetting} value={wcLives} min={1} max={5} onChange={setWcLives} />
-          <Stepper label={t.wcTurnSeconds} value={wcSeconds} min={5} max={60} onChange={setWcSeconds} />
+          <Stepper label={t.wcTurnSeconds} value={wcSeconds} min={5} max={60} editable units={{ seconds: t.unitSeconds, minutes: t.unitMinutes }} onChange={setWcSeconds} />
           <Toggle label={t.wcLooseRule} value={wcLoose} onChange={setWcLoose} />
           {wcLoose && <SettingNote>{t.wcLooseNote}</SettingNote>}
           <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
