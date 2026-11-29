@@ -69,7 +69,7 @@ export const CATEGORIES: Category[] = [
   { id: "kits", ar: "أطقم اللاعبين", en: "Player kits", kind: "image" },
   { id: "league-names", ar: "اسم الدوري", en: "League names", kind: "text" },
   { id: "football-order", ar: "ترتيب كروي", en: "Football order", kind: "order" },
-  { id: "wc-captains", ar: "كباتن كأس العالم", en: "World Cup captains", kind: "text" },
+  { id: "wc-captains", ar: "كابتن كأس العالم", en: "World Cup captains", kind: "text" },
   { id: "messi", ar: "ميسي", en: "Messi", kind: "text" },
   { id: "ronaldo", ar: "كريستيانو رونالدو", en: "Cristiano Ronaldo", kind: "text" },
   { id: "wc2026", ar: "كأس العالم ٢٠٢٦", en: "2026 World Cup", kind: "text" },

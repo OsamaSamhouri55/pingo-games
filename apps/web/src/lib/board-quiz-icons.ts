@@ -268,7 +268,7 @@ export const BQ_ICONS: { index: number; file: string; ar: string; appId: string 
  {
   "index": 44,
   "file": "44.svg",
-  "ar": "كبتن كأس العالم",
+  "ar": "كابتن كأس العالم",
   "appId": "wc-captains"
  },
  {

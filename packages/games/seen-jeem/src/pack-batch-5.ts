@@ -58,7 +58,7 @@ export const BATCH_5: Question[] = [
   M("league-names", 2, ["ما اسم الدوري الإيطالي؟", "What is the name of the Italian top division?"], ["الكالتشيو", "Serie A"], [["الليغا", "La Liga"], ["البوندسليغا", "Bundesliga"], ["الليغ 1", "Ligue 1"]]),
   M("league-names", 2, ["ما اسم الدوري الفرنسي؟", "What is the name of the French top division?"], ["الليغ 1", "Ligue 1"], [["الليغا", "La Liga"], ["السيريا أ", "Serie A"], ["البريميرليغ", "Premier League"]]),
   M("league-names", 2, ["ما اسم دوري المحترفين السعودي؟", "What is the name of the Saudi top division?"], ["دوري روشن السعودي", "Saudi Pro League"], [["دوري الخليج العربي", "Gulf Cup League"], ["الدوري الكويتي", "Kuwaiti league"], ["دوري نجوم قطر", "Qatar Stars League"]]),
-  // ---- كباتن كأس العالم (World Cup captains)
+  // ---- كابتن كأس العالم (World Cup captains)
   M("wc-captains", 1, ["من كان كابتن الأرجنتين عند فوزها بكأس العالم 2022؟", "Who captained Argentina when they won the 2022 World Cup?"], ["ليونيل ميسي", "Lionel Messi"], [["أنخيل دي ماريا", "Ángel Di María"], ["خوليان ألفاريز", "Julián Álvarez"], ["نيكولاس أوتامندي", "Nicolás Otamendi"]]),
   M("wc-captains", 2, ["من كان كابتن فرنسا عند فوزها بكأس العالم 2018؟", "Who captained France when they won the 2018 World Cup?"], ["هوغو لوريس", "Hugo Lloris"], [["كيليان مبابي", "Kylian Mbappé"], ["باسكال جينياك", "Paul Pogba"], ["رافائيل فاران", "Raphaël Varane"]]),
   M("wc-captains", 3, ["من كان كابتن ألمانيا عند فوزها بكأس العالم 2014؟", "Who captained Germany when they won the 2014 World Cup?"], ["فيليب لام", "Philipp Lahm"], [["باستيان شفاينشتايغر", "Bastian Schweinsteiger"], ["مانويل نوير", "Manuel Neuer"], ["ميروسلاف كلوزه", "Miroslav Klose"]]),

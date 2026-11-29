@@ -75,7 +75,7 @@ export const TEXT_4: Question[] = [
   M("wc2026", 5, ["ما أول كأس عالم تُقام بثلاث دول مستضيفة؟", "Which World Cup is the first to have three host nations?"], ["2026", "2026"], [["2002", "2002"], ["1994", "1994"], ["2014", "2014"]]),
   M("wc2026", 5, ["كم منتخباً آسيوياً سيشارك في كأس العالم 2026؟", "How many Asian teams will play in the 2026 World Cup?"], ["9", "9"], [["6", "6"], ["8", "8"], ["10", "10"]]),
 
-  // ---- كباتن كأس العالم (wc-captains)
+  // ---- كابتن كأس العالم (wc-captains)
   M("wc-captains", 1, ["من كان كابتن البرازيل في كأس العالم 2002؟", "Who captained Brazil at the 2002 World Cup?"], ["كافو", "Cafu"], [["رونالدو البرازيلي", "Ronaldo"], ["روبيرتو كارلوس", "Roberto Carlos"], ["ريفالدو", "Rivaldo"]]),
   M("wc-captains", 1, ["من كان كابتن الأرجنتين في كأس العالم 2022؟", "Who captained Argentina at the 2022 World Cup?"], ["ليونيل ميسي", "Lionel Messi"], [["أغويرو", "Agüero"], ["دي ماريا", "Di María"], ["ديبالا", "Dybala"]]),
   M("wc-captains", 2, ["من كان كابتن فرنسا في كأس العالم 2018؟", "Who captained France at the 2018 World Cup?"], ["هوغو لوريس", "Hugo Lloris"], [["رافائيل فاران", "Raphaël Varane"], ["بول بوغبا", "Paul Pogba"], ["كيليان مبابي", "Kylian Mbappé"]]),
