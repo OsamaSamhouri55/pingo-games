@@ -60,14 +60,11 @@ function designCounts(players: number): RoleCounts {
 
 // The host picker (plan: docs/plans/host-picker.md). State A: a grid of game cards with covers. State B: only the
 // chosen game's settings, the start button and "Change game".
-type GameId = "mafia" | "dakheel" | "seenJeem" | "fillList" | "secretHitler" | "boardQuiz" | "charades" | "whoAmI" | "drawing" | "wordChain" | "fiveRight" | "letters" | "scale" | "oneHint" | "auction" | "cipher";
-const PICKER: { id: GameId; cover: string }[] = [
-  { id: "mafia", cover: "mafia" }, { id: "dakheel", cover: "al-dakheel" }, { id: "secretHitler", cover: "secret-cabinet" },
-  { id: "fillList", cover: "fill-list" }, { id: "charades", cover: "charades" }, { id: "whoAmI", cover: "who-am-i" },
-  { id: "drawing", cover: "drawing" }, { id: "wordChain", cover: "word-chain" }, { id: "fiveRight", cover: "five-right" },
-  { id: "letters", cover: "letters" }, { id: "auction", cover: "auction" }, { id: "cipher", cover: "cipher" },
-  { id: "seenJeem", cover: "answer-right" }, { id: "boardQuiz", cover: "board-quiz" }, { id: "scale", cover: "scale" }, { id: "oneHint", cover: "one-hint" },
-];
+import { GAMES, type GameId } from "./lib/games-catalog";
+
+// The host picker (plan: docs/plans/host-picker.md). State A: a grid of game cards with covers. State B: only the
+// chosen game's settings, the start button and "Change game". The list of games lives in lib/games-catalog.ts.
+const PICKER: { id: GameId; cover: string }[] = GAMES;
 
 export function GameSetup({ t, players, send, error }: { t: Strings; players: LobbyPlayer[]; send: Send; error: string }) {
   const [game, setGame] = useState<GameId | null>(null);
