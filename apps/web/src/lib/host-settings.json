@@ -562,6 +562,29 @@
             }
           ]
         }
+      ],
+      "iconFolder": "/drawing",
+      "categories": [
+        {
+          "value": "all",
+          "icon": "all"
+        },
+        {
+          "value": "food",
+          "icon": "bowl"
+        },
+        {
+          "value": "house",
+          "icon": "house"
+        },
+        {
+          "value": "animals",
+          "icon": "paw"
+        },
+        {
+          "value": "actions",
+          "icon": "run"
+        }
       ]
     },
     {

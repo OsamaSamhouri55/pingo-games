@@ -46,6 +46,11 @@ type Name = { ar: string; en: string };
 
 const CATEGORY_IDS = ["places", "food", "people", "things"] as const;
 type CategoryId = (typeof CATEGORY_IDS)[number];
+// The Drawing entry of the settings config: categories (icons) and its icon folder.
+type DrCategory = "all" | "food" | "house" | "animals" | "actions";
+const DR_CFG = (hostSettings.games as { slug: string; iconFolder: string; categories: { value: string; icon: string }[] }[]).find((g) => g.slug === "drawing")!;
+const drCatName = (t: Strings, v: string) => (v === "food" ? t.catFood : v === "house" ? t.catHouse : v === "animals" ? t.catAnimals : v === "actions" ? t.catActions : t.catAll);
+
 // The Who Am I entry of the settings config: categories and question modes (icons) and its icon folder.
 type WaCategory = "all" | "people" | "things" | "places" | "animals";
 const WA_CFG = (hostSettings.games as { slug: string; iconFolder: string; categories: { value: string; icon: string }[]; modes: { value: string; icon: string }[] }[]).find((g) => g.slug === "who-am-i")!;
@@ -294,7 +299,9 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
         </>
       ) : game === "drawing" ? (
         <>
-          <Choice label={t.category} value={drCategory} options={[["all", t.catAll], ["food", t.catFood], ["house", t.catHouse], ["animals", t.catAnimals], ["actions", t.catActions]]} onChange={setDrCategory} />
+          <OptionGroup label={t.category} value={drCategory} iconFolder={DR_CFG.iconFolder}
+            options={DR_CFG.categories.map((c) => ({ value: c.value as DrCategory, title: drCatName(t, c.value), icon: c.icon }))}
+            onChange={setDrCategory} />
           <Stepper label={t.drRounds} value={drRounds} min={1} max={10} onChange={setDrRounds} />
           <OptionGroup label={t.drSeconds} value={String(drSeconds)}
             options={[45, 60, 90].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
