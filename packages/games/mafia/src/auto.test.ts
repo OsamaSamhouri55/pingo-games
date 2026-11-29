@@ -93,6 +93,15 @@ describe("night", () => {
     s = skipDay(night(s, { p1: { target: "p1" } }));
     refused(s, "p1", "night", { target: "p1" });
   });
+  it("Queen self-save: alternate means any night except right after she protected herself", () => {
+    expect(auto.parseRules({ queenSelfSave: "alternate" }).queenSelfSave).toBe("alternate");
+    let s = game(["mafia", "queen", "citizen", "citizen", "citizen"], { queenSelfSave: "alternate", queenSameTargetTwice: true });
+    expect(auto.act(s, "p1", false, "night", { target: "p1" }, ctx)).not.toBeNull();
+    s = skipDay(night(s, { p1: { target: "p1" } }));
+    refused(s, "p1", "night", { target: "p1" });
+    s = skipDay(night(s, { p1: { target: "p2" } }));
+    expect(auto.act(s, "p1", false, "night", { target: "p1" }, ctx)).not.toBeNull();
+  });
   it("Queen self-save: never / always", () => {
     refused(game(["mafia", "queen", "citizen", "citizen", "citizen"], { queenSelfSave: "never" }), "p1", "night", { target: "p1" });
     let s = game(["mafia", "queen", "citizen", "citizen", "citizen"], { queenSelfSave: "always", queenSameTargetTwice: true });

@@ -14,7 +14,7 @@ export interface AppRules {
   revealRoleOnDeath: "none" | "team" | "full";
   silencedCanVote: boolean;
   silenceSameTwice: boolean;          // may Mafia Jack silence the same player two nights in a row?
-  queenSelfSave: "never" | "once" | "always";
+  queenSelfSave: "never" | "once" | "always" | "alternate";   // alternate: any night except right after she protected herself
   queenSameTargetTwice: boolean;
   sniperBlockedByQueen: boolean;
   jackTrigger: "voted" | "either";    // Citizen Jack: voted out only, or voted out / killed at night
@@ -58,7 +58,7 @@ export function parseRules(raw: unknown): AppRules {
     revealRoleOnDeath: oneOf(r.revealRoleOnDeath, ["none", "team", "full"] as const, d.revealRoleOnDeath),
     silencedCanVote: bool(r.silencedCanVote, d.silencedCanVote),
     silenceSameTwice: bool(r.silenceSameTwice, d.silenceSameTwice),
-    queenSelfSave: oneOf(r.queenSelfSave, ["never", "once", "always"] as const, d.queenSelfSave),
+    queenSelfSave: oneOf(r.queenSelfSave, ["never", "once", "always", "alternate"] as const, d.queenSelfSave),
     queenSameTargetTwice: bool(r.queenSameTargetTwice, d.queenSameTargetTwice),
     sniperBlockedByQueen: bool(r.sniperBlockedByQueen, d.sniperBlockedByQueen),
     jackTrigger: oneOf(r.jackTrigger, ["voted", "either"] as const, d.jackTrigger),
@@ -157,7 +157,9 @@ export function nightPrompts(s: AppState, id: string): Prompt[] {
         prompt("target", "kill", nonMafia),
       ];
     case "queen": {
-      const selfOk = s.rules.queenSelfSave === "always" || (s.rules.queenSelfSave === "once" && (s.selfSaves[id] ?? 0) < 1);
+      const selfOk = s.rules.queenSelfSave === "always"
+        || (s.rules.queenSelfSave === "once" && (s.selfSaves[id] ?? 0) < 1)
+        || (s.rules.queenSelfSave === "alternate" && s.lastProtect[id] !== id);
       const options = living(s).filter((x) => (x !== id || selfOk) && (s.rules.queenSameTargetTwice || x !== s.lastProtect[id]));
       return [prompt("target", "protect", options)];
     }

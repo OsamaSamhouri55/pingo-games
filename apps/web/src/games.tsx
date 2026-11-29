@@ -456,7 +456,7 @@ function AppRulesForm({ t, rules, onChange }: { t: Strings; rules: AppRules; onC
         <Choice label={t.ruleReveal} value={rules.revealRoleOnDeath} options={[["none", t.revealNone], ["team", t.revealTeam], ["full", t.revealFull]]} onChange={(v) => set({ revealRoleOnDeath: v })} />
         {yesNo(t.ruleSilencedVote, rules.silencedCanVote, "silencedCanVote")}
         {yesNo(t.ruleSilenceTwice, rules.silenceSameTwice, "silenceSameTwice")}
-        <Choice label={t.ruleQueenSelf} value={rules.queenSelfSave} options={[["never", t.never], ["once", t.once], ["always", t.always]]} onChange={(v) => set({ queenSelfSave: v })} />
+        <Choice label={t.ruleQueenSelf} value={rules.queenSelfSave} options={[["never", t.never], ["once", t.once], ["always", t.always], ["alternate", t.alternate]]} onChange={(v) => set({ queenSelfSave: v })} />
         {yesNo(t.ruleQueenTwice, rules.queenSameTargetTwice, "queenSameTargetTwice")}
         {yesNo(t.ruleSniperBlocked, rules.sniperBlockedByQueen, "sniperBlockedByQueen")}
         <Choice label={t.ruleJack} value={rules.jackTrigger} options={[["voted", t.jackVoted], ["either", t.jackEither]]} onChange={(v) => set({ jackTrigger: v })} />
