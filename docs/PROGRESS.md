@@ -1,6 +1,6 @@
 # Pingo progress
 
-Last updated: 29 Nov 2026
+Last updated: 29 Nov 2026 (later the same day)
 
 ## Live (pingoapp.me)
 - Web: Cloudflare Pages project `pingo-web`, production branch `production`.
@@ -21,7 +21,12 @@ Last updated: 29 Nov 2026
   the Letters board is always right to left so Arabic words read correctly in English mode.
 - Cipher (شفرة), new original team game: built 29 Nov (engine, server, setup, phone and TV screens, leak tests, browser test).
   Name still needs the trademark check from the rules file before release. Team names are Red and Green.
-- Next: the Answer Right and board quiz screens; then M6 (results, history, state screens), M7, M8.
+- Done since: Answer Right and Board quiz category boards (TV and phone), host ± score correction, lifelines Run / Call / ×2 on both
+  boards (once per team; TV buttons for Answer Right, TV and phone for Board quiz), the host picker with covers (all 16 games; the
+  Arabic view hides English names), final result podium and ranked phone list, saved games keep their standings and open to them,
+  one-by-one removal from history with a confirmation step, the join-by-code room-not-found screen, and softer Mafia role toggles.
+- Not built: Clear history (needs an owner decision), browser tests for Call and ×2, M7 content review, M8 release checks.
+- Deployed: server 05dd9ecd (lifelines); web 95088c5e (role toggles). The history and podium changes were deployed earlier.
 - Letters premium squares from the design (green corners, red diagonals): owner decided 29 Nov to leave them out. Only the centre double stays.
 
 ## Games
