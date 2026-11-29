@@ -121,6 +121,17 @@ function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggle: () =
   type SavedGame = { id: string; game: string; endedAt: number | null; standings: Standing[] | null };
   const [saved, setSaved] = useState<SavedGame[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const removeGame = (id: string) => {
+    fetch("/api/account/games/remove", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) })
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        setSaved((list) => (list ?? []).filter((x) => x.id !== id));
+        setOpen(null);
+        setRemoving(null);
+      })
+      .catch(() => setRemoving(null));
+  };
   const valid = RoomCode.safeParse(code.toUpperCase()).success;
   useEffect(() => {
     fetch("/api/account/games", { credentials: "same-origin" })
@@ -159,6 +170,18 @@ function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggle: () =
                 </button>
                 {isOpen && (
                   <div className="saved-detail stack">
+                    {removing === g.id ? (
+                      <div className="stack">
+                        <p className="big" style={{ margin: 0 }}>{t.historyRemoveAsk}</p>
+                        <p className="muted small" style={{ margin: 0 }}>{t.historyRemoveNote}</p>
+                        <div className="row-gap two">
+                          <button className="ghost" onClick={() => setRemoving(null)}>{t.historyCancel}</button>
+                          <button className="primary" onClick={() => removeGame(g.id)}>{t.historyRemoveYes}</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button className="ghost" onClick={() => setRemoving(g.id)}>{t.historyRemove}</button>
+                    )}
                     {rows ? rows.map((r) => (
                       <div key={r.id} className="card-row">
                         <span className="name">{placeOf(rows, r)}. {r.name}</span><strong>{r.score}</strong>

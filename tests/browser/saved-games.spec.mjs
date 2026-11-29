@@ -33,5 +33,19 @@ test("a finished game appears in the saved games list of a player", async ({ bro
   await row.click();
   await expect(player.page.locator(".saved-detail .card-row")).toHaveCount(2);
 
+  // Removing it asks first; after confirming it is gone from this player's history, but Sara keeps hers.
+  await player.page.getByRole("button", { name: "Remove from my history" }).click();
+  await expect(player.page.getByText("Remove this game from your history?")).toBeVisible();
+  await player.page.getByRole("button", { name: "Cancel" }).click();
+  await expect(row).toHaveCount(1);
+  await player.page.getByRole("button", { name: "Remove from my history" }).click();
+  await player.page.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(row).toHaveCount(0);
+  await player.page.reload();
+  await expect(player.page.getByText("My saved games")).toBeVisible();
+  await expect(player.page.locator(".saved-row", { hasText: "Charades" })).toHaveCount(0);
+  await phones[1].page.goto("/");
+  await expect(phones[1].page.locator(".saved-row", { hasText: "Charades" })).toHaveCount(1, { timeout: 15000 });
+
   for (const c of [host, ...phones]) await c.context.close();
 });

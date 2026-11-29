@@ -33,6 +33,21 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
       .bind(`%"userId":"${user.id}"%`).all<{ id: string; game: string; endedAt: number | null; standings: string | null }>();
     return json(results.map((r) => ({ id: r.id, game: r.game, endedAt: r.endedAt, standings: r.standings ? JSON.parse(r.standings) : null })));
   }
+  // Removes one saved game from the caller's history only: their entry is unlinked, and the other players keep theirs.
+  if (url.pathname === "/api/account/games/remove" && request.method === "POST") {
+    const user = await currentUser(env, request);
+    if (!user) return json({ error: "not_logged_in" }, 401);
+    const body = (await request.json().catch(() => null)) as { id?: string } | null;
+    if (!body || typeof body.id !== "string") return json({ error: "bad_request" }, 400);
+    const row = await env.DB.prepare("SELECT players_json AS players FROM saved_games WHERE id = ?")
+      .bind(body.id).first<{ players: string }>();
+    if (!row) return json({ error: "not_found" }, 404);
+    const players = JSON.parse(row.players) as { name: string; userId: string | null }[];
+    if (!players.some((p) => p.userId === user.id)) return json({ error: "not_found" }, 404);
+    const next = players.map((p) => (p.userId === user.id ? { ...p, userId: null } : p));
+    await env.DB.prepare("UPDATE saved_games SET players_json = ? WHERE id = ?").bind(JSON.stringify(next), body.id).run();
+    return json({ ok: true });
+  }
   if (url.pathname === "/api/account/delete" && request.method === "POST") {
     const user = await currentUser(env, request);
     if (!user) return json({ error: "not_logged_in" }, 401);
