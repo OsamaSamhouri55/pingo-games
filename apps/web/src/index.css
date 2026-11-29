@@ -105,7 +105,18 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .setup { max-height: none; }
 .notice { border: 1px solid var(--color-surface); background: var(--color-surface); }
 .choice { display: grid; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--surface-2); }
-.rules summary { cursor: pointer; font-weight: 700; min-height: 48px; display: flex; align-items: center; }
+/* Collapsible section (house rules): a bordered header row with a chevron that turns when open. Native details, so it
+   works without script and keeps keyboard and screen-reader behaviour. */
+.rules { border: 2px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); padding: 0; }
+.rules > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 16px; cursor: pointer; font-weight: 800; font-size: 18px; color: var(--color-text); border-radius: var(--radius-md); }
+.rules > summary::-webkit-details-marker { display: none; }
+.rules > summary:hover { background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface)); }
+.rules > summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.rules-chev { font-size: 22px; line-height: 1; color: var(--color-accent); transition: transform 180ms ease-out; }
+.rules[open] > summary { border-bottom: 2px solid var(--color-border); border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.rules[open] > summary .rules-chev { transform: rotate(180deg); }
+.rules > .stack { padding: 14px 16px 16px; }
+@media (prefers-reduced-motion: reduce) { .rules-chev { transition: none; } }
 .tally { margin: 2px 0; font-size: 18px; }
 
 /* Seen Jeem */

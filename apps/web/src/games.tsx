@@ -381,7 +381,7 @@ function AppRulesForm({ t, rules, onChange }: { t: Strings; rules: AppRules; onC
   );
   return (
     <details className="rules">
-      <summary>{t.houseRules}</summary>
+      <summary><span>{t.houseRules}</span><span className="rules-chev" aria-hidden="true">▾</span></summary>
       <div className="stack">
         <Stepper label={t.ruleDiscussion} value={rules.discussionMinutes} min={1} max={15} onChange={(n) => set({ discussionMinutes: n })} />
         <Choice label={t.ruleReveal} value={rules.revealRoleOnDeath} options={[["none", t.revealNone], ["team", t.revealTeam], ["full", t.revealFull]]} onChange={(v) => set({ revealRoleOnDeath: v })} />
