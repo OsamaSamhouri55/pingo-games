@@ -143,14 +143,14 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
             <button key={id} data-game={id} className="picker-card" aria-pressed={false} onClick={() => setGame(id)}>
               <img src={`/covers/${cover}.svg`} alt="" width={480} height={300} loading="lazy" />
               <strong>{STRINGS[lang][id]}</strong>
-              <span className="muted" lang={lang === "ar" ? "en" : "ar"}>{STRINGS[lang === "ar" ? "en" : "ar"][id]}</span>
+              {lang === "en" && <span className="muted" lang="ar">{STRINGS.ar[id]}</span>}
             </button>
           ))}
         </div>
       ) : (
         <div className="picker-head">
           <h3 ref={heading} tabIndex={-1}>
-            {STRINGS[lang][game]} <span className="muted" lang={lang === "ar" ? "en" : "ar"}>{STRINGS[lang === "ar" ? "en" : "ar"][game]}</span>
+            {STRINGS[lang][game]}{lang === "en" && <span className="muted" lang="ar"> {STRINGS.ar[game]}</span>}
           </h3>
           <button className="ghost" onClick={() => setGame(null)}>{t.changeGame}</button>
         </div>
@@ -348,7 +348,8 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
               <button key={r} className={`role-card ${counts[r] > 0 ? "on" : ""}`} aria-pressed={counts[r] > 0}
                 onClick={() => setCounts({ ...counts, [r]: counts[r] > 0 ? 0 : 1 })}>
                 <span className="role-badge" aria-hidden="true">{[...t.mafiaRoles[r]][0]}</span>
-                <span><strong>{t.mafiaRoles[r]}</strong> · {t.mafiaRoleHints[r]}</span>
+                <span className="role-text"><strong>{t.mafiaRoles[r]}</strong> · {t.mafiaRoleHints[r]}</span>
+                <span className="role-tick" aria-hidden="true">✓</span>
               </button>
             ))}
           </div>
