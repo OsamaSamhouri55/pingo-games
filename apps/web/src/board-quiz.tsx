@@ -2,6 +2,7 @@ import { PLAYABLE_CATEGORIES, type BQHostView, type BQPlayerView } from "@pingo/
 import { SJ_CATEGORIES, type Text } from "@pingo/game-seen-jeem";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { fmt, useCountdown } from "./ui";
+import { CategoryBoard, CategoryPicker } from "./quiz-board";
 
 // جاوب بالرقم: a 6 × 6 board (two each of 200 / 400 / 600) and two teams. The host reveals the answer and picks who answered.
 
@@ -12,37 +13,30 @@ const COLOURS = ["var(--color-team-1)", "var(--color-team-2)"];
 const tx = (x: Text | null | undefined, lang: Lang) => (x ? x[lang] : "");
 export const bqPlayableCategories = () => PLAYABLE_CATEGORIES.map((id) => SJ_CATEGORIES.find((c) => c.id === id)!);
 
-function Scoreboard({ v, t, highlight }: { v: View; t: Strings; highlight?: string | null }) {
+// onAdjust (the big screen only): the host corrects a team's score by 100.
+function Scoreboard({ v, t, highlight, onAdjust }: { v: View; t: Strings; highlight?: string | null; onAdjust?: (teamId: string, delta: number) => void }) {
   return (
     <div className="scoreboard">
       {v.teams.map((tm) => (
         <div key={tm.id} className={`score-chip ${highlight === tm.id ? "active" : ""}`} style={{ borderColor: COLOURS[tm.colour] }}>
           <span className="score-name" style={{ color: COLOURS[tm.colour] }}>{tm.name}</span>
-          <span className="score-value">{tm.score}</span>
+          {onAdjust ? (
+            <span className="qb-score">
+              <button className="qb-adj" aria-label={`${t.qbMinus} · ${tm.name}`} onClick={() => onAdjust(tm.id, -100)}>−</button>
+              <span className="score-value">{tm.score}</span>
+              <button className="qb-adj" aria-label={`${t.qbPlus} · ${tm.name}`} onClick={() => onAdjust(tm.id, 100)}>+</button>
+            </span>
+          ) : <span className="score-value">{tm.score}</span>}
         </div>
       ))}
     </div>
   );
 }
 
+// The board, as on the design: one card per category, its points beside it.
 function Grid({ v, lang, onPick }: { v: View; lang: Lang; onPick?: (ci: number, ri: number) => void }) {
-  return (
-    <div className="sj-board" style={{ gridTemplateColumns: `repeat(${v.categories.length}, minmax(0, 1fr))` }}>
-      {v.categories.map((c) => <div key={c.id} className="sj-cat">{c[lang]}</div>)}
-      {v.cells[0].map((_, row) =>
-        v.categories.map((_, ci) => {
-          const cell = v.cells[ci][row];
-          const active = !!onPick && !cell.used && !v.current;
-          return (
-            <button key={`${ci}-${row}`} className={`sj-cell ${cell.used ? "used" : ""}`} disabled={!active}
-              onClick={() => onPick?.(ci, row)}>
-              {cell.used ? "" : cell.value}
-            </button>
-          );
-        }),
-      )}
-    </div>
-  );
+  const cats = v.categories.map((c, ci) => ({ label: c[lang], cells: v.cells[ci] }));
+  return <CategoryBoard cats={cats} sides={[[0, 1, 2, 3, 4, 5], []]} onPick={onPick && !v.current ? onPick : undefined} />;
 }
 
 function Question({ v, t, lang }: { v: View; t: Strings; lang: Lang }) {
@@ -69,7 +63,7 @@ export function BoardQuizTable({ view: v, t, lang, send }: { view: BQHostView; t
   const c = v.current;
   return (
     <section className="stack">
-      <Scoreboard v={v} t={t} highlight={c?.answering?.teamId ?? v.turn} />
+      <Scoreboard v={v} t={t} highlight={c?.answering?.teamId ?? v.turn} onAdjust={(teamId, delta) => act("adjust", { teamId, delta })} />
       {v.done ? (
         <div className="sj-card stack">
           <p className="phase-title">🏆 {v.winners.length === 1 ? v.teams.find((x) => x.id === v.winners[0])!.name : t.tie}</p>
@@ -123,7 +117,8 @@ export function BoardQuizPhone({ view: v, t, lang, send }: { view: BQPlayerView;
     body = (
       <div className="card stack">
         <p className="big" style={{ margin: 0 }}>{t.bqPhoneYourPick}</p>
-        <Grid v={v} lang={lang} onPick={(ci, ri) => act("pick", { category: ci, row: ri })} />
+        <CategoryPicker cats={v.categories.map((c, ci) => ({ label: c[lang], cells: v.cells[ci] }))} t={t}
+          onConfirm={(ci, ri) => act("pick", { category: ci, row: ri })} />
       </div>
     );
   } else {

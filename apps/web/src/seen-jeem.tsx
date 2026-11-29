@@ -1,6 +1,7 @@
 import { SJ_CATEGORIES, type SJCategoryId, type SJHostView, type SJPlayerView, type Text } from "@pingo/game-seen-jeem";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { fmt, useCountdown } from "./ui";
+import { CategoryBoard } from "./quiz-board";
 
 // جاوب صح (Answer right), as on the show: no answer options. Teams buzz, answer out loud, the host judges.
 
@@ -24,14 +25,21 @@ function useNames(v: View, t: Strings) {
   return { player, team, colour };
 }
 
-function Scoreboard({ v, t, highlight }: { v: View; t: Strings; highlight?: string | null }) {
+// onAdjust (the big screen only): the host corrects a team's score by 100.
+function Scoreboard({ v, t, highlight, onAdjust }: { v: View; t: Strings; highlight?: string | null; onAdjust?: (teamId: string, delta: number) => void }) {
   const { team, colour, player } = useNames(v, t);
   return (
     <div className="scoreboard">
       {v.teams.map((tm) => (
         <div key={tm.id} className={`score-chip ${highlight === tm.id ? "active" : ""}`} style={{ borderColor: colour(tm.id) }}>
           <span className="score-name" style={{ color: colour(tm.id) }}>{team(tm.id)}</span>
-          <span className="score-value">{tm.score}</span>
+          {onAdjust ? (
+            <span className="qb-score">
+              <button className="qb-adj" aria-label={`${t.qbMinus} · ${team(tm.id)}`} onClick={() => onAdjust(tm.id, -100)}>−</button>
+              <span className="score-value">{tm.score}</span>
+              <button className="qb-adj" aria-label={`${t.qbPlus} · ${team(tm.id)}`} onClick={() => onAdjust(tm.id, 100)}>+</button>
+            </span>
+          ) : <span className="score-value">{tm.score}</span>}
           {!v.solo && <span className="muted small">{tm.members.map(player).join("، ")}</span>}
         </div>
       ))}
@@ -85,20 +93,11 @@ function Board({ v, t, lang, send }: { v: SJHostView; t: Strings; lang: Lang; se
   return (
     <div className="stack">
       <p className="big" style={{ color: colour(b.turn), margin: 0 }}>{fmt(t.boardTurn, { team: team(b.turn) })}</p>
-      <div className="sj-board" style={{ gridTemplateColumns: `repeat(${b.categories.length}, minmax(0, 1fr))` }}>
-        {b.categories.map((c) => <div key={c} className="sj-cat">{catName(c, lang)}</div>)}
-        {[0, 1, 2, 3, 4].map((row) =>
-          b.categories.map((_, ci) => {
-            const cell = b.cells[ci][row];
-            return (
-              <button key={`${ci}-${row}`} className={`sj-cell ${cell.used ? "used" : ""}`} disabled={cell.used || !send}
-                onClick={() => send?.({ type: "action", action: "pick", payload: { category: ci, row } })}>
-                {cell.used ? "" : cell.value}
-              </button>
-            );
-          }),
-        )}
-      </div>
+      <CategoryBoard
+        cats={b.categories.map((c, ci) => ({ label: catName(c, lang), cells: b.cells[ci] }))}
+        sides={[[0, 1, 2, 3, 4], []]}
+        onPick={send ? (ci, row) => send({ type: "action", action: "pick", payload: { category: ci, row } }) : undefined}
+      />
     </div>
   );
 }
@@ -165,7 +164,7 @@ export function SeenJeemTable({ view: v, t, lang, send }: { view: SJHostView; t:
   const act = (action: string, payload?: object) => send({ type: "action", action, payload });
   return (
     <section className="stack">
-      <Scoreboard v={v} t={t} highlight={c?.answering?.teamId ?? null} />
+      <Scoreboard v={v} t={t} highlight={c?.answering?.teamId ?? null} onAdjust={(teamId, delta) => act("adjust", { teamId, delta })} />
       {v.round === "done" ? <Winners v={v} t={t} /> : v.round === "final" ? <FinalTable v={v} t={t} lang={lang} send={send} /> : c ? (
         <>
           <QuestionCard v={v} t={t} lang={lang} />
