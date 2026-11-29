@@ -553,3 +553,26 @@ button.waiting { width: 100%; }
 .bq-lifelines { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .bq-lf { min-width: 96px; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 2px solid var(--color-accent); background: var(--color-surface); color: var(--color-accent); font-weight: 800; font-size: 18px; box-shadow: none; }
 .bq-lf:disabled { opacity: 1; text-decoration: line-through; border-color: var(--color-border); color: var(--color-muted); }
+
+/* Host header v2 (brief: host2 header_v2): one 44px row of controls, the hero with the join link and code tiles
+   under the headline, the QR card with its caption. */
+.topbar { align-items: center; padding-bottom: 20px; border-bottom: 2px solid var(--color-border); margin-bottom: 24px; }
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand-latin { font-size: 14px; font-weight: 800; letter-spacing: 0.08em; color: var(--color-muted); }
+.topbar-controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.topbar-controls > * { height: 44px; }
+.topbar .status, .topbar .session { height: 44px; padding: 0 14px; border: 2px solid var(--color-border-strong); border-radius: var(--radius-full); }
+.topbar .session { gap: 10px; padding: 0 6px 0 14px; }
+.topbar .session-out { min-height: 0; height: 36px; padding: 0 12px; }
+.icon-btn { width: 44px; min-height: 44px; height: 44px; padding: 0; display: grid; place-items: center; font-size: 20px; line-height: 1; border: 2px solid var(--color-border-strong); border-radius: var(--radius-md); }
+.seg { display: inline-flex; height: 44px; border: 2px solid var(--color-border-strong); border-radius: var(--radius-md); overflow: hidden; }
+.seg-btn { min-width: 48px; min-height: 0; height: 100%; padding: 0 12px; border-radius: 0; background: transparent; color: var(--color-text); font-weight: 800; box-shadow: none; }
+.seg-btn.on { background: var(--color-paper); color: var(--color-on-accent); }
+.tv-copy { display: grid; justify-items: start; }
+.tv-sub { margin: 0 0 14px; color: var(--color-muted); font-size: 20px; }
+.tv-copy .tv-url { display: inline-block; margin: 0 0 18px; padding: 8px 14px; border: 2px solid var(--color-border-strong); border-radius: 14px; font-size: 18px; color: var(--color-text); }
+.tv-copy .tv-code-tiles { justify-content: flex-start; margin: 0 0 22px; gap: 12px; }
+.tv-copy .tv-tile { width: 72px; height: 88px; font-size: 46px; border-radius: 16px; border-width: 3px; }
+.qr-card { margin: 0; display: grid; justify-items: center; gap: 10px; padding: 16px; border-radius: 20px; background: var(--color-paper); }
+.qr-card .qr { width: 208px; height: 208px; padding: 0; background: none; border-radius: 0; }
+.qr-card figcaption { color: var(--color-on-accent); font-weight: 800; font-size: 16px; }

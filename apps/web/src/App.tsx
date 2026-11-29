@@ -29,11 +29,13 @@ type Session = { user: { displayName: string } | null; signOut: () => void };
 const SessionContext = createContext<Session>({ user: null, signOut: () => {} });
 
 // Switches light and dark. Shows the mode it will switch to.
+// The theme is an icon button: ☀ switches to light, ☾ switches to dark. The label says what it does.
 function ThemeButton({ t }: { t: Strings }) {
   const [theme, setTheme] = useState<Theme>(currentTheme);
   return (
-    <button className="lang ghost" onClick={() => setTheme(toggleTheme())} aria-label={t.themeToggle}>
-      {theme === "dark" ? t.themeLight : t.themeDark}
+    <button className="icon-btn ghost" onClick={() => setTheme(toggleTheme())} aria-label={t.themeToggle}
+      title={theme === "dark" ? t.themeLight : t.themeDark}>
+      <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
     </button>
   );
 }
@@ -42,8 +44,8 @@ function TopBar({ t, toggle, status }: { t: Strings; toggle: () => void; status?
   const { user, signOut } = useContext(SessionContext);
   return (
     <header className="topbar">
-      <h1 className="brand">{t.appName}</h1>
-      <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+      <h1 className="brand">{t.appName}{t.appName !== "Pingo" && <span className="brand-latin">PINGO</span>}</h1>
+      <div className="topbar-controls">
         {status && (
           <span className="status">
             <span className={`dot ${status === "open" ? "open" : ""}`} />
@@ -57,7 +59,13 @@ function TopBar({ t, toggle, status }: { t: Strings; toggle: () => void; status?
           </span>
         )}
         <ThemeButton t={t} />
-        <button className="lang ghost" onClick={toggle} aria-label="language">{t.langSwitch}</button>
+        {/* Language: a two-segment control; the active one is shown filled. */}
+        <div className="seg" role="group" aria-label={t.langLabel}>
+          <button className={`seg-btn ${t.appName === "Pingo" ? "on" : ""}`} aria-pressed={t.appName === "Pingo"}
+            onClick={() => t.appName !== "Pingo" && toggle()}>EN</button>
+          <button className={`seg-btn ${t.appName !== "Pingo" ? "on" : ""}`} aria-pressed={t.appName !== "Pingo"}
+            onClick={() => t.appName === "Pingo" && toggle()}>ع</button>
+        </div>
       </div>
     </header>
   );
@@ -273,14 +281,20 @@ function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
         <div className="tv-copy">
           <span className="tv-chip">{fmt(t.playersOf, { n: players.length, max: LOBBY_MAX })}</span>
           <h2 className="tv-headline">{t.lobbyHeadline}</h2>
-          <p className="tv-url" dir="ltr">{joinUrl.replace(/^https?:\/\//, "")} · {code}</p>
+          <p className="tv-sub">{t.lobbySub}</p>
+          <p className="tv-url" dir="ltr">{joinUrl.replace(/^https?:\/\//, "")}</p>
+          <div className="tv-code-tiles" dir="ltr" aria-label={t.roomCode}>
+            {[...code].map((c, i) => <span key={i} className="tv-tile">{c}</span>)}
+          </div>
           <button className="primary tv-pick" onClick={() => document.getElementById("game-picker")?.scrollIntoView({ behavior: "smooth" })}>{t.pickGame}</button>
         </div>
-        {qr && <img className="qr" src={qr} alt={joinUrl} />}
+        {qr && (
+          <figure className="qr-card">
+            <img className="qr" src={qr} alt={joinUrl} />
+            <figcaption>{t.qrCaption}</figcaption>
+          </figure>
+        )}
       </section>
-      <div className="tv-code-tiles" dir="ltr" aria-label={t.roomCode}>
-        {[...code].map((c, i) => <span key={i} className="tv-tile">{c}</span>)}
-      </div>
       <section className="tv-players-row" aria-label={t.players}>
         {players.length === 0 && <p className="muted">{t.noPlayers}</p>}
         {players.map((p) => (
