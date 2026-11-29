@@ -19,7 +19,9 @@ Last updated: 29 Nov 2026
 - M0–M4 done. M5 (game screens): Mafia, Al-Dakheel, Fill the list, Charades, Who am I, Drawing, Word chain, Five right, Letters and
   Secret Hitler redesigned (29 Nov). Letters gained tile exchange, a "word not accepted" notice (only that player sees it) and a bingo screen;
   the Letters board is always right to left so Arabic words read correctly in English mode.
-- Next: Cipher (new game), then the Answer Right and board quiz screens; then M6 (results, history, state screens), M7, M8.
+- Cipher (شفرة), new original team game: built 29 Nov (engine, server, setup, phone and TV screens, leak tests, browser test).
+  Name still needs the trademark check from the rules file before release. Team names are Red and Green.
+- Next: the Answer Right and board quiz screens; then M6 (results, history, state screens), M7, M8.
 - Letters premium squares from the design (green corners, red diagonals): owner decided 29 Nov to leave them out. Only the centre double stays.
 
 ## Games
