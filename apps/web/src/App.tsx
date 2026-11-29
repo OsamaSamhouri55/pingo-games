@@ -451,6 +451,22 @@ function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
     if (body?.exists) go(`/join/${code}`);
     else setBad(true);
   };
+  // Design: "Room no longer exists" (states): a full screen with Pingo, the reason and a way to try another code.
+  if (bad) {
+    return (
+      <main className="shell auth-signup">
+        <TopBar t={t} toggle={toggle} />
+        <div className="state-screen" role="alert">
+          <img src="/pingo/expr-sad.svg" alt="" width={120} height={150} />
+          <h2>{t.roomNotFound}</h2>
+          <p className="muted">{t.roomNotFoundHint}</p>
+        </div>
+        <div className="auth-foot">
+          <button className="primary" style={{ width: "100%" }} onClick={() => { setBad(false); setCode(""); }}>{t.tryAgain}</button>
+        </div>
+      </main>
+    );
+  }
   return (
     <main className="shell auth-signup">
       <TopBar t={t} toggle={toggle} />
