@@ -16,8 +16,10 @@ import { FiveRightPhone, FiveRightTable } from "./five-right";
 import { ScalePhone, ScaleTable } from "./scale";
 import { OneHintPhone, OneHintTable } from "./one-hint";
 import { AuctionPhone, AuctionTable } from "./auction";
+import { CipherPhone, CipherTable } from "./cipher";
 import { DakheelPhone, DakheelTable } from "./dakheel";
 import type { AuctionHostView, AuctionPlayerView } from "@pingo/game-auction";
+import type { CipherHostView, CipherPlayerView } from "@pingo/game-cipher";
 import type { HintHostView, HintPlayerView } from "@pingo/game-one-hint";
 import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale";
 import { LettersPhone, LettersTable } from "./letters";
@@ -56,8 +58,13 @@ function designCounts(players: number): RoleCounts {
 }
 
 export function GameSetup({ t, players, send, error }: { t: Strings; players: LobbyPlayer[]; send: Send; error: string }) {
-  const [game, setGame] = useState<"mafia" | "dakheel" | "seenJeem" | "fillList" | "secretHitler" | "boardQuiz" | "charades" | "whoAmI" | "drawing" | "wordChain" | "fiveRight" | "letters" | "scale" | "oneHint" | "auction">("seenJeem");
+  const [game, setGame] = useState<"mafia" | "dakheel" | "seenJeem" | "fillList" | "secretHitler" | "boardQuiz" | "charades" | "whoAmI" | "drawing" | "wordChain" | "fiveRight" | "letters" | "scale" | "oneHint" | "auction" | "cipher">("seenJeem");
   const [scRounds, setScRounds] = useState(4);
+  const [cpRandom, setCpRandom] = useState(true);
+  const [cpSpies, setCpSpies] = useState<[string, string]>(["", ""]);
+  const [cpTimer, setCpTimer] = useState(false);
+  const [cpClue, setCpClue] = useState(60);
+  const [cpGuess, setCpGuess] = useState(60);
   const [wcLives, setWcLives] = useState(3);
   const [ltSeconds, setLtSeconds] = useState(90);
   const [auRounds, setAuRounds] = useState(6);
@@ -116,7 +123,7 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
   return (
     <section className="card stack setup">
       <div className="chips" role="tablist">
-        {(["seenJeem", "boardQuiz", "letters", "fiveRight", "scale", "oneHint", "auction", "drawing", "wordChain", "charades", "whoAmI", "fillList", "secretHitler", "dakheel", "mafia"] as const).map((g) => (
+        {(["seenJeem", "boardQuiz", "letters", "fiveRight", "scale", "oneHint", "auction", "cipher", "drawing", "wordChain", "charades", "whoAmI", "fillList", "secretHitler", "dakheel", "mafia"] as const).map((g) => (
           <button key={g} role="tab" aria-selected={game === g} className={game === g ? "primary" : "ghost"} onClick={() => setGame(g)}>{t[g]}</button>
         ))}
       </div>
@@ -129,6 +136,37 @@ export function GameSetup({ t, players, send, error }: { t: Strings; players: Lo
           <SettingNote>{t.ltBingoNote}</SettingNote>
           <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : players.length > 4 ? t.ltTooMany : error}</p>
           <button className="primary" disabled={players.length < 2 || players.length > 4} onClick={() => send({ type: "start", game: "letters", config: { turnSeconds: ltSeconds, dictionary: ltDictionary } })}>{t.startGame}</button>
+        </>
+      ) : game === "cipher" ? (
+        <>
+          <Toggle label={t.cpSpyRandom} value={cpRandom} onChange={setCpRandom} />
+          {!cpRandom && ([0, 1] as const).map((team) => (
+            <div key={team} className="stack" style={{ gap: 6 }}>
+              <span className="stepper-label">{team === 0 ? t.cpSpyRed : t.cpSpyGreen}</span>
+              <div className="chips">
+                {players.map((p) => (
+                  <button key={p.playerId} className={cpSpies[team] === p.playerId ? "primary" : "ghost"} aria-pressed={cpSpies[team] === p.playerId}
+                    disabled={cpSpies[team === 0 ? 1 : 0] === p.playerId}
+                    onClick={() => setCpSpies(team === 0 ? [p.playerId, cpSpies[1]] : [cpSpies[0], p.playerId])}>{p.name}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <Toggle label={t.cpTimer} value={cpTimer} onChange={setCpTimer} />
+          {cpTimer && <Stepper label={t.cpClueSeconds} value={cpClue} min={20} max={180} step={10} onChange={setCpClue} />}
+          {cpTimer && <Stepper label={t.cpGuessSeconds} value={cpGuess} min={20} max={180} step={10} onChange={setCpGuess} />}
+          <SettingNote>{t.cpBankNote}</SettingNote>
+          {(() => {
+            const spiesOk = cpRandom || (cpSpies[0] && cpSpies[1] && players.some((p) => p.playerId === cpSpies[0]) && players.some((p) => p.playerId === cpSpies[1]));
+            const problem = players.length < 4 ? fmt(t.needMin, { min: 4, have: players.length }) : players.length > 10 ? t.cpTooMany : !spiesOk ? t.cpPickSpies : "";
+            return (
+              <>
+                <p className="error" role="alert" aria-live="polite">{problem || error}</p>
+                <button className="primary" disabled={!!problem} onClick={() => send({ type: "start", game: "cipher",
+                  config: { timer: cpTimer, clueSeconds: cpClue, guessSeconds: cpGuess, spymasters: cpRandom ? null : cpSpies } })}>{t.startGame}</button>
+              </>
+            );
+          })()}
         </>
       ) : game === "auction" ? (
         <>
@@ -337,10 +375,11 @@ function AppRulesForm({ t, rules, onChange }: { t: Strings; rules: AppRules; onC
 const nameOf = (n: Name | undefined, lang: Lang) => (n ? n[lang] : "");
 
 // ---------------- TV views ----------------
-export function GameTable({ view, t, lang, send }: { view: MafiaHostView | AppHostView | DakheelHostView | SJHostView | FLHostView | SHHostView | BQHostView | CharadesHostView | WAIHostView | DrawHostView | WordChainHostView | FiveHostView | LettersHostView | ScaleHostView | HintHostView | AuctionHostView; t: Strings; lang: Lang; send: Send }) {
+export function GameTable({ view, t, lang, send }: { view: MafiaHostView | AppHostView | DakheelHostView | SJHostView | FLHostView | SHHostView | BQHostView | CharadesHostView | WAIHostView | DrawHostView | WordChainHostView | FiveHostView | LettersHostView | ScaleHostView | HintHostView | AuctionHostView | CipherHostView; t: Strings; lang: Lang; send: Send }) {
   if (view.game === "scale") return <ScaleTable view={view} t={t} lang={lang} send={send} />;
   if (view.game === "oneHint") return <OneHintTable view={view} t={t} send={send} />;
   if (view.game === "auction") return <AuctionTable view={view} t={t} lang={lang} send={send} />;
+  if (view.game === "cipher") return <CipherTable view={view} t={t} send={send} />;
   if (view.game === "letters") return <LettersTable view={view} t={t} send={send} />;
   if (view.game === "fiveRight") return <FiveRightTable view={view} t={t} send={send} />;
   if (view.game === "wordChain") return <WordChainTable view={view} t={t} send={send} />;
@@ -378,13 +417,14 @@ export function GameTable({ view, t, lang, send }: { view: MafiaHostView | AppHo
 // ---------------- phone views ----------------
 export function GamePhone({ view, t, lang, send }: {
   view: MafiaPlayerView | MafiaNarratorView | MafiaHostView | AppPlayerView | AppHostView | DakheelPlayerView | DakheelHostView
-    | SJPlayerView | SJHostView | FLPlayerView | FLHostView | SHPlayerView | SHHostView | BQPlayerView | BQHostView | CharadesPlayerView | CharadesHostView | WAIPlayerView | WAIHostView | DrawPlayerView | DrawHostView | WordChainPlayerView | WordChainHostView | FivePlayerView | FiveHostView | LettersPlayerView | LettersHostView | ScalePlayerView | ScaleHostView | HintPlayerView | HintHostView | AuctionPlayerView | AuctionHostView;
+    | SJPlayerView | SJHostView | FLPlayerView | FLHostView | SHPlayerView | SHHostView | BQPlayerView | BQHostView | CharadesPlayerView | CharadesHostView | WAIPlayerView | WAIHostView | DrawPlayerView | DrawHostView | WordChainPlayerView | WordChainHostView | FivePlayerView | FiveHostView | LettersPlayerView | LettersHostView | ScalePlayerView | ScaleHostView | HintPlayerView | HintHostView | AuctionPlayerView | AuctionHostView | CipherPlayerView | CipherHostView;
   t: Strings; lang: Lang; send: Send;
 }) {
   if (view.kind === "table") return <p className="card">{t.watching}</p>;
   if (view.game === "scale") return <ScalePhone view={view} t={t} lang={lang} send={send} />;
   if (view.game === "oneHint") return <OneHintPhone view={view} t={t} send={send} />;
   if (view.game === "auction") return <AuctionPhone view={view} t={t} lang={lang} send={send} />;
+  if (view.game === "cipher") return <CipherPhone view={view} t={t} send={send} />;
   if (view.game === "letters") return <LettersPhone view={view} t={t} send={send} />;
   if (view.game === "fiveRight") return <FiveRightPhone view={view} t={t} send={send} />;
   if (view.game === "wordChain") return <WordChainPhone view={view} t={t} send={send} />;

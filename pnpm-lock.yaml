@@ -26,6 +26,9 @@ importers:
       '@pingo/game-charades':
         specifier: workspace:*
         version: link:../../packages/games/charades
+      '@pingo/game-cipher':
+        specifier: workspace:*
+        version: link:../../packages/games/cipher
       '@pingo/game-dakheel':
         specifier: workspace:*
         version: link:../../packages/games/dakheel
@@ -93,6 +96,9 @@ importers:
       '@pingo/game-charades':
         specifier: workspace:*
         version: link:../../packages/games/charades
+      '@pingo/game-cipher':
+        specifier: workspace:*
+        version: link:../../packages/games/cipher
       '@pingo/game-dakheel':
         specifier: workspace:*
         version: link:../../packages/games/dakheel
@@ -203,6 +209,19 @@ importers:
         version: 2.1.9(@types/node@26.6.11)
 
   packages/games/charades:
+    dependencies:
+      '@pingo/engine':
+        specifier: workspace:*
+        version: link:../../engine
+    devDependencies:
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.0
+        version: 2.1.9(@types/node@26.6.11)
+
+  packages/games/cipher:
     dependencies:
       '@pingo/engine':
         specifier: workspace:*

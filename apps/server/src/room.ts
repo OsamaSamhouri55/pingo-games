@@ -16,6 +16,7 @@ import * as fr from "@pingo/game-five-right";
 import * as sc from "@pingo/game-scale";
 import * as oh from "@pingo/game-one-hint";
 import * as au from "@pingo/game-auction";
+import * as cp from "@pingo/game-cipher";
 import * as lt from "@pingo/game-letters";
 
 // One Durable Object per room (WebSocket Hibernation API). The server is the referee:
@@ -41,6 +42,7 @@ type Game =
   | { id: "scale"; state: sc.ScaleState }
   | { id: "oneHint"; state: oh.HintState }
   | { id: "auction"; state: au.AuctionState }
+  | { id: "cipher"; state: cp.CipherState }
   | { id: "letters"; state: lt.LettersState };
 interface Attachment { playerId: string | null; screen?: boolean; userId?: string | null }
 
@@ -62,7 +64,7 @@ function gameDone(g: Game): boolean {
     case "fiveRight": return s.stage === "done";
     case "auction": return s.stage === "done";
     case "secretHitler": case "mafiaApp": return s.phase === "ended";
-    case "boardQuiz": case "charades": case "whoAmI": case "drawing": case "wordChain": case "letters": case "scale": case "oneHint": return !!s.done;
+    case "boardQuiz": case "charades": case "whoAmI": case "drawing": case "wordChain": case "letters": case "scale": case "oneHint": case "cipher": return !!s.done;
     default: return false;
   }
 }
@@ -156,6 +158,7 @@ export class Room {
     if (game.id === "scale") return id ? sc.playerView(game.state, id) : sc.hostView(game.state);
     if (game.id === "oneHint") return id ? oh.playerView(game.state, id) : oh.hostView(game.state);
     if (game.id === "auction") return id ? au.playerView(game.state, id) : au.hostView(game.state);
+    if (game.id === "cipher") return id ? cp.playerView(game.state, id) : cp.hostView(game.state);
     if (game.id === "letters") return id ? lt.playerView(game.state, id) : lt.hostView(game.state);
     return id ? dakheel.playerView(game.state, id) : dakheel.hostView(game.state);
   }
@@ -187,6 +190,7 @@ export class Room {
       case "seenJeem": return sj.questionsUsed(game.state);
       case "boardQuiz": return bq.questionsUsed(game.state);
       case "charades": return game.state.used;
+      case "cipher": return game.state.used;
       case "drawing": return game.state.used;
       case "whoAmI": return game.state.used;
       case "fiveRight": return game.state.prompts.map(fr.promptKey);
@@ -297,6 +301,10 @@ export class Room {
         const r = lt.setup(players, rng, lt.parseConfig(msg.config), Date.now());
         if (!r.ok) return this.send(ws, { type: "error", message: r.error });
         await this.saveGame({ id: "letters", state: r.state });
+      } else if (msg.game === "cipher") {
+        const r = cp.setup(players, cp.parseConfig(msg.config), rng, Date.now(), await this.seenFor(lobby));
+        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
+        await this.saveGame({ id: "cipher", state: r.state });
       } else if (msg.game === "auction") {
         const r = au.setup(players, au.parseConfig(msg.config), rng, Date.now());
         if (!r.ok) return this.send(ws, { type: "error", message: r.error });
@@ -375,6 +383,10 @@ export class Room {
         const next = lt.act(game.state, att.playerId, msg.action, msg.payload, { dictionary: lt.DICTIONARY, now: Date.now(), isHost, rng: createRng(seed()) });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "letters", state: next });
+      } else if (game.id === "cipher") {
+        const next = cp.act(game.state, att.playerId, isHost, msg.action, msg.payload, { now: Date.now() });
+        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
+        await this.saveGame({ id: "cipher", state: next });
       } else if (game.id === "auction") {
         const next = au.act(game.state, att.playerId, isHost, msg.action, msg.payload, { now: Date.now() });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });

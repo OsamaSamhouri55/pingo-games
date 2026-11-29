@@ -14,6 +14,7 @@
   "dependencies": {
     "@pingo/engine": "workspace:*",
     "@pingo/game-auction": "workspace:*",
+    "@pingo/game-cipher": "workspace:*",
     "@pingo/game-board-quiz": "workspace:*",
     "@pingo/game-charades": "workspace:*",
     "@pingo/game-dakheel": "workspace:*",

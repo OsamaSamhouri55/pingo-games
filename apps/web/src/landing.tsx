@@ -20,7 +20,7 @@ export const LANDING_GAMES: LandingGame[] = [
   { id: "five-right", name: { ar: "خمسة صح", en: "Five right" }, description: { ar: "أول فريق يجمع خمس إجابات صح يفوز.", en: "The first team to find five correct answers wins." }, status: "live" },
   { id: "letters", name: { ar: "حروف", en: "Letters" }, description: { ar: "لعبة كلمات بالبلاط على لوحة 15×15، كل كلمة لازم تكون في القاموس.", en: "A word-tile game on a 15×15 board; every word must be in the dictionary." }, status: "live" },
   { id: "auction", name: { ar: "المزاد", en: "Auction" }, description: { ar: "بطاقات جوايز قيمتها مخفية، والمزايدة تحدد من يكسبها.", en: "Prize cards with hidden values; bidding decides who wins each one." }, status: "live" },
-  { id: "cipher", name: { ar: "شفرة", en: "Cipher" }, description: { ar: "لعبة كلمات للفرق: كلمة تلميح وعدد، والعميل يخمّن الكلمات.", en: "A word-grid team game: one clue and a number; operatives guess the words." }, status: "soon" },
+  { id: "cipher", name: { ar: "شفرة", en: "Cipher" }, description: { ar: "لعبة كلمات للفرق: كلمة تلميح وعدد، والعميل يخمّن الكلمات.", en: "A word-grid team game: one clue and a number; operatives guess the words." }, status: "live" },
   { id: "answer-right", name: { ar: "جاوب صح", en: "Answer Right" }, description: { ar: "أسئلة متنوعة، أول من يضغط بزّ يجاوب.", en: "Mixed questions; the first to buzz answers." }, status: "live" },
   { id: "board-quiz", name: { ar: "جاوب بالرقم", en: "Board quiz" }, description: { ar: "لوحة فئات وقيم، كل فريق يختار خانة ويجاوب.", en: "A board of categories and values; teams pick a cell and answer." }, status: "live" },
 ];
