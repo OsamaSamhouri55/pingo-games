@@ -60,3 +60,34 @@ test("board quiz: ×2 is used before the cell is picked, once", async ({ browser
   await expect(dbl).toHaveCount(0);   // ×2 is only offered before a cell is chosen
   for (const c of [host, ...phones]) await c.context.close();
 });
+
+// Board quiz on the phone: the team on turn picks a cell on its phone, then uses Run from that phone.
+test("board quiz phone: the team on turn picks a cell and uses Run on its phone", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const host = await newPlayerContext(browser);
+  const code = await openHostRoom(host.page);
+  const phones = [];
+  for (const n of ["Ali", "Sara", "Omar", "Lina"]) {
+    const p = await newPlayerContext(browser);
+    await joinAs(p.page, code, n);
+    phones.push(p);
+  }
+  await host.page.locator('[data-game="boardQuiz"]').click();
+  const cats = host.page.locator(".bq-tile");
+  for (let i = 0; i < 6; i++) await cats.nth(i).click();
+  await host.page.getByRole("button", { name: "Start game" }).click();
+
+  // the phone of the team on turn shows the picker
+  let picker = null;
+  for (let round = 0; round < 30 && !picker; round++) {
+    for (const p of phones) if (await p.page.getByText("Pick a number on the board", { exact: false }).first().isVisible().catch(() => false)) picker = p;
+    if (!picker) await host.page.waitForTimeout(300);
+  }
+  expect(picker).not.toBeNull();
+  await picker.page.locator(".qb-pill").first().click();
+  await picker.page.getByRole("button", { name: "Confirm cell" }).click();
+  await expect(picker.page.getByRole("button", { name: /^Run/ })).toBeVisible({ timeout: 10000 });
+  await picker.page.getByRole("button", { name: /^Run/ }).click();
+  await expect(picker.page.getByRole("button", { name: /^Run/ })).toHaveCount(0);
+  for (const c of [host, ...phones]) await c.context.close();
+});
