@@ -1,0 +1,644 @@
+{
+  "_note": "Host game settings (HOST_ALL_GAMES_PLAN.md). Only confirmed options are listed; PROPOSED options are left out until the owner signs them off. Icons are names in public/host/icons. Steppers have min, max and default.",
+  "games": [
+    {
+      "slug": "mafia",
+      "id": "mafia",
+      "minPlayers": 5,
+      "teamMode": false,
+      "groups": [
+        {
+          "type": "cards",
+          "key": "mafiaCount",
+          "label": "عدد المافيا",
+          "default": "2",
+          "options": [
+            {
+              "value": "1",
+              "title": "1",
+              "icon": "mask"
+            },
+            {
+              "value": "2",
+              "title": "2",
+              "icon": "mask"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "sheikh",
+          "label": "دور الشيخ (تحقيق)",
+          "default": "yes",
+          "options": [
+            {
+              "value": "yes",
+              "title": "نعم",
+              "icon": "eye"
+            },
+            {
+              "value": "no",
+              "title": "لا",
+              "icon": "cards"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "queen",
+          "label": "دور الملكة (الحماية)",
+          "default": "yes",
+          "options": [
+            {
+              "value": "yes",
+              "title": "نعم",
+              "icon": "shield"
+            },
+            {
+              "value": "no",
+              "title": "لا",
+              "icon": "cards"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "sniper",
+          "label": "دور القنّاص",
+          "default": "yes",
+          "options": [
+            {
+              "value": "yes",
+              "title": "نعم",
+              "icon": "star"
+            },
+            {
+              "value": "no",
+              "title": "لا",
+              "icon": "cards"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "jack",
+          "label": "دور جاك",
+          "default": "yes",
+          "options": [
+            {
+              "value": "yes",
+              "title": "نعم",
+              "icon": "skull"
+            },
+            {
+              "value": "no",
+              "title": "لا",
+              "icon": "cards"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "queenSelf",
+          "label": "حماية الملكة لنفسها",
+          "default": "once",
+          "options": [
+            {
+              "value": "never",
+              "title": "أبداً"
+            },
+            {
+              "value": "once",
+              "title": "مرة واحدة"
+            },
+            {
+              "value": "always",
+              "title": "دائماً"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "narrator",
+          "label": "المحاور",
+          "default": "app",
+          "options": [
+            {
+              "value": "app",
+              "title": "التطبيق يحكي",
+              "icon": "mic"
+            },
+            {
+              "value": "human",
+              "title": "مضيف يحكي",
+              "icon": "p1"
+            }
+          ]
+        }
+      ],
+      "hint": "يتطلب ٥ لاعبين على الأقل"
+    },
+    {
+      "slug": "al-dakheel",
+      "id": "dakheel",
+      "minPlayers": 3,
+      "teamMode": false,
+      "groups": [
+        {
+          "type": "cards",
+          "key": "spies",
+          "label": "عدد الجواسيس",
+          "default": "1",
+          "options": [
+            {
+              "value": "1",
+              "title": "١",
+              "icon": "mask"
+            },
+            {
+              "value": "2",
+              "title": "٢",
+              "icon": "mask",
+              "minPlayers": 8
+            }
+          ],
+          "note": "٢ جاسوس من ٨ لاعبين"
+        },
+        {
+          "type": "cards",
+          "key": "seconds",
+          "label": "مدة الجولة",
+          "default": "120",
+          "options": [
+            {
+              "value": "300",
+              "title": "٥ د",
+              "icon": "clock"
+            },
+            {
+              "value": "480",
+              "title": "٨ د",
+              "icon": "clock"
+            },
+            {
+              "value": "600",
+              "title": "١٠ د",
+              "icon": "clock"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "secret-cabinet",
+      "id": "secretHitler",
+      "minPlayers": 5,
+      "maxPlayers": 10,
+      "teamMode": false,
+      "groups": [
+        {
+          "type": "cards",
+          "key": "reveal",
+          "label": "كشف الدور عند الإقصاء",
+          "default": "none",
+          "options": [
+            {
+              "value": "none",
+              "title": "لا أحد",
+              "icon": "lock"
+            },
+            {
+              "value": "team",
+              "title": "الفريق فقط",
+              "icon": "p2"
+            },
+            {
+              "value": "full",
+              "title": "الدور كامل",
+              "icon": "eye"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "narrator",
+          "label": "المحاور",
+          "default": "app",
+          "options": [
+            {
+              "value": "app",
+              "title": "التطبيق",
+              "icon": "mic"
+            },
+            {
+              "value": "human",
+              "title": "مضيف",
+              "icon": "p1"
+            }
+          ]
+        }
+      ],
+      "hint": "٥ إلى ١٠ لاعبين"
+    },
+    {
+      "slug": "fill-list",
+      "id": "fillList",
+      "minPlayers": 2,
+      "teamMode": false,
+      "groups": [
+        {
+          "type": "cards",
+          "key": "mode",
+          "label": "طريقة اللعب",
+          "default": "turns",
+          "options": [
+            {
+              "value": "turns",
+              "title": "الدور بالدور",
+              "icon": "letters"
+            },
+            {
+              "value": "race",
+              "title": "سباق الفرق",
+              "icon": "trophy"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "raceSeconds",
+          "label": "وقت سباق الفرق",
+          "default": "90",
+          "showIf": {
+            "key": "mode",
+            "value": "race"
+          },
+          "options": [
+            {
+              "value": "90",
+              "title": "٩٠ ث",
+              "icon": "clock"
+            }
+          ]
+        }
+      ],
+      "teamGroup": {
+        "showIf": {
+          "key": "mode",
+          "value": "race"
+        }
+      }
+    },
+    {
+      "slug": "charades",
+      "id": "charades",
+      "minPlayers": 2,
+      "teamMode": true,
+      "groups": []
+    },
+    {
+      "slug": "who-am-i",
+      "id": "whoAmI",
+      "minPlayers": 2,
+      "teamMode": false,
+      "groups": []
+    },
+    {
+      "slug": "drawing",
+      "id": "drawing",
+      "minPlayers": 3,
+      "teamMode": true,
+      "groups": []
+    },
+    {
+      "slug": "word-chain",
+      "id": "wordChain",
+      "minPlayers": 2,
+      "teamMode": false,
+      "groups": [
+        {
+          "type": "cards",
+          "key": "lives",
+          "label": "عدد الأرواح لكل لاعب",
+          "default": "3",
+          "options": [
+            {
+              "value": "2",
+              "title": "٢",
+              "icon": "ticket"
+            },
+            {
+              "value": "3",
+              "title": "٣",
+              "icon": "ticket"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "five-right",
+      "id": "fiveRight",
+      "minPlayers": 2,
+      "teamMode": true,
+      "groups": []
+    },
+    {
+      "slug": "letters",
+      "id": "letters",
+      "minPlayers": 2,
+      "maxPlayers": 4,
+      "teamMode": false,
+      "groups": [
+        {
+          "type": "cards",
+          "key": "dictionary",
+          "label": "التحقق من الكلمات بالقاموس",
+          "default": "yes",
+          "options": [
+            {
+              "value": "yes",
+              "title": "نعم",
+              "icon": "letters"
+            },
+            {
+              "value": "no",
+              "title": "لا",
+              "icon": "lock"
+            }
+          ]
+        }
+      ],
+      "fixedInfo": "٤ لاعبين كحد أقصى · المربع الأوسط مضاعف"
+    },
+    {
+      "slug": "auction",
+      "id": "auction",
+      "minPlayers": 3,
+      "teamMode": false,
+      "groups": [
+        {
+          "type": "stepper",
+          "key": "rounds",
+          "label": "عدد الجولات",
+          "min": 4,
+          "max": 8,
+          "default": 6
+        },
+        {
+          "type": "cards",
+          "key": "coins",
+          "label": "رصيد العملات",
+          "default": "100",
+          "options": [
+            {
+              "value": "100",
+              "title": "١٠٠",
+              "icon": "coins"
+            },
+            {
+              "value": "200",
+              "title": "٢٠٠",
+              "icon": "coins"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "bidSeconds",
+          "label": "وقت المزايدة",
+          "default": "20",
+          "options": [
+            {
+              "value": "10",
+              "title": "١٠ ث",
+              "icon": "hourglass"
+            },
+            {
+              "value": "20",
+              "title": "٢٠ ث",
+              "icon": "hourglass"
+            },
+            {
+              "value": "30",
+              "title": "٣٠ ث",
+              "icon": "hourglass"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "cipher",
+      "id": "cipher",
+      "minPlayers": 4,
+      "maxPlayers": 10,
+      "teamMode": true,
+      "fixedRow": "فريقان · لوحة ٥×٥ · ٩ كلمات لكل فريق",
+      "groups": [],
+      "hint": "٤ لاعبين على الأقل (فريقان)"
+    },
+    {
+      "slug": "answer-right",
+      "id": "seenJeem",
+      "minPlayers": 2,
+      "teamMode": true,
+      "groups": [
+        {
+          "type": "cards",
+          "key": "teams",
+          "label": "عدد الفرق",
+          "default": "2",
+          "options": [
+            {
+              "value": "0",
+              "title": "كل واحد لحاله",
+              "icon": "p1"
+            },
+            {
+              "value": "2",
+              "title": "2",
+              "icon": "p2"
+            },
+            {
+              "value": "3",
+              "title": "3",
+              "icon": "p3"
+            },
+            {
+              "value": "4",
+              "title": "4"
+            },
+            {
+              "value": "5",
+              "title": "5"
+            },
+            {
+              "value": "6",
+              "title": "6"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "quick",
+          "label": "الأسئلة السريعة",
+          "default": "yes",
+          "options": [
+            {
+              "value": "yes",
+              "title": "نعم",
+              "sub": "سؤال سريع قبل كل جولة",
+              "icon": "bolt"
+            },
+            {
+              "value": "no",
+              "title": "لا",
+              "sub": "بدون أسئلة سريعة",
+              "icon": "cards"
+            }
+          ]
+        },
+        {
+          "type": "stepper",
+          "key": "quickCount",
+          "label": "عدد الأسئلة السريعة",
+          "min": 3,
+          "max": 15,
+          "default": 10,
+          "showIf": {
+            "key": "quick",
+            "value": "yes"
+          }
+        },
+        {
+          "type": "cards",
+          "key": "board",
+          "label": "لوحة الفئات",
+          "default": "yes",
+          "options": [
+            {
+              "value": "yes",
+              "title": "نعم",
+              "sub": "لوحة بالفئات",
+              "icon": "grid"
+            },
+            {
+              "value": "no",
+              "title": "لا",
+              "sub": "سؤال واحد",
+              "icon": "check"
+            }
+          ]
+        },
+        {
+          "type": "stepper",
+          "key": "doubles",
+          "label": "الخانات المضاعفة",
+          "min": 0,
+          "max": 2,
+          "default": 1,
+          "showIf": {
+            "key": "board",
+            "value": "yes"
+          }
+        },
+        {
+          "type": "cards",
+          "key": "answerSeconds",
+          "label": "وقت الإجابة",
+          "default": "30",
+          "options": [
+            {
+              "value": "15",
+              "title": "١٥ ث",
+              "icon": "clock"
+            },
+            {
+              "value": "30",
+              "title": "٣٠ ث",
+              "icon": "clock"
+            },
+            {
+              "value": "45",
+              "title": "٤٥ ث",
+              "icon": "clock"
+            },
+            {
+              "value": "60",
+              "title": "٦٠ ث",
+              "icon": "clock"
+            }
+          ]
+        },
+        {
+          "type": "cards",
+          "key": "judge",
+          "label": "الحكم",
+          "default": "screen",
+          "options": [
+            {
+              "value": "screen",
+              "title": "الشاشة",
+              "sub": "الشاشة تحكم الإجابات",
+              "icon": "screen"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "board-quiz",
+      "id": "boardQuiz",
+      "minPlayers": 2,
+      "teamMode": true,
+      "groups": [
+        {
+          "type": "stepper",
+          "key": "categories",
+          "label": "عدد الفئات",
+          "min": 4,
+          "max": 6,
+          "default": 6
+        },
+        {
+          "type": "cards",
+          "key": "answerSeconds",
+          "label": "وقت الإجابة",
+          "default": "30",
+          "options": [
+            {
+              "value": "15",
+              "title": "١٥ ث",
+              "icon": "clock"
+            },
+            {
+              "value": "30",
+              "title": "٣٠ ث",
+              "icon": "clock"
+            },
+            {
+              "value": "45",
+              "title": "٤٥ ث",
+              "icon": "clock"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "the-scale",
+      "id": "scale",
+      "minPlayers": 2,
+      "teamMode": false,
+      "groups": []
+    },
+    {
+      "slug": "one-hint",
+      "id": "oneHint",
+      "minPlayers": 2,
+      "teamMode": false,
+      "groups": []
+    }
+  ]
+}
