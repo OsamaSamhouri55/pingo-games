@@ -25,7 +25,10 @@ Last updated: 29 Nov 2026 (later the same day)
   boards (once per team; TV buttons for Answer Right, TV and phone for Board quiz), the host picker with covers (all 16 games; the
   Arabic view hides English names), final result podium and ranked phone list, saved games keep their standings and open to them,
   one-by-one removal from history with a confirmation step, the join-by-code room-not-found screen, and softer Mafia role toggles.
-- Not built: Clear history (needs an owner decision), browser tests for Call and ×2, M7 content review, M8 release checks.
+- Owner decisions (29 Nov): ×2 is used before the cell is picked and doubles that cell (both quiz games); Run and Call are used on the
+  question being answered; Answer Right's Call locks the team on turn out so others buzz. Cipher's name is accepted for our own use for
+  now (the trademark check is needed only before any public release). The judge row stays. Room expiry copy stays at 12 hours.
+- Not built: browser tests for Call and the Board quiz phone lifelines (kept for later), M7 content review (owner), M8 release checks.
 - Deployed: server 05dd9ecd (lifelines); web 95088c5e (role toggles). The history and podium changes were deployed earlier.
 - Letters premium squares from the design (green corners, red diagonals): owner decided 29 Nov to leave them out. Only the centre double stays.
 

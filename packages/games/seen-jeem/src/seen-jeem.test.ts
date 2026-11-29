@@ -237,6 +237,7 @@ describe("lifelines (board round)", () => {
     s = host(s, "skipRound");
     return host(s, "pick", { category: 0, row: 0 });
   };
+  const toBoard = () => host(start(4), "skipRound");
   it("Run skips the cell: no points, the turn passes, the cell is used", () => {
     const s = onBoard();
     const t = s.board!.turn;
@@ -254,26 +255,35 @@ describe("lifelines (board round)", () => {
     expect(r.current!.stage).toBe("buzz");
     expect(r.current!.answering).toBeNull();
   });
-  it("×2 doubles the question's value; a double cell cannot be doubled again", () => {
-    const s = onBoard();
-    const v = s.current!.value;
-    const r = host(s, "lifeline", { kind: "double" });
-    expect(r.current!.value).toBe(v * 2);
-    // a cell that is already a double cell: ×2 is refused
-    let d = start(4);
-    d = host(d, "skipRound");
-    const cells = d.board!.cells;
-    const ci = cells.findIndex((col) => col.some((c) => c.double));
-    const ri = cells[ci].findIndex((c) => c.double);
-    d = host(d, "pick", { category: ci, row: ri });
-    refused(d, "tv", "lifeline", { kind: "double" }, true);
+  it("×2 is used before the cell is picked: the next cell is worth double", () => {
+    const s = toBoard();
+    const armed = host(s, "lifeline", { kind: "double" });
+    expect(hostView(armed).armedDouble).toBe(true);
+    const base = s.board!.cells[0][0].value;
+    const picked = host(armed, "pick", { category: 0, row: 0 });
+    expect(picked.current!.value).toBe(base * 2);
+    expect(hostView(picked).armedDouble).toBe(false);
   });
-  it("each lifeline is once per team, host only, and not after the question is revealed", () => {
+  it("×2 cannot be used once a cell is chosen, and only once per team", () => {
+    refused(onBoard(), "tv", "lifeline", { kind: "double" }, true);
+    const armed = host(toBoard(), "lifeline", { kind: "double" });
+    expect(act(armed, "x", true, "lifeline", { kind: "double" }, ctx)).toBeNull();
+  });
+  it("a cell that is already a double cell is not doubled again", () => {
+    const s = toBoard();
+    const ci = s.board!.cells.findIndex((col) => col.some((c) => c.double));
+    const ri = s.board!.cells[ci].findIndex((c) => c.double);
+    const armed = host(s, "lifeline", { kind: "double" });
+    const picked = host(armed, "pick", { category: ci, row: ri });
+    expect(picked.current!.value).toBe(s.board!.cells[ci][ri].value * 2);
+  });
+  it("each lifeline is once per team, host only, and Run and Call only while answering", () => {
     const s = onBoard();
-    const used = host(s, "lifeline", { kind: "double" });
-    expect(act(used, "x", true, "lifeline", { kind: "double" }, ctx)).toBeNull();
+    const used = host(s, "lifeline", { kind: "call" });
+    expect(act(used, "x", true, "lifeline", { kind: "call" }, ctx)).toBeNull();
     refused(s, teamOf(s, s.board!.turn), "lifeline", { kind: "run" });
     refused(s, "x", "lifeline", { kind: "run" });
     expect(act(s, "x", true, "lifeline", { kind: "bogus" }, ctx)).toBeNull();
+    refused(toBoard(), "tv", "lifeline", { kind: "run" }, true);
   });
 });

@@ -77,6 +77,7 @@ export interface SJState {
   final: FinalState | null;
   current: Current | null;
   lifelines?: Record<string, { run: boolean; call: boolean; double: boolean }>;   // board round, per team, once each
+  armedDouble?: boolean;   // ×2 was used before the cell was picked: the next cell is doubled
 }
 
 const Q = (id: string): Question => {
@@ -245,7 +246,9 @@ export function act(state: SJState, actor: string, isHost: boolean, action: stri
       if (!isHost || s.round !== "board" || c || !b || typeof ci !== "number" || typeof ri !== "number") break;
       const cell = b.cells[ci]?.[ri];
       if (!cell || cell.used) break;
-      s.current = fresh(cell.qid, cell.value * (cell.double ? 2 : 1), cell.double, ctx.now, { teamId: s.teams[b.turn].id, playerId: null }, s.config.answerSeconds, [ci, ri]);
+      const doubled = cell.double || !!s.armedDouble;
+      s.armedDouble = false;
+      s.current = fresh(cell.qid, cell.value * (doubled ? 2 : 1), doubled, ctx.now, { teamId: s.teams[b.turn].id, playerId: null }, s.config.answerSeconds, [ci, ri]);
       ok = true;
       break;
     }
@@ -275,26 +278,29 @@ export function act(state: SJState, actor: string, isHost: boolean, action: stri
     case "lifeline": { // board round, the host's buttons on the TV, for the team on turn: Run, Call or ×2 (once each per team)
       const kind = p.kind;
       const b = s.board;
-      if (!isHost || !c || s.round !== "board" || !b || !c.cell || c.stage === "revealed" || c.winner) break;
+      if (!isHost || s.round !== "board" || !b) break;
       if (kind !== "run" && kind !== "call" && kind !== "double") break;
       const turnTeam = s.teams[b.turn];
       s.lifelines ??= Object.fromEntries(s.teams.map((t) => [t.id, { run: false, call: false, double: false }]));
       const ll = s.lifelines[turnTeam.id];
-      if (ll[kind] || (kind === "double" && c.double)) break;
+      if (ll[kind]) break;
+      // ×2 is used before the cell is chosen; Run and Call are used on the question being answered.
+      if (kind === "double") {
+        if (c !== null || s.armedDouble) break;
+      } else if (!c || !c.cell || c.stage === "revealed" || c.winner) break;
       ll[kind] = true;
-      if (kind === "run") {
-        b.cells[c.cell[0]][c.cell[1]].used = true;   // skipped: nobody scores this cell
+      if (kind === "double") {
+        s.armedDouble = true;
+      } else if (kind === "run") {
+        b.cells[c!.cell![0]][c!.cell![1]].used = true;   // skipped: nobody scores this cell
         b.turn = (b.turn + 1) % s.teams.length;
         s.current = null;
         if (b.cells.every((col) => col.every((cell) => cell.used))) enterRound(s, 2, ctx.now);
-      } else if (kind === "call") {                  // the question goes to the other teams' buzzers
-        c.answering = null;
-        c.locked.push(turnTeam.id);
-        const someoneLeft = s.teams.some((t) => !c.locked.includes(t.id));
-        c.stage = someoneLeft && !c.shown ? "buzz" : "revealed";
-      } else {                                        // ×2: this question is worth double
-        c.double = true;
-        c.value *= 2;
+      } else {                                        // Call: the question goes to the other teams' buzzers
+        c!.answering = null;
+        c!.locked.push(turnTeam.id);
+        const someoneLeft = s.teams.some((t) => !c!.locked.includes(t.id));
+        c!.stage = someoneLeft && !c!.shown ? "buzz" : "revealed";
       }
       ok = true;
       break;
@@ -389,6 +395,7 @@ export interface SJHostView {
   game: "seenJeem"; kind: "table";
   round: Round;
   lifelines: Record<string, { run: boolean; call: boolean; double: boolean }>;   // per team: which are used
+  armedDouble: boolean;                   // ×2 is armed: the next cell picked is doubled
   solo: boolean;
   teams: { id: string; members: string[]; colour: number; score: number }[];
   players: { id: string; name: string }[];
@@ -428,6 +435,7 @@ export function hostView(s: SJState): SJHostView {
     game: "seenJeem", kind: "table",
     round: s.round,
     lifelines: s.lifelines ?? Object.fromEntries(s.teams.map((t) => [t.id, { run: false, call: false, double: false }])),
+    armedDouble: !!s.armedDouble,
     solo: s.config.teams === 0,
     teams: s.teams.map((t) => ({ id: t.id, members: t.members, colour: t.colour, score: t.score })),
     players: s.players,

@@ -125,26 +125,40 @@ describe("lifelines", () => {
     expect(r.turn).not.toBe(t);
     expect(r.teams.every((x) => x.score === 0)).toBe(true);
   });
-  it("Call hands the question to the other team; ×2 doubles the points awarded", () => {
+  it("Call hands the question to the other team", () => {
     const s = onQuestion(start());
     const t = s.turn;
     const called = go(s, s.teams[t].members[0], false, "lifeline", { kind: "call" });
     expect(hostView(called).current!.answering!.teamId).toBe(s.teams[t === 0 ? 1 : 0].id);
-    const doubled = go(onQuestion(start()), start().teams[0].members[0], false, "lifeline", { kind: "double" });
-    const value = doubled.current!.value;
-    const scored = go(doubled, "tv", true, "award", { teamId: doubled.teams[doubled.turn].id });
-    expect(scored.teams[doubled.turn].score).toBe(value * 2);
+  });
+  it("×2 is used before the cell is picked: the next question is worth double", () => {
+    const s = start();
+    const armed = go(s, s.teams[s.turn].members[0], false, "lifeline", { kind: "double" });
+    expect(hostView(armed).armedDouble).toBe(true);
+    const picked = go(armed, "tv", true, "pick", { category: 0, row: 0 });
+    const base = s.cells[0][0].value;
+    expect(picked.current!.value).toBe(base * 2);
+    expect(hostView(picked).armedDouble).toBe(false);
+    const scored = go(picked, "tv", true, "award", { teamId: picked.teams[picked.turn].id });
+    expect(scored.teams[picked.turn].score).toBe(base * 2);
+  });
+  it("×2 cannot be used once a cell is chosen, and only once per team", () => {
+    const picked = onQuestion(start());
+    refused(picked, picked.teams[picked.turn].members[0], "lifeline", { kind: "double" });
+    const armed = go(start(), start().teams[0].members[0], false, "lifeline", { kind: "double" });
+    refused(armed, armed.teams[0].members[0], "lifeline", { kind: "double" });
   });
   it("each lifeline is used once per team; the other team cannot use the lifelines of the team on turn", () => {
     const s = onQuestion(start());
     const t = s.turn;
-    const u = go(s, s.teams[t].members[0], false, "lifeline", { kind: "double" });
-    refused(u, u.teams[t].members[0], "lifeline", { kind: "double" });
+    const r = go(s, s.teams[t].members[0], false, "lifeline", { kind: "call" });
+    refused(r, r.teams[t].members[0], "lifeline", { kind: "call" });
     refused(s, s.teams[t === 0 ? 1 : 0].members[0], "lifeline", { kind: "run" });
     refused(s, "tv", "lifeline", { kind: "bogus" }, true);
   });
-  it("lifelines are only used on a question still being answered", () => {
+  it("Run and Call only on a question still being answered", () => {
     refused(start(), "p0", "lifeline", { kind: "run" });
+    refused(start(), "p0", "lifeline", { kind: "call" });
   });
 });
 

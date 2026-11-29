@@ -35,8 +35,8 @@ test("board quiz: pick six categories, a cell, then Run passes the turn", async 
   for (const c of [host, ...phones]) await c.context.close();
 });
 
-// ×2 on the TV: once used on a question it is disabled for that team for the rest of the game.
-test("board quiz: ×2 doubles the question and can be used once", async ({ browser }) => {
+// ×2 on the TV: used before the cell is picked; once used it stays disabled for that team for the game.
+test("board quiz: ×2 is used before the cell is picked, once", async ({ browser }) => {
   test.setTimeout(120_000);
   const host = await newPlayerContext(browser);
   const code = await openHostRoom(host.page);
@@ -51,10 +51,12 @@ test("board quiz: ×2 doubles the question and can be used once", async ({ brows
   for (let i = 0; i < 6; i++) await cats.nth(i).click();
   await host.page.getByRole("button", { name: "Start game" }).click();
   await expect(host.page.locator(".qb-pill").first()).toBeVisible();
-  await host.page.locator(".qb-pill").first().click();
+  // ×2 is used before the cell is picked, and only once
   const dbl = host.page.getByRole("button", { name: /^×2/ });
   await expect(dbl).toBeEnabled();
   await dbl.click();
+  await expect(dbl).toBeDisabled();
+  await host.page.locator(".qb-pill").first().click();
   await expect(dbl).toBeDisabled();
   for (const c of [host, ...phones]) await c.context.close();
 });

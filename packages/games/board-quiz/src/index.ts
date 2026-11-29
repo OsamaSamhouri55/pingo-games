@@ -52,6 +52,7 @@ export interface BQState {
   current: Current | null;
   done: boolean;
   lifelines?: Record<string, Lifelines>;   // missing in games saved before lifelines existed: all unused
+  armedDouble?: boolean;                   // ×2 was used before the cell was picked: the next question is doubled
 }
 
 export type SetupResult = { ok: true; state: BQState } | { ok: false; error: "too_few_players" | "bad_categories" | "not_enough_questions" };
@@ -103,29 +104,38 @@ export function act(state: BQState, actor: string, isHost: boolean, action: stri
       if (!cell || cell.used) break;
       const turnTeam = s.teams[s.turn];
       if (!isHost && !turnTeam.members.includes(actor)) break;
-      s.current = { qid: cell.qid, value: cell.value, cell: [ci, ri], stage: "answer", answering: { teamId: turnTeam.id, playerId: null }, winner: null, shown: false };
+      const doubled = !!s.armedDouble;
+      s.armedDouble = false;
+      s.current = {
+        qid: cell.qid, value: doubled ? cell.value * 2 : cell.value, double: doubled, cell: [ci, ri], stage: "answer",
+        answering: { teamId: turnTeam.id, playerId: null }, winner: null, shown: false,
+      };
       ok = true;
       break;
     }
     case "lifeline": { // the team on turn (any member, or the host) uses one lifeline on the question being answered
       const kind = p.kind;
-      if (!c || c.stage !== "answer" || c.winner !== null || (kind !== "run" && kind !== "call" && kind !== "double")) break;
+      if (kind !== "run" && kind !== "call" && kind !== "double") break;
       const turnTeam = s.teams[s.turn];
       if (!isHost && !turnTeam.members.includes(actor)) break;
       s.lifelines ??= Object.fromEntries(s.teams.map((t) => [t.id, { run: false, call: false, double: false }]));
       const ll = s.lifelines[turnTeam.id];
       if (ll[kind]) break;
+      // ×2 is used before the cell is chosen; Run and Call are used on the question being answered.
+      if (kind === "double") {
+        if (c !== null || s.armedDouble) break;
+      } else if (!c || c.stage !== "answer" || c.winner !== null) break;
       ll[kind] = true;
-      if (kind === "run") {
-        s.cells[c.cell[0]][c.cell[1]].used = true;   // skipped: nobody scores this cell
+      if (kind === "double") {
+        s.armedDouble = true;
+      } else if (kind === "run") {
+        s.cells[c!.cell![0]][c!.cell![1]].used = true;   // skipped: nobody scores this cell
         s.turn = (s.turn + 1) % TEAM_COUNT;
         s.current = null;
         if (s.cells.every((col) => col.every((cell) => cell.used))) s.done = true;
-      } else if (kind === "call") {
-        c.called = true;
-        c.answering = { teamId: otherTeam(s, turnTeam.id).id, playerId: null };
       } else {
-        c.double = true;
+        c!.called = true;
+        c!.answering = { teamId: otherTeam(s, turnTeam.id).id, playerId: null };
       }
       ok = true;
       break;
@@ -141,7 +151,7 @@ export function act(state: BQState, actor: string, isHost: boolean, action: stri
       if (teamId === null) { c.winner = null; c.stage = "revealed"; ok = true; break; }
       const team = s.teams.find((t) => t.id === teamId);
       if (!team) break;
-      team.score += c.double ? c.value * 2 : c.value;
+      team.score += c.value;   // already doubled when ×2 was armed
       c.winner = team.id;
       c.stage = "revealed";
       ok = true;
@@ -179,6 +189,7 @@ export interface BQPublicQuestion { id: string; type: Question["type"]; text: Te
 export interface BQHostView {
   game: "boardQuiz"; kind: "table";
   lifelines: Record<string, Lifelines>;   // per team: which lifelines are used
+  armedDouble: boolean;                   // ×2 is armed: the next cell picked is doubled
   teams: { id: string; name: string; members: string[]; colour: number; score: number }[];
   players: { id: string; name: string }[];
   categories: { id: string; ar: string; en: string }[];
@@ -213,6 +224,7 @@ export function hostView(s: BQState): BQHostView {
     categories: s.categories.map((id) => ({ id, ar: cat(id).ar, en: cat(id).en })),
     cells: s.cells.map((col) => col.map((c) => ({ value: c.value, used: c.used }))),
     lifelines: s.lifelines ?? Object.fromEntries(s.teams.map((t) => [t.id, { run: false, call: false, double: false }])),
+    armedDouble: !!s.armedDouble,
     turn: s.teams[s.turn].id,
     current: s.current ? {
       question: publicQ(s.current.qid), value: s.current.value, cell: s.current.cell, stage: s.current.stage,

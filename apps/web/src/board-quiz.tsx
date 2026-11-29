@@ -44,7 +44,7 @@ function Question({ v, t, lang }: { v: View; t: Strings; lang: Lang }) {
   const winner = v.teams.find((x) => x.id === c.winner) ?? null;
   return (
     <div className="sj-card stack">
-      <div className="row-between muted"><span>{v.categories[c.cell[0]][lang]}</span><span className="sj-value">{c.double ? `${t.lfDoubled} ` : ""}{c.double ? c.value * 2 : c.value}</span></div>
+      <div className="row-between muted"><span>{v.categories[c.cell[0]][lang]}</span><span className="sj-value">{c.double ? `${t.lfDoubled} ` : ""}{c.value}</span></div>
       <p className="sj-question">{tx(c.question.text, lang)}</p>
       {c.question.image && <img className="sj-image" src={c.question.image} alt="" />}
       {c.question.hint && <p className="sj-hint">{tx(c.question.hint, lang)}</p>}
@@ -76,7 +76,7 @@ export function BoardQuizTable({ view: v, t, lang, send }: { view: BQHostView; t
               {!c.answer && <button className="ghost" onClick={() => act("show")}>{t.showAnswer}</button>}
             </div>
           )}
-          {c.stage === "answer" && !c.winner && <Lifelines ll={v.lifelines[v.turn]} t={t} onUse={(k) => act("lifeline", { kind: k })} />}
+          {c.stage === "answer" && !c.winner && <Lifelines only={["run", "call"]} ll={v.lifelines[v.turn]} t={t} onUse={(k) => act("lifeline", { kind: k })} />}
           {c.stage === "answer" && (
             <div className="row-gap bq-award">
               {v.teams.map((tm) => (
@@ -92,6 +92,8 @@ export function BoardQuizTable({ view: v, t, lang, send }: { view: BQHostView; t
       ) : (
         <>
           <p className="big" style={{ margin: 0, color: COLOURS[v.teams.findIndex((x) => x.id === v.turn)] }}>{fmt(t.bqTurnPick, { team: v.teams.find((x) => x.id === v.turn)!.name })}</p>
+          <Lifelines only={["double"]} ll={v.lifelines[v.turn]} t={t} onUse={(k) => act("lifeline", { kind: k })} />
+          {v.armedDouble && <p className="muted" style={{ margin: 0 }}>{t.lfArmed}</p>}
           <Grid v={v} lang={lang} onPick={(ci, ri) => act("pick", { category: ci, row: ri })} />
         </>
       )}
@@ -117,7 +119,7 @@ export function BoardQuizPhone({ view: v, t, lang, send }: { view: BQPlayerView;
         <div className="stack">
           <p className="card big">{tx(c.question.text, lang)}</p>
           {c.stage === "answer" && v.me.teamId === v.turn && (
-            <Lifelines ll={v.lifelines[v.turn]} t={t} onUse={(k) => act("lifeline", { kind: k })} />
+            <Lifelines only={["run", "call"]} ll={v.lifelines[v.turn]} t={t} onUse={(k) => act("lifeline", { kind: k })} />
           )}
         </div>
       );
@@ -127,6 +129,8 @@ export function BoardQuizPhone({ view: v, t, lang, send }: { view: BQPlayerView;
         <p className="big" style={{ margin: 0 }}>{t.bqPhoneYourPick}</p>
         <CategoryPicker cats={v.categories.map((c, ci) => ({ label: c[lang], cells: v.cells[ci] }))} t={t}
           onConfirm={(ci, ri) => act("pick", { category: ci, row: ri })} />
+        {v.me.teamId === v.turn && <Lifelines only={["double"]} ll={v.lifelines[v.turn]} t={t} onUse={(k) => act("lifeline", { kind: k })} />}
+        {v.armedDouble && <p className="muted small" style={{ margin: 0, textAlign: "center" }}>{t.lfArmed}</p>}
       </div>
     );
   } else {

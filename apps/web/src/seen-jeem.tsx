@@ -93,6 +93,8 @@ function Board({ v, t, lang, send }: { v: SJHostView; t: Strings; lang: Lang; se
   return (
     <div className="stack">
       <p className="big" style={{ color: colour(b.turn), margin: 0 }}>{fmt(t.boardTurn, { team: team(b.turn) })}</p>
+      {send && <Lifelines only={["double"]} ll={v.lifelines[b.turn]} t={t} onUse={(k) => send({ type: "action", action: "lifeline", payload: { kind: k } })} />}
+      {v.armedDouble && <p className="muted" style={{ margin: 0 }}>{t.lfArmed}</p>}
       <CategoryBoard
         cats={b.categories.map((c, ci) => ({ label: catName(c, lang), cells: b.cells[ci] }))}
         sides={[[0, 1, 2, 3, 4], []]}
@@ -169,7 +171,7 @@ export function SeenJeemTable({ view: v, t, lang, send }: { view: SJHostView; t:
         <>
           <QuestionCard v={v} t={t} lang={lang} />
           {c.cell && c.stage !== "revealed" && v.board && (
-            <Lifelines ll={v.lifelines[v.board.turn]} t={t} onUse={(k) => act("lifeline", { kind: k })} />
+            <Lifelines only={["run", "call"]} ll={v.lifelines[v.board.turn]} t={t} onUse={(k) => act("lifeline", { kind: k })} />
           )}
           <div className="row-gap">
             {c.stage === "buzz" && <button className="ghost" onClick={() => act("reveal")}>{t.nobodyKnows}</button>}
