@@ -29,6 +29,19 @@ type Session = { user: { displayName: string } | null; signOut: () => void };
 const SessionContext = createContext<Session>({ user: null, signOut: () => {} });
 
 // Switches light and dark. Shows the mode it will switch to.
+// Share the join link: the system share sheet when there is one, otherwise copy it to the clipboard.
+async function shareLink(url: string, t: Strings, note: (s: string) => void) {
+  try {
+    if (navigator.share) { await navigator.share({ url, title: "Pingo" }); return; }
+  } catch { return; }   // the share sheet was closed
+  try {
+    await navigator.clipboard.writeText(url);
+    note(t.linkCopied);
+  } catch {
+    note(url);
+  }
+}
+
 // The theme is an icon button: ☀ switches to light, ☾ switches to dark. The label says what it does.
 function ThemeButton({ t }: { t: Strings }) {
   const [theme, setTheme] = useState<Theme>(currentTheme);
@@ -232,6 +245,7 @@ function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
   const [lobby, setLobby] = useState<LobbyMsg | null>(null);
   const [status, setStatus] = useState<Status>("connecting");
   const [qr, setQr] = useState("");
+  const [shareNote, setShareNote] = useState("");
   const [game, setGame] = useState<AnyView>(null);
   const [error, setError] = useState("");
   const conn = useRef<RoomConnection | null>(null);
@@ -282,16 +296,16 @@ function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
           <span className="tv-chip">{fmt(t.playersOf, { n: players.length, max: LOBBY_MAX })}</span>
           <h2 className="tv-headline">{t.lobbyHeadline}</h2>
           <p className="tv-sub">{t.lobbySub}</p>
-          <p className="tv-url" dir="ltr">{joinUrl.replace(/^https?:\/\//, "")}</p>
           <div className="tv-code-tiles" dir="ltr" aria-label={t.roomCode}>
             {[...code].map((c, i) => <span key={i} className="tv-tile">{c}</span>)}
           </div>
-          <button className="primary tv-pick" onClick={() => document.getElementById("game-picker")?.scrollIntoView({ behavior: "smooth" })}>{t.pickGame}</button>
         </div>
         {qr && (
           <figure className="qr-card">
             <img className="qr" src={qr} alt={joinUrl} />
             <figcaption>{t.qrCaption}</figcaption>
+            <button className="ghost share-btn" onClick={() => shareLink(joinUrl, t, setShareNote)}>{t.share}</button>
+            {shareNote && <p className="share-note" role="status">{shareNote}</p>}
           </figure>
         )}
       </section>
