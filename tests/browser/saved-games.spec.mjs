@@ -14,9 +14,9 @@ test("a finished game appears in the saved games list of a player", async ({ bro
   }
   for (const n of names) await expect(host.page.getByText(n, { exact: true }).first()).toBeVisible();
 
-  await host.page.locator('[data-game="oneHint"]').click();
+  await host.page.locator('[data-game="charades"]').click();
   await host.page.getByRole("button", { name: "Start game" }).click();
-  await expect(host.page.getByText(/Round 1 of/)).toBeVisible();
+  await host.page.waitForTimeout(800);
 
   // Finish the game early from the big screen: it is saved.
   await host.page.getByRole("button", { name: "Final scores" }).click();
@@ -25,9 +25,13 @@ test("a finished game appears in the saved games list of a player", async ({ bro
   const player = phones[0];
   await player.page.goto("/");
   await expect(player.page.getByText("My saved games")).toBeVisible();
-  const row = player.page.locator(".saved-row", { hasText: "One hint" });
+  const row = player.page.locator(".saved-row", { hasText: "Charades" });
   await expect(row).toHaveCount(1, { timeout: 15000 });
   await expect(row.locator("span.muted")).not.toBeEmpty();
+
+  // Opening the row shows the final standings: the two teams, ranked.
+  await row.click();
+  await expect(player.page.locator(".saved-detail .card-row")).toHaveCount(2);
 
   for (const c of [host, ...phones]) await c.context.close();
 });

@@ -245,7 +245,9 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .divider::before, .divider::after { content: ""; flex: 1; height: 2px; background: var(--color-border); }
 .google { display: flex; align-items: center; justify-content: center; min-height: 56px; border-radius: var(--radius-md); text-decoration: none; font-weight: 700; font-size: 18px; background: var(--color-surface); color: var(--color-text); border: 2px solid var(--color-border-strong); box-shadow: var(--shadow-hard); }
 .linklike { background: none; box-shadow: none; border: 0; color: var(--muted); min-height: 44px; text-decoration: underline; font-weight: 600; }
-.saved-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--color-border); }
+.saved-item { border-bottom: 1px solid var(--color-border); }
+.saved-row { width: 100%; min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: start; font-weight: 700; }
+.saved-detail { padding: 0 0 12px; }
 
 /* Phones: keep the top bar readable with the name, sign-out, theme and language buttons */
 @media (max-width: 480px) {

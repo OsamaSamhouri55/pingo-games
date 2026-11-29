@@ -1,3 +1,4 @@
+import { placeOf, type Standing } from "@pingo/shared";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { generateRoomCode, RoomCode, type ServerMessage } from "@pingo/shared";
@@ -117,12 +118,14 @@ function DeleteData({ t }: { t: Strings }) {
 // ---------- home ----------
 function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggle: () => void }) {
   const [code, setCode] = useState("");
-  const [saved, setSaved] = useState<{ game: string; endedAt: number | null }[] | null>(null);
+  type SavedGame = { id: string; game: string; endedAt: number | null; standings: Standing[] | null };
+  const [saved, setSaved] = useState<SavedGame[] | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
   const valid = RoomCode.safeParse(code.toUpperCase()).success;
   useEffect(() => {
     fetch("/api/account/games", { credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : []))
-      .then((list: { game: string; endedAt: number | null }[]) => setSaved(list))
+      .then((list: SavedGame[]) => setSaved(list))
       .catch(() => setSaved([]));
   }, []);
   const gameName = (id: string) => (t as unknown as Record<string, string>)[id] ?? id;
@@ -145,12 +148,27 @@ function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggle: () =
           <p className="section-title">{t.savedGames}</p>
           {saved === null && <p className="muted">{t.loadingLabel}</p>}
           {saved?.length === 0 && <p className="muted">{t.noSavedGames}</p>}
-          {saved?.map((g, i) => (
-            <div key={i} className="saved-row">
-              <span>{gameName(g.game)}</span>
-              <span className="muted">{g.endedAt ? new Date(g.endedAt).toLocaleDateString(lang === "ar" ? "ar" : "en") : ""}</span>
-            </div>
-          ))}
+          {saved?.map((g) => {
+            const isOpen = open === g.id;
+            const rows = g.standings ? [...g.standings].sort((a, b) => b.score - a.score) : null;
+            return (
+              <div key={g.id} className="saved-item">
+                <button className="saved-row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : g.id)}>
+                  <span>{gameName(g.game)}</span>
+                  <span className="muted">{g.endedAt ? new Date(g.endedAt).toLocaleDateString(lang === "ar" ? "ar" : "en") : ""}</span>
+                </button>
+                {isOpen && (
+                  <div className="saved-detail stack">
+                    {rows ? rows.map((r) => (
+                      <div key={r.id} className="card-row">
+                        <span className="name">{placeOf(rows, r)}. {r.name}</span><strong>{r.score}</strong>
+                      </div>
+                    )) : <p className="muted">{t.historyNoScores}</p>}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
         <DeleteData t={t} />
       </div>
