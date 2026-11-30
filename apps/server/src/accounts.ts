@@ -87,12 +87,14 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     const body = (await request.json().catch(() => null)) as { username?: string; password?: string } | null;
     const username = (body?.username ?? "").trim().toLowerCase();
     const keys = [`u:${username}`, `ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`];
-    if (await isLocked(env, keys)) return json({ error: "too_many_attempts" }, 429);
+    // Count this attempt before any password work, so parallel guesses share one counter.
+    const counts: number[] = [];
+    for (const key of keys) counts.push(await reserveAttempt(env, key, WINDOW_MS));
+    if (counts.some((n) => n > MAX_FAILS)) return json({ error: "too_many_attempts" }, 429);
     const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE lower(username) = ?")
       .bind(username).first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null }>();
     // same answer whether the username or the password is wrong
     if (!user || !user.hash || !user.salt || !(await verifyPassword(body?.password ?? "", user.hash, user.salt))) {
-      await recordFailure(env, keys);
       return json({ error: "wrong_credentials" }, 401);
     }
     await clearFailures(env, keys);
@@ -154,24 +156,17 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
 const MAX_FAILS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
 
-async function isLocked(env: AccountEnv, keys: string[]): Promise<boolean> {
+// Counts one attempt under `key` and returns the count after it. One statement, so two parallel attempts cannot both read
+// the same old count. Called before the password is checked.
+async function reserveAttempt(env: AccountEnv, key: string, windowMs: number): Promise<number> {
   const now = Date.now();
-  for (const key of keys) {
-    const row = await env.DB.prepare("SELECT fails, window_start AS start FROM login_attempts WHERE key = ?").bind(key).first<{ fails: number; start: number }>();
-    if (row && now - row.start < WINDOW_MS && row.fails >= MAX_FAILS) return true;
-  }
-  return false;
-}
-
-async function recordFailure(env: AccountEnv, keys: string[]): Promise<void> {
-  const now = Date.now();
-  for (const key of keys) {
-    await env.DB.prepare(`INSERT INTO login_attempts (key, fails, window_start) VALUES (?, 1, ?)
-      ON CONFLICT(key) DO UPDATE SET
-        fails = CASE WHEN ? - window_start < ? THEN fails + 1 ELSE 1 END,
-        window_start = CASE WHEN ? - window_start < ? THEN window_start ELSE ? END`)
-      .bind(key, now, now, WINDOW_MS, now, WINDOW_MS, now).run();
-  }
+  const row = await env.DB.prepare(`INSERT INTO login_attempts (key, fails, window_start) VALUES (?, 1, ?)
+    ON CONFLICT(key) DO UPDATE SET
+      fails = CASE WHEN ? - window_start < ? THEN fails + 1 ELSE 1 END,
+      window_start = CASE WHEN ? - window_start < ? THEN window_start ELSE ? END
+    RETURNING fails`)
+    .bind(key, now, now, windowMs, now, windowMs, now).first<{ fails: number }>();
+  return row?.fails ?? 0;
 }
 
 async function clearFailures(env: AccountEnv, keys: string[]): Promise<void> {

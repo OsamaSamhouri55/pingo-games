@@ -10,6 +10,14 @@ function fakeDb() {
       const stmt = {
         bind(...a: unknown[]) { args = a; return stmt; },
         async first<T>(): Promise<T | null> {
+          if (sql.startsWith("INSERT INTO login_attempts") && sql.includes("RETURNING")) {
+            const key = args[0] as string;
+            const now = args[1] as number;
+            const cur = attempts.get(key);
+            const next = !cur || now - cur.start >= 15 * 60 * 1000 ? { fails: 1, start: now } : { fails: cur.fails + 1, start: cur.start };
+            attempts.set(key, next);
+            return { fails: next.fails } as T;
+          }
           if (sql.includes("FROM users")) return null;
           if (sql.includes("FROM login_attempts")) {
             const r = attempts.get(args[0] as string);
