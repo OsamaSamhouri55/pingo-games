@@ -72,7 +72,6 @@
           "effect": "كل ليلة تحمي لاعباً من القتل",
           "icon": "shield",
           "default": true,
-          "nameOpen": "The plan says الملكة; the render says البنت. Owner to confirm.",
           "name_en": "Queen",
           "effect_en": "Each night protects a player from being killed"
         },
