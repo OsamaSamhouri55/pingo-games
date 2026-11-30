@@ -167,6 +167,8 @@ async function isLocked(env: AccountEnv, keys: string[]): Promise<boolean> {
 
 async function recordFailure(env: AccountEnv, keys: string[]): Promise<void> {
   const now = Date.now();
+  // PERF-010: windows that have already expired reset to zero anyway, so drop them. Keeps the table bounded.
+  await env.DB.prepare("DELETE FROM login_attempts WHERE window_start < ?").bind(now - WINDOW_MS).run();
   for (const key of keys) {
     await env.DB.prepare(`INSERT INTO login_attempts (key, fails, window_start) VALUES (?, 1, ?)
       ON CONFLICT(key) DO UPDATE SET
