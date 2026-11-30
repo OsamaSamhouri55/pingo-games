@@ -246,4 +246,4 @@ export function playerView(s: LettersState, id: string): LettersPlayerView | Let
     },
   };
 }
-export { DICTIONARY, STARTER_WORDS } from "./dictionary";
+export { getDictionary, STARTER_WORDS } from "./dictionary";

@@ -9,6 +9,10 @@ export const STARTER_WORDS: string[] = [
   "ملعب", "كرة", "لعب", "سفر", "قطار", "طائرة", "مركب", "عجلة", "مفتاح", "نافذة", "سقف", "جدار", "أرض", "سماء", "نجم", "غيم",
   "ثلج", "برد", "حر", "ريح", "موج", "صخر", "وادي", "صحراء", "واحة", "غابة", "زهرة", "ورقة", "غصن", "جذر", "ثمرة", "بذرة",
 ];
-// The combined open-source list (see NOTICE.md). Loaded once when the game server starts.
+// The combined open-source list (see NOTICE.md). Built on first use, not at import: building it cost about 100 ms on
+// every new Room isolate (PERF-007).
 import { ARABIC_WORDS_RAW } from "./arabic-words-data";
-export const DICTIONARY = new Set([...STARTER_WORDS, ...ARABIC_WORDS_RAW.split("\n").filter(Boolean)]);
+let built: Set<string> | null = null;
+export function getDictionary(): Set<string> {
+  return (built ??= new Set([...STARTER_WORDS, ...ARABIC_WORDS_RAW.split("\n").filter(Boolean)]));
+}

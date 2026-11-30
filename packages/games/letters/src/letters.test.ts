@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
 import { act, CENTER, hostView, playerView, setup, type LettersState } from "./index";
-import { DICTIONARY } from "./dictionary";
+import { getDictionary } from "./dictionary";
 
-const ctx = { dictionary: DICTIONARY };
+const ctx = { dictionary: getDictionary() };
 const players = [{ id: "a", name: "A" }, { id: "b", name: "B" }];
 function start(): LettersState {
   const r = setup(players, createRng(11));
