@@ -60,6 +60,8 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   const path = url.pathname;
 
   if (path === "/api/auth/register" && request.method === "POST") {
+    // Sign-ups are limited per IP before any password work (SEC-004).
+    if (await reserveAttempt(env, [`reg:ip:${clientIp(request)}`], REGISTER_LIMIT)) return json({ error: "too_many_attempts" }, 429);
     const body = (await request.json().catch(() => null)) as { username?: string; password?: string; displayName?: string } | null;
     const username = body?.username?.trim() ?? "";
     const password = body?.password ?? "";
@@ -86,16 +88,23 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   if (path === "/api/auth/login" && request.method === "POST") {
     const body = (await request.json().catch(() => null)) as { username?: string; password?: string } | null;
     const username = (body?.username ?? "").trim().toLowerCase();
-    const keys = [`u:${username}`, `ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`];
-    if (await isLocked(env, keys)) return json({ error: "too_many_attempts" }, 429);
+    const keys = [`u:${username}`, `ip:${clientIp(request)}`];
+    // Every attempt is counted before any password work, so parallel guesses cannot all pass the check (SEC-003).
+    if (await reserveAttempt(env, keys, LOGIN_LIMIT)) return json({ error: "too_many_attempts" }, 429);
     const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE lower(username) = ?")
       .bind(username).first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null }>();
-    // same answer whether the username or the password is wrong
-    if (!user || !user.hash || !user.salt || !(await verifyPassword(body?.password ?? "", user.hash, user.salt))) {
-      await recordFailure(env, keys);
-      return json({ error: "wrong_credentials" }, 401);
+    // Unknown user and wrong password take the same path and the same time (SEC-005).
+    const password = body?.password ?? "";
+    let correct = false;
+    if (user?.hash && user.salt) {
+      correct = await verifyPassword(password, user.hash, user.salt);
+    } else {
+      const dummy = await dummyHash();
+      await verifyPassword(password, dummy.hash, dummy.salt);
     }
-    await clearFailures(env, keys);
+    if (!user || !correct) return json({ error: "wrong_credentials" }, 401);
+    // A success undoes only its own attempt; it does not reset the counters (SEC-015).
+    await refundAttempt(env, keys);
     const token = await startSession(env, user.id);
     return json({ id: user.id, username: user.username, displayName: user.displayName }, 200, { "set-cookie": sessionCookie(token) });
   }
@@ -151,32 +160,43 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   return json({ error: "not_found" }, 404);
 }
 
-// Login rate limit: after MAX_FAILS failed sign-ins for a username or an IP within WINDOW_MS, sign-ins are refused until the window passes.
-const MAX_FAILS = 5;
-const WINDOW_MS = 15 * 60 * 1000;
+// Rate limits. Each attempt is counted when it arrives (one atomic statement per key), and a refused attempt
+// stays counted. A sign-in that succeeds gives back only its own count.
+const LOGIN_LIMIT = { max: 5, windowMs: 15 * 60 * 1000 };
+const REGISTER_LIMIT = { max: 10, windowMs: 60 * 60 * 1000 };
 
-async function isLocked(env: AccountEnv, keys: string[]): Promise<boolean> {
-  const now = Date.now();
-  for (const key of keys) {
-    const row = await env.DB.prepare("SELECT fails, window_start AS start FROM login_attempts WHERE key = ?").bind(key).first<{ fails: number; start: number }>();
-    if (row && now - row.start < WINDOW_MS && row.fails >= MAX_FAILS) return true;
-  }
-  return false;
+function clientIp(request: Request): string {
+  return request.headers.get("cf-connecting-ip") ?? "unknown";
 }
 
-async function recordFailure(env: AccountEnv, keys: string[]): Promise<void> {
+// Counts one attempt against each key. Returns true when any key is over its limit.
+async function reserveAttempt(env: AccountEnv, keys: string[], limit: { max: number; windowMs: number }): Promise<boolean> {
   const now = Date.now();
+  let over = false;
   for (const key of keys) {
-    await env.DB.prepare(`INSERT INTO login_attempts (key, fails, window_start) VALUES (?, 1, ?)
+    const row = await env.DB.prepare(`INSERT INTO login_attempts (key, fails, window_start) VALUES (?, 1, ?)
       ON CONFLICT(key) DO UPDATE SET
         fails = CASE WHEN ? - window_start < ? THEN fails + 1 ELSE 1 END,
-        window_start = CASE WHEN ? - window_start < ? THEN window_start ELSE ? END`)
-      .bind(key, now, now, WINDOW_MS, now, WINDOW_MS, now).run();
+        window_start = CASE WHEN ? - window_start < ? THEN window_start ELSE ? END
+      RETURNING fails`)
+      .bind(key, now, now, limit.windowMs, now, limit.windowMs, now).first<{ fails: number }>();
+    if (row && row.fails > limit.max) over = true;
+  }
+  return over;
+}
+
+// Gives back the one count that a successful sign-in reserved. Never resets the counter.
+async function refundAttempt(env: AccountEnv, keys: string[]): Promise<void> {
+  for (const key of keys) {
+    await env.DB.prepare("UPDATE login_attempts SET fails = fails - 1 WHERE key = ? AND fails > 0").bind(key).run();
   }
 }
 
-async function clearFailures(env: AccountEnv, keys: string[]): Promise<void> {
-  for (const key of keys) await env.DB.prepare("DELETE FROM login_attempts WHERE key = ?").bind(key).run();
+// A throwaway hash, computed once, so a missing user costs the same PBKDF2 work as a wrong password (SEC-005).
+let dummy: Promise<{ hash: string; salt: string }> | null = null;
+function dummyHash(): Promise<{ hash: string; salt: string }> {
+  dummy ??= hashPassword("not-a-real-password-0");
+  return dummy;
 }
 
 // Delete my data: removes the account, its sessions and its seen-question records. Finished games stay in the history

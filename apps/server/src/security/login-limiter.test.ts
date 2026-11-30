@@ -11,23 +11,19 @@ function fakeDb() {
         bind(...a: unknown[]) { args = a; return stmt; },
         async first<T>(): Promise<T | null> {
           if (sql.includes("FROM users")) return null; // no real accounts needed to prove the limiter
-          if (sql.includes("FROM login_attempts")) {
-            const r = attempts.get(args[0] as string);
-            return (r ? { fails: r.fails, start: r.start } : null) as T | null;
+          if (sql.includes("RETURNING fails")) {
+            const [key, now, windowMs] = [args[0] as string, args[1] as number, args[3] as number];
+            const cur = attempts.get(key);
+            if (!cur || now - cur.start >= windowMs) attempts.set(key, { fails: 1, start: now });
+            else cur.fails += 1;
+            return { fails: attempts.get(key)!.fails } as T;
           }
           return null;
         },
         async run() {
-          if (sql.startsWith("INSERT INTO login_attempts")) {
-            const [key, , now] = args as number[] & [string];
-            const cur = attempts.get(key as unknown as string);
-            const k = args[0] as string;
-            const c = attempts.get(k);
-            const now2 = args[2] as number;
-            if (!c) attempts.set(k, { fails: 1, start: now2 });
-            else if (now2 - c.start < 15 * 60 * 1000) c.fails += 1;
-            else attempts.set(k, { fails: 1, start: now2 });
-            void cur; void now;
+          if (sql.startsWith("UPDATE login_attempts")) {
+            const cur = attempts.get(args[0] as string);
+            if (cur && cur.fails > 0) cur.fails -= 1;
           }
           if (sql.startsWith("DELETE FROM login_attempts")) attempts.delete(args[0] as string);
           return {};
@@ -61,7 +57,7 @@ describe("login limiter", () => {
     const { db } = fakeDb();
     const results = await Promise.all(Array.from({ length: 10 }, () => login({ DB: db }, "198.51.100.3", "race_user")));
     const statuses = results.map((r) => r!.status);
-    // Expected: at most 5 guesses are answered 401; the rest 429. Actual: check below.
-    expect(statuses.filter((s) => s === 429).length).toBeGreaterThan(0);
+    // At most 5 guesses may reach the password check (answered 401); the rest must be refused with 429.
+    expect(statuses.filter((s) => s === 401).length).toBeLessThanOrEqual(5);
   });
 });

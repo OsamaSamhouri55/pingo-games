@@ -9,21 +9,22 @@ function fakeDb() {
       let args: unknown[] = [];
       const stmt = {
         bind(...a: unknown[]) { args = a; return stmt; },
+        // The reserve statement: one synchronous step per call, like one D1 statement.
         async first<T>(): Promise<T | null> {
           if (sql.includes("FROM users")) return null;
-          if (sql.includes("FROM login_attempts")) {
-            const r = attempts.get(args[0] as string);
-            return (r ? { fails: r.fails, start: r.start } : null) as T | null;
+          if (sql.includes("RETURNING fails")) {
+            const [key, now, windowMs] = [args[0] as string, args[1] as number, args[3] as number];
+            const cur = attempts.get(key);
+            if (!cur || now - cur.start >= windowMs) attempts.set(key, { fails: 1, start: now });
+            else cur.fails += 1;
+            return { fails: attempts.get(key)!.fails } as T;
           }
           return null;
         },
         async run() {
-          if (sql.startsWith("INSERT INTO login_attempts")) {
-            const [key, , now] = args as [string, number, number, number, number, number, number];
-            const cur = attempts.get(key);
-            if (!cur) attempts.set(key, { fails: 1, start: now });
-            else if (now - cur.start < 15 * 60 * 1000) cur.fails += 1;
-            else attempts.set(key, { fails: 1, start: now });
+          if (sql.startsWith("UPDATE login_attempts")) {
+            const cur = attempts.get(args[0] as string);
+            if (cur && cur.fails > 0) cur.fails -= 1;
           }
           if (sql.startsWith("DELETE FROM login_attempts")) attempts.delete(args[0] as string);
           return {};
