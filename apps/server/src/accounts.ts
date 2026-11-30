@@ -86,19 +86,25 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   if (path === "/api/auth/login" && request.method === "POST") {
     const body = (await request.json().catch(() => null)) as { username?: string; password?: string } | null;
     const username = (body?.username ?? "").trim().toLowerCase();
-    const keys = [`u:${username}`, `ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`];
-    // Count this attempt before any password work, so parallel guesses share one counter.
-    const counts: number[] = [];
-    for (const key of keys) counts.push(await reserveAttempt(env, key, WINDOW_MS));
-    if (counts.some((n) => n > MAX_FAILS)) return json({ error: "too_many_attempts" }, 429);
+    const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+    // Every attempt is counted before any password work, so parallel guesses share one counter.
+    const pairKey = `ua:${username}|${ip}`;
+    const pairCount = await reserveAttempt(env, pairKey, WINDOW_MS);
+    const ipCount = await reserveAttempt(env, `ip:${ip}`, WINDOW_MS);
+    const userCount = await reserveAttempt(env, `u:${username}`, WINDOW_MS);
+    // Hard limits: this username from this address, and this address for any username. Refused with no password work.
+    if (pairCount > MAX_FAILS || ipCount > MAX_FAILS) return json({ error: "too_many_attempts" }, 429);
     const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE lower(username) = ?")
       .bind(username).first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null }>();
     // same answer whether the username or the password is wrong
     if (!user || !user.hash || !user.salt || !(await verifyPassword(body?.password ?? "", user.hash, user.salt))) {
+      // A locked username refuses wrong passwords only. A correct password still signs in (checked above), so
+      // an attacker cannot lock the owner out from another address.
+      if (userCount > MAX_FAILS) return json({ error: "too_many_attempts" }, 429);
       return json({ error: "wrong_credentials" }, 401);
     }
-    // A success clears only this username's counter. The per-IP counter stays, so one account cannot reset it.
-    await clearFailures(env, [`u:${username}`]);
+    // A success clears this username's counters. The per-IP counter stays, so one account cannot reset it.
+    await clearFailures(env, [`u:${username}`, pairKey]);
     const token = await startSession(env, user.id);
     return json({ id: user.id, username: user.username, displayName: user.displayName }, 200, { "set-cookie": sessionCookie(token) });
   }
