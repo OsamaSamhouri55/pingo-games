@@ -11,6 +11,8 @@ type Strings = (typeof STRINGS)[Lang];
 type Send = (msg: object) => void;
 type View = BQHostView | BQPlayerView;
 const COLOURS = ["var(--color-team-1)", "var(--color-team-2)"];
+// Team names as text use the text shades, which pass contrast on light surfaces (A11Y-002).
+const TEXT_COLOURS = COLOURS.map((_, i) => `var(--color-team-${i + 1}-text)`);
 const tx = (x: Text | null | undefined, lang: Lang) => (x ? x[lang] : "");
 export const bqPlayableCategories = () => PLAYABLE_CATEGORIES.map((id) => SJ_CATEGORIES.find((c) => c.id === id)!);
 
@@ -20,7 +22,7 @@ function Scoreboard({ v, t, highlight, onAdjust }: { v: View; t: Strings; highli
     <div className="scoreboard">
       {v.teams.map((tm) => (
         <div key={tm.id} className={`score-chip ${highlight === tm.id ? "active" : ""}`} style={{ borderColor: COLOURS[tm.colour] }}>
-          <span className="score-name" style={{ color: COLOURS[tm.colour] }}>{tm.name}</span>
+          <span className="score-name" style={{ color: TEXT_COLOURS[tm.colour] }}>{tm.name}</span>
           {onAdjust ? (
             <span className="qb-score">
               <button className="qb-adj" aria-label={`${t.qbMinus} · ${tm.name}`} onClick={() => onAdjust(tm.id, -100)}>−</button>
@@ -52,7 +54,7 @@ function Question({ v, t, lang }: { v: View; t: Strings; lang: Lang }) {
       {c.answer && <p className="big bq-answer">{t.answerWas}: <strong>{tx(c.answer, lang)}</strong></p>}
       <p className="sj-status">
         {c.stage === "revealed"
-          ? (winner ? <span style={{ color: COLOURS[winner.colour] }}>{fmt(t.gotIt, { team: winner.name, points: c.value })}</span> : <span>{t.nobodyGotIt}</span>)
+          ? (winner ? <span style={{ color: TEXT_COLOURS[winner.colour] }}>{fmt(t.gotIt, { team: winner.name, points: c.value })}</span> : <span>{t.nobodyGotIt}</span>)
           : null}
       </p>
     </div>
@@ -102,7 +104,7 @@ export function BoardQuizTable({ view: v, t, lang, send }: { view: BQHostView; t
         </>
       ) : (
         <>
-          <p className="big" style={{ margin: 0, color: COLOURS[v.teams.findIndex((x) => x.id === v.turn)] }}>{fmt(t.bqTurnPick, { team: v.teams.find((x) => x.id === v.turn)!.name })}</p>
+          <p className="big" style={{ margin: 0, color: TEXT_COLOURS[v.teams.findIndex((x) => x.id === v.turn)] }}>{fmt(t.bqTurnPick, { team: v.teams.find((x) => x.id === v.turn)!.name })}</p>
           <Lifelines only={["double"]} ll={v.lifelines[v.turn]} t={t} onUse={(k) => act("lifeline", { kind: k })} />
           {v.armedDouble && <p className="muted" style={{ margin: 0 }}>{t.lfArmed}</p>}
           <Grid v={v} lang={lang} onPick={(ci, ri) => act("pick", { category: ci, row: ri })} />
@@ -149,7 +151,7 @@ export function BoardQuizPhone({ view: v, t, lang, send }: { view: BQPlayerView;
   }
   return (
     <div className="stack">
-      {mine && <p className="big" style={{ margin: 0, color: COLOURS[mine.colour] }}>{mine.name} · {mine.score}</p>}
+      {mine && <p className="big" style={{ margin: 0, color: TEXT_COLOURS[mine.colour] }}>{mine.name} · {mine.score}</p>}
       {body}
       <Scoreboard v={v} t={t} />
     </div>

@@ -8,6 +8,8 @@ import { fmt, useCountdown } from "./ui";
 type Strings = (typeof STRINGS)[keyof typeof STRINGS];
 type Send = (msg: object) => void;
 const COLOURS = ["var(--color-team-1)", "var(--color-team-2)", "var(--color-team-3)", "var(--color-team-4)", "var(--color-team-5)", "var(--color-team-6)"];
+// Team names as text use the text shades (A11Y-002).
+const TEXT_COLOURS = COLOURS.map((_, i) => `var(--color-team-${i + 1}-text)`);
 
 // A line from the left word (0) to the right word (100), with optional markers.
 // Markers are placed from the inline start edge (--at), so they follow the page direction like the words (A11Y-001).
@@ -41,12 +43,13 @@ export function ScaleTable({ view: v, t, lang, send }: { view: ScaleHostView; t:
   const words = v.spectrum ? (lang === "en" ? v.spectrum.en : v.spectrum.ar) : (["", ""] as [string, string]);
   const teamName = (id: string) => v.teams.find((x) => x.id === id)?.name ?? "";
   const colourOf = (id: string) => COLOURS[v.teams.find((x) => x.id === id)?.colour ?? 0];
+  const textColourOf = (id: string) => TEXT_COLOURS[v.teams.find((x) => x.id === id)?.colour ?? 0];
   return (
     <section className="stack">
       <div className="scoreboard">
         {v.teams.map((tm) => (
           <div key={tm.id} className="score-chip" style={{ borderColor: COLOURS[tm.colour] }}>
-            <span className="score-name" style={{ color: COLOURS[tm.colour] }}>{tm.name}</span>
+            <span className="score-name" style={{ color: TEXT_COLOURS[tm.colour] }}>{tm.name}</span>
             <span className="score-value">{tm.score}</span>
           </div>
         ))}
@@ -73,7 +76,7 @@ export function ScaleTable({ view: v, t, lang, send }: { view: ScaleHostView; t:
             <div className="stack">
               <p className="muted" style={{ margin: 0 }}>{t.scMarks}</p>
               {v.reveal.marks.map((m) => (
-                <p key={m.teamId} className="big" style={{ margin: 0, color: colourOf(m.teamId) }}>
+                <p key={m.teamId} className="big" style={{ margin: 0, color: textColourOf(m.teamId) }}>
                   {teamName(m.teamId)}: {fmt(t.scPoints, { n: m.points })}
                 </p>
               ))}
@@ -103,7 +106,7 @@ export function ScalePhone({ view: v, t, lang, send }: { view: ScalePlayerView; 
   const canGuess = v.stage === "guess" && !!me && !v.me.isGiver;
   return (
     <div className="stack">
-      {me && <p className="big" style={{ margin: 0, color: COLOURS[me.colour] }}>{me.name} · {me.score}</p>}
+      {me && <p className="big" style={{ margin: 0, color: TEXT_COLOURS[me.colour] }}>{me.name} · {me.score}</p>}
       {v.spectrum && <ScaleLine left={words[0]} right={words[1]} marks={[
         ...(v.me.target !== null ? [{ at: v.me.target, colour: "var(--color-paper)", label: t.scTarget }] : []),
         ...(reveal ? reveal.marks.map((m) => ({ at: m.position, colour: COLOURS[v.teams.find((x) => x.id === m.teamId)?.colour ?? 0] })) : []),

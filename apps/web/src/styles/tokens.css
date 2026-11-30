@@ -15,6 +15,8 @@
   --color-focus: #1C1C1C;
   --color-error: #B3202A;
   --color-error-bg: #FFF3F3;
+  --color-control-border: #7A705F;
+  --color-accent-text: #8B692A;
   --color-on-accent: #1C1C1C;
   --color-paper: #FFFFFF;
   --color-team-1: #D9A441;
@@ -27,6 +29,16 @@
   --color-team-8: #CA8A04;
   --color-team-9: #DC2626;
   --color-team-10: #0284C7;
+  --color-team-1-text: #8B692A;
+  --color-team-2-text: #326DCF;
+  --color-team-3-text: #11813A;
+  --color-team-4-text: #D22572;
+  --color-team-5-text: #7C3AED;
+  --color-team-6-text: #C2490A;
+  --color-team-7-text: #0B7E74;
+  --color-team-8-text: #956603;
+  --color-team-9-text: #D82525;
+  --color-team-10-text: #0275B1;
   --font-family: 'Baloo Bhaijaan 2', sans-serif;
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -76,6 +88,8 @@
   --color-focus: #E7B65A;
   --color-error: #F26A6F;
   --color-error-bg: #3A2323;
+  --color-control-border: #9A8F80;
+  --color-accent-text: #E7B65A;
   --color-on-accent: #1C1C1C;
   --color-paper: #FFFFFF;
   --color-team-1: #E7B65A;
@@ -88,6 +102,16 @@
   --color-team-8: #FDE047;
   --color-team-9: #FCA5A5;
   --color-team-10: #7DD3FC;
+  --color-team-1-text: #E7B65A;
+  --color-team-2-text: #93C5FD;
+  --color-team-3-text: #86EFAC;
+  --color-team-4-text: #F9A8D4;
+  --color-team-5-text: #C4B5FD;
+  --color-team-6-text: #FDBA74;
+  --color-team-7-text: #5EEAD4;
+  --color-team-8-text: #FDE047;
+  --color-team-9-text: #FCA5A5;
+  --color-team-10-text: #7DD3FC;
   }
 }
 :root[data-theme="dark"] {
@@ -106,6 +130,8 @@
   --color-focus: #E7B65A;
   --color-error: #F26A6F;
   --color-error-bg: #3A2323;
+  --color-control-border: #9A8F80;
+  --color-accent-text: #E7B65A;
   --color-on-accent: #1C1C1C;
   --color-paper: #FFFFFF;
   --color-team-1: #E7B65A;
@@ -118,6 +144,16 @@
   --color-team-8: #FDE047;
   --color-team-9: #FCA5A5;
   --color-team-10: #7DD3FC;
+  --color-team-1-text: #E7B65A;
+  --color-team-2-text: #93C5FD;
+  --color-team-3-text: #86EFAC;
+  --color-team-4-text: #F9A8D4;
+  --color-team-5-text: #C4B5FD;
+  --color-team-6-text: #FDBA74;
+  --color-team-7-text: #5EEAD4;
+  --color-team-8-text: #FDE047;
+  --color-team-9-text: #FCA5A5;
+  --color-team-10-text: #7DD3FC;
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
