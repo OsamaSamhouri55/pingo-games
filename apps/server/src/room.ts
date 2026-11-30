@@ -274,7 +274,11 @@ export class Room {
   }
 
   private send(ws: WebSocket, msg: ServerMessage) {
-    try { ws.send(JSON.stringify(msg)); } catch { /* socket closing */ }
+    this.sendFrame(ws, JSON.stringify(msg));
+  }
+
+  private sendFrame(ws: WebSocket, frame: string) {
+    try { ws.send(frame); } catch { /* socket closing */ }
   }
 
   // Built per connection: hidden information only goes to sockets allowed to see it.
@@ -380,6 +384,7 @@ export class Room {
     const game = await this.loadGame();
     // A TV's host token is a secret: only the TV that holds it sees it. Everyone else gets the host's player id, if any.
     const playerHost = lobby.players.some((p) => p.playerId === lobby.hostId) ? lobby.hostId : null;
+    const lobbyFrames = new Map<string, string>();
     for (const peer of this.state.getWebSockets()) {
       const att = peer.deserializeAttachment() as Attachment;
       const ownsHost = !!att.screen && att.screenToken === lobby.hostId;
@@ -389,8 +394,14 @@ export class Room {
         this.send(peer, { type: "room", roomCode: lobby.roomCode, hostId, players: lobby.players, ...this.gameFieldsFor(peer, game, att) });
         continue;
       }
-      const lobbyMsg: ServerMessage = { type: "lobby", roomCode: lobby.roomCode, hostId, players: lobby.players };
-      this.send(peer, lobbyMsg);
+      // The lobby frame depends only on the host id this socket may see, so it is serialised once per id (PERF-013).
+      const key = hostId ?? "";
+      let frame = lobbyFrames.get(key);
+      if (frame === undefined) {
+        frame = JSON.stringify({ type: "lobby", roomCode: lobby.roomCode, hostId, players: lobby.players } satisfies ServerMessage);
+        lobbyFrames.set(key, frame);
+      }
+      this.sendFrame(peer, frame);
       this.send(peer, { type: "game", ...this.gameFieldsFor(peer, game, att) });
     }
   }
