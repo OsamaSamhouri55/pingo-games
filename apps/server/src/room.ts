@@ -44,7 +44,9 @@ type Game =
   | { id: "auction"; state: au.AuctionState }
   | { id: "cipher"; state: cp.CipherState }
   | { id: "letters"; state: lt.LettersState };
-interface Attachment { playerId: string | null; screen?: boolean; userId?: string | null }
+interface Attachment { playerId: string | null; screen?: boolean; userId?: string | null; screenToken?: string | null }
+// Account that holds the host screen, so only that account can take the host role back (SEC-001).
+const HOST_USER_KEY = "hostUserId";
 
 function seed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0];
@@ -114,7 +116,8 @@ export class Room {
     if (!id) return false;
     return this.state.getWebSockets().some((peer) => {
       if (peer === except || peer.readyState !== OPEN) return false;
-      return (peer.deserializeAttachment() as Attachment | null)?.playerId === id;
+      const a = peer.deserializeAttachment() as Attachment | null;
+      return a?.playerId === id || (!!a?.screen && a.screenToken === id);
     });
   }
 
@@ -216,9 +219,12 @@ export class Room {
     const lobby = await this.load();
     const game = await this.loadGame();
     await this.maybeFinish(lobby, game);
-    const lobbyMsg: ServerMessage = { type: "lobby", roomCode: lobby.roomCode, hostId: lobby.hostId, players: lobby.players };
+    // A TV's host token is a secret: only the TV that holds it sees it. Everyone else gets the host's player id, if any.
+    const playerHost = lobby.players.some((p) => p.playerId === lobby.hostId) ? lobby.hostId : null;
     for (const peer of this.state.getWebSockets()) {
       const att = peer.deserializeAttachment() as Attachment;
+      const ownsHost = !!att.screen && att.screenToken === lobby.hostId;
+      const lobbyMsg: ServerMessage = { type: "lobby", roomCode: lobby.roomCode, hostId: ownsHost ? lobby.hostId : playerHost, players: lobby.players };
       this.send(peer, lobbyMsg);
       this.send(peer, { type: "game", view: this.viewFor(game, att) });
     }
@@ -251,28 +257,37 @@ export class Room {
 
     if (msg.type === "watch") {
       let lobby = await this.load();
+      // A screen token must never be a seated player's id: a watcher would then act with that player's powers (SEC-001, SEC-012).
+      if (lobby.players.some((p) => p.playerId === msg.token)) return this.send(ws, { type: "error", message: "not_allowed" });
       if (msg.claimHost && lobby.hostId !== msg.token) {
         const hostIsPlayer = lobby.players.some((p) => p.playerId === lobby.hostId);
         // A screen takes over when there is no host, the host screen is gone, or a phone held it.
-        if (!lobby.hostId || hostIsPlayer || !this.isConnected(lobby.hostId, ws)) {
+        const hostGone = !lobby.hostId || hostIsPlayer || !this.isConnected(lobby.hostId, ws);
+        // Only the account that held the host role may take it back. A host with no account can be taken by anyone once it has gone.
+        const owner = hostIsPlayer ? lobby.hostId : ((await this.state.storage.get<string | null>(HOST_USER_KEY)) ?? null);
+        if (hostGone && (!lobby.hostId || !owner || owner === att.userId)) {
           lobby = claimHost({ ...lobby, hostId: null }, msg.token);
           await this.save(lobby);
+          await this.state.storage.put(HOST_USER_KEY, att.userId ?? null);
         }
       }
-      ws.serializeAttachment({ playerId: msg.token, screen: true } satisfies Attachment);
+      // The screen is not a seat: it carries its token only as a screen identity and is host only while it holds that token.
+      ws.serializeAttachment({ playerId: null, screen: true, userId: att.userId ?? null, screenToken: msg.token } satisfies Attachment);
       this.send(ws, { type: "hello", roomCode: this.roomCode, playerId: msg.token, rejoined: false });
       return this.broadcast();
     }
 
-    if (!att.playerId) return this.send(ws, { type: "error", message: "not_joined" });
+    // The id that acts: a seated player's id, or a screen's token.
+    const actorId = att.screen ? (att.screenToken ?? null) : att.playerId;
+    if (!actorId) return this.send(ws, { type: "error", message: "not_joined" });
     const lobby = await this.load();
-    // Any big screen opened at /host/CODE runs the game; phones never can.
-    const isHost = !!att.screen || canHostCommand(lobby, att.playerId);
+    // Only the screen that holds the host role runs the game; a screen that is not host cannot.
+    const isHost = att.screen ? actorId === lobby.hostId : canHostCommand(lobby, actorId);
 
     if (msg.type === "host") {
-      const next = msg.command === "kick" ? kick(lobby, att.playerId, msg.playerId)
-        : msg.command === "makeHost" ? makeHost(lobby, att.playerId, msg.playerId)
-        : moveSeat(lobby, att.playerId, msg.playerId, msg.toSeat ?? -1);
+      const next = msg.command === "kick" ? kick(lobby, actorId, msg.playerId)
+        : msg.command === "makeHost" ? makeHost(lobby, actorId, msg.playerId)
+        : moveSeat(lobby, actorId, msg.playerId, msg.toSeat ?? -1);
       if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
       await this.save(next);
       if (msg.command === "kick") {
@@ -378,71 +393,71 @@ export class Room {
       const game = await this.loadGame();
       if (!game) return this.send(ws, { type: "error", message: "no_game" });
       if (game.id === "mafia") {
-        const next = mafia.act(game.state, att.playerId, msg.action, msg.payload);
+        const next = mafia.act(game.state, actorId, msg.action, msg.payload);
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "mafia", state: next });
       } else if (game.id === "letters") {
-        const next = lt.act(game.state, att.playerId, msg.action, msg.payload, { dictionary: lt.DICTIONARY, now: Date.now(), isHost, rng: createRng(seed()) });
+        const next = lt.act(game.state, actorId, msg.action, msg.payload, { dictionary: lt.DICTIONARY, now: Date.now(), isHost, rng: createRng(seed()) });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "letters", state: next });
       } else if (game.id === "cipher") {
-        const next = cp.act(game.state, att.playerId, isHost, msg.action, msg.payload, { now: Date.now() });
+        const next = cp.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "cipher", state: next });
       } else if (game.id === "auction") {
-        const next = au.act(game.state, att.playerId, isHost, msg.action, msg.payload, { now: Date.now() });
+        const next = au.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "auction", state: next });
       } else if (game.id === "oneHint") {
-        const next = oh.act(game.state, att.playerId, isHost, msg.action, msg.payload, { now: Date.now() });
+        const next = oh.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "oneHint", state: next });
       } else if (game.id === "scale") {
-        const next = sc.act(game.state, att.playerId, isHost, msg.action, msg.payload, { now: Date.now() });
+        const next = sc.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "scale", state: next });
       } else if (game.id === "fiveRight") {
-        const next = fr.act(game.state, att.playerId, isHost, msg.action, msg.payload, { now: Date.now() });
+        const next = fr.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "fiveRight", state: next });
       } else if (game.id === "wordChain") {
-        const next = wc.act(game.state, att.playerId, isHost, msg.action, msg.payload, { now: Date.now() });
+        const next = wc.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "wordChain", state: next });
       } else if (game.id === "drawing") {
-        const next = dr.act(game.state, att.playerId, isHost, msg.action, msg.payload, { now: Date.now() });
+        const next = dr.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "drawing", state: next });
       } else if (game.id === "whoAmI") {
-        const next = wai.act(game.state, att.playerId, isHost, msg.action, msg.payload, { rng: createRng(seed()), now: Date.now() });
+        const next = wai.act(game.state, actorId, isHost, msg.action, msg.payload, { rng: createRng(seed()), now: Date.now() });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "whoAmI", state: next });
       } else if (game.id === "charades") {
-        const next = ch.act(game.state, att.playerId, isHost, msg.action, msg.payload, { now: Date.now() });
+        const next = ch.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "charades", state: next });
       } else if (game.id === "boardQuiz") {
-        const next = bq.act(game.state, att.playerId, isHost, msg.action, msg.payload, { now: Date.now() });
+        const next = bq.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "boardQuiz", state: next });
       } else if (game.id === "secretHitler") {
-        const next = sh.act(game.state, att.playerId, isHost, msg.action, msg.payload, { rng: createRng(seed()) });
+        const next = sh.act(game.state, actorId, isHost, msg.action, msg.payload, { rng: createRng(seed()) });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "secretHitler", state: next });
       } else if (game.id === "fillList") {
-        const next = fl.act(game.state, att.playerId, isHost, msg.action, msg.payload, { now: Date.now(), rng: createRng(seed()) });
+        const next = fl.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now(), rng: createRng(seed()) });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "fillList", state: next });
       } else if (game.id === "seenJeem") {
-        const next = sj.act(game.state, att.playerId, isHost, msg.action, msg.payload, { now: Date.now(), rng: createRng(seed()) });
+        const next = sj.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now(), rng: createRng(seed()) });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "seenJeem", state: next });
       } else if (game.id === "mafiaApp") {
-        const next = mafia.auto.act(game.state, att.playerId, isHost, msg.action, msg.payload, { now: Date.now(), rng: createRng(seed()) });
+        const next = mafia.auto.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now(), rng: createRng(seed()) });
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "mafiaApp", state: next });
       } else {
-        const next = dakheel.act(game.state, att.playerId, isHost, msg.action, msg.payload);
+        const next = dakheel.act(game.state, actorId, isHost, msg.action, msg.payload);
         if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
         await this.saveGame({ id: "dakheel", state: next });
       }
