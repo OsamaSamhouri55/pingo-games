@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useReducer, useState, type ReactNode } from "react";
+import { countdown } from "./lib/countdown";
 
 // Shared building blocks for game screens (PLAN section 3: packages/ui later).
 
@@ -76,16 +77,17 @@ export function SettingNote({ children }: { children: ReactNode }) {
   return <p className="setting-note">{children}</p>;
 }
 
+// Re-renders only when the shown second changes (PERF-014). The old 500 ms interval re-rendered each game screen
+// twice a second. The time is read at render, so the display stays accurate.
 export function useCountdown(endsAt: number) {
-  const [now, setNow] = useState(Date.now());
+  const [, tick] = useReducer((n: number) => n + 1, 0);
+  const c = countdown(endsAt, Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 500);
-    return () => window.clearInterval(id);
-  }, []);
-  const left = Math.max(0, endsAt - now);
-  const m = Math.floor(left / 60000);
-  const s = Math.floor((left % 60000) / 1000);
-  return { left, text: `${m}:${s.toString().padStart(2, "0")}` };
+    if (c.msToNextChange === 0) return;
+    const id = window.setTimeout(tick, c.msToNextChange + 10);
+    return () => window.clearTimeout(id);
+  });
+  return { left: c.left, text: c.text };
 }
 
 // Private info stays hidden until the player taps (hold the phone close first).
