@@ -113,7 +113,8 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
 
   // Google sign-in. Needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (set as secrets once the owner creates them).
   if (path === "/api/auth/google" && request.method === "GET") {
-    if (!env.GOOGLE_CLIENT_ID) return json({ error: "google_not_configured" }, 503);
+    // both values are needed: with only the ID, the user would be sent to Google and then fail at the callback (OPS-011)
+    if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return json({ error: "google_not_configured" }, 503);
     const state = newSessionToken();
     const redirect = `${env.PUBLIC_ORIGIN ?? url.origin}/api/auth/google/callback`;
     const params = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: redirect, response_type: "code", scope: "openid profile", state });
