@@ -10,10 +10,12 @@ import { join } from "node:path";
 
 type Bindable = string | number | null;
 
-export function migratedDb(): { raw: Sqlite; DB: D1Database } {
+// throughFile: apply migrations up to and including this file name (for testing backfills on older data).
+export function migratedDb(throughFile?: string): { raw: Sqlite; DB: D1Database } {
   const raw: Sqlite = new DatabaseSync(":memory:");
   const dir = join(__dirname, "..", "..", "migrations");
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) {
+    if (throughFile && f > throughFile) break;
     raw.exec(readFileSync(join(dir, f), "utf8"));
   }
   const prepare = (sql: string) => {

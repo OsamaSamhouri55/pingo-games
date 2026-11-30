@@ -15,6 +15,7 @@ function fakeState() {
     sessions: new Map<string, Session>(), // keyed by token hash
     seen: new Set<string>(), // "userId|questionId"
     saved: new Map<string, Saved>(),
+    links: new Set<string>(), // "userId|gameId": the history link table (PERF-005), written when a game finishes
   };
 }
 
@@ -33,6 +34,14 @@ function fakeDb(state: ReturnType<typeof fakeState>): AccountEnv["DB"] {
       s.users.delete(args[0] as string);
       return [];
     }
+    if (sql.startsWith("DELETE FROM saved_game_players WHERE user_id = ? AND game_id = ?")) {
+      s.links.delete(`${args[0]}|${args[1]}`);
+      return [];
+    }
+    if (sql.startsWith("DELETE FROM saved_game_players WHERE user_id = ?")) {
+      for (const k of [...s.links]) if (k.startsWith(`${args[0]}|`)) s.links.delete(k);
+      return [];
+    }
     if (sql.startsWith("UPDATE saved_games SET players_json = ? WHERE id = ?")) {
       const g = s.saved.get(args[1] as string);
       if (g) g.players_json = args[0] as string;
@@ -48,18 +57,19 @@ function fakeDb(state: ReturnType<typeof fakeState>): AccountEnv["DB"] {
       const u = s.users.get(sess.user_id);
       return u ? [{ id: u.id, displayName: u.display_name, username: u.username }] : [];
     }
-    if (sql.startsWith("SELECT id, players_json AS players FROM saved_games WHERE players_json LIKE")) {
-      const needle = String(args[0]).replaceAll("%", "");
-      return [...s.saved.values()].filter((g) => g.players_json.includes(needle)).map((g) => ({ id: g.id, players: g.players_json }));
+    // games linked to a user through the link table (the only way the routes find them now)
+    const linkedGames = (userId: string) => [...s.saved.values()].filter((g) => s.links.has(`${userId}|${g.id}`));
+    if (sql.startsWith("SELECT s.id, s.players_json AS players FROM saved_game_players m JOIN saved_games s")) {
+      return linkedGames(String(args[0])).map((g) => ({ id: g.id, players: g.players_json }));
     }
     if (sql.startsWith("SELECT players_json AS players FROM saved_games WHERE id")) {
       const g = s.saved.get(args[0] as string);
       return g ? [{ players: g.players_json }] : [];
     }
-    if (sql.startsWith("SELECT id, game, ended_at AS endedAt")) {
-      const needle = String(args[0]).replaceAll("%", "");
-      return [...s.saved.values()]
-        .filter((g) => g.players_json.includes(needle))
+    if (sql.startsWith("SELECT s.id, s.game, s.ended_at AS endedAt")) {
+      return linkedGames(String(args[0]))
+        .sort((a, b) => b.ended_at - a.ended_at)
+        .slice(0, 10)
         .map((g) => ({ id: g.id, game: g.game, endedAt: g.ended_at, standings: g.standings_json }));
     }
     throw new Error(`fake db: unsupported read: ${sql}`);
@@ -107,6 +117,9 @@ async function setup() {
     standings_json: null,
     ended_at: 1700000000000,
   });
+  // the links the room writes when the game finishes
+  state.links.add("user-a|game-1");
+  state.links.add("user-b|game-1");
   const env: AccountEnv = { DB: fakeDb(state) };
   const call = (path: string, init: RequestInit, token?: string) => {
     const headers = new Headers(init.headers);

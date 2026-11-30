@@ -182,10 +182,16 @@ export class Room {
     const { results } = await this.env.DB.prepare(`SELECT id FROM users WHERE id IN (${marks})`).bind(...ids).all<{ id: string }>();
     const loggedIn = new Set(results.map((r) => r.id));
     const rows = standings(this.viewFor(game, { playerId: null, screen: true }));
+    const savedId = crypto.randomUUID();
+    const endedAt = Date.now();
     await this.env.DB.prepare("INSERT INTO saved_games (id, game, room_code, players_json, ended_at, standings_json) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(crypto.randomUUID(), game.id, lobby.roomCode,
-        JSON.stringify(lobby.players.map((p) => ({ name: p.name, userId: loggedIn.has(p.playerId) ? p.playerId : null }))), Date.now(),
+      .bind(savedId, game.id, lobby.roomCode,
+        JSON.stringify(lobby.players.map((p) => ({ name: p.name, userId: loggedIn.has(p.playerId) ? p.playerId : null }))), endedAt,
         rows ? JSON.stringify(rows) : null).run();
+    // PERF-005: one link per logged-in player, so the game shows in their history (read through an index).
+    if (loggedIn.size > 0) {
+      await this.env.DB.batch([...loggedIn].map((uid) => this.env.DB.prepare("INSERT OR IGNORE INTO saved_game_players (user_id, game_id, ended_at) VALUES (?, ?, ?)").bind(uid, savedId, endedAt)));
+    }
     const keys = loggedIn.size > 0 ? this.usedKeysOf(game) : [];
     if (keys.length > 0) {
       const stmts = [...loggedIn].flatMap((uid) => keys.map((q) => this.env.DB.prepare("INSERT OR IGNORE INTO seen_questions (user_id, question_id) VALUES (?, ?)").bind(uid, q)));
