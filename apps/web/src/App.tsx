@@ -567,10 +567,12 @@ export function App() {
   if (me === "loading") return screen(<main className="shell"><TopBar t={t} toggle={toggle} /></main>);
   // Signed-out visitors see the landing page at "/" (Arabic) and "/en" (English); "Start a game" opens sign-in at /start.
   if (me === "out" && (path === "/" || path === "/en")) return <Landing lang={path === "/en" ? "en" : "ar"} onStart={() => location.assign("/start")} />;
+  const join = path.match(/^\/join\/([A-Za-z0-9]{4})$/);
+  // A QR scanner only enters a name: the join link works without an account (the phone keeps a guest token).
+  if (me === "out" && join && RoomCode.safeParse(join[1].toUpperCase()).success) return screen(<JoinScreen code={join[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
   if (me === "out") return screen(<LoginScreen t={t} toggle={toggle} onDone={(u) => setMe(u)} />);
 
   const host = path.match(/^\/host\/([A-Za-z0-9]{4})$/);
-  const join = path.match(/^\/join\/([A-Za-z0-9]{4})$/);
   if (host && RoomCode.safeParse(host[1].toUpperCase()).success) return screen(<HostScreen code={host[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
   if (join && RoomCode.safeParse(join[1].toUpperCase()).success) return screen(<JoinScreen code={join[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
   if (path === "/join") return screen(<JoinCode t={t} toggle={toggle} />);
