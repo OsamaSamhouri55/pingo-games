@@ -2,7 +2,7 @@ import { clearCookie, hashPassword, hashToken, newSessionToken, sessionCookie, S
 
 // Account routes: /api/auth/*. Passwords are hashed; sessions are HTTP-only cookies whose tokens are stored hashed.
 
-export interface AccountEnv { DB: D1Database; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string }
+export interface AccountEnv { DB: D1Database; ROOM?: DurableObjectNamespace; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string }
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
@@ -182,10 +182,20 @@ async function deleteAccount(env: AccountEnv, userId: string, username: string |
       .map((p) => (p.userId === userId ? { ...p, userId: null } : p));
     await env.DB.prepare("UPDATE saved_games SET players_json = ? WHERE id = ?").bind(JSON.stringify(players), g.id).run();
   }
+  // Tell each room the account joined to remove its player and close its sockets (OPS-008). A room that cannot be
+  // reached keeps the id in its stored state until it expires after 12 hours idle.
+  const rooms = await env.DB.prepare("SELECT room_code AS code FROM room_members WHERE user_id = ?").bind(userId).all<{ code: string }>();
+  for (const r of rooms.results ?? []) {
+    if (!env.ROOM) break;
+    try {
+      await env.ROOM.get(env.ROOM.idFromName(r.code)).fetch(new Request("https://room/forget", { method: "POST", body: JSON.stringify({ userId }) }));
+    } catch { /* unreachable room: see the comment above */ }
+  }
   // The failed sign-in counter for this username is personal data too: remove it with the account (BIZ-004).
   const loginKeys = username ? [env.DB.prepare("DELETE FROM login_attempts WHERE key = ?").bind(`u:${username.trim().toLowerCase()}`)] : [];
   await env.DB.batch([
     ...loginKeys,
+    env.DB.prepare("DELETE FROM room_members WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM seen_questions WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId),

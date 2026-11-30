@@ -112,3 +112,10 @@ export function makeHost(lobby: Lobby, actorId: string, targetId: string): Lobby
 export function claimHost(lobby: Lobby, id: string): Lobby {
   return lobby.hostId ? lobby : { ...lobby, hostId: id };
 }
+
+// An account was deleted: its player leaves the room, seats are renumbered, and the host role is cleared if they held it (OPS-008).
+export function forgetPlayer(lobby: Lobby, playerId: string): Lobby {
+  const listed = lobby.players.some((p) => p.playerId === playerId);
+  if (!listed && lobby.hostId !== playerId) return lobby;
+  return renumber({ ...lobby, hostId: lobby.hostId === playerId ? null : lobby.hostId, players: lobby.players.filter((p) => p.playerId !== playerId) });
+}

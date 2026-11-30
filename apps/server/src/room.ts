@@ -1,6 +1,6 @@
 import { ClientMessage, standings, type ServerMessage } from "@pingo/shared";
 import {
-  canHostCommand, claimHost, createLobby, createRng, joinLobby, kick, makeHost, moveSeat, roomExpired, setConnected, type Lobby,
+  canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
 import * as mafia from "@pingo/game-mafia";
 import * as dakheel from "@pingo/game-dakheel";
@@ -122,6 +122,13 @@ export class Room {
   }
 
   async fetch(request: Request): Promise<Response> {
+    // Internal, from the Worker when an account is deleted: removes that player from this room (OPS-008).
+    if (new URL(request.url).pathname === "/forget") {
+      const body = (await request.json().catch(() => null)) as { userId?: string } | null;
+      if (!body?.userId) return Response.json({ ok: false }, { status: 400 });
+      await this.forget(body.userId);
+      return Response.json({ ok: true });
+    }
     // Join-with-code check: a room exists once it has a host or players (codes are otherwise free to open).
     if (new URL(request.url).pathname === "/exists") {
       await this.expireIfIdle();
@@ -137,6 +144,22 @@ export class Room {
     this.state.acceptWebSocket(server);
     server.serializeAttachment({ playerId: null, userId: request.headers.get("x-user-id") } satisfies Attachment);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  // Removes an account's player and closes its sockets. The room keeps its game state; see the report for the open part.
+  private async forget(userId: string) {
+    const lobby = await this.load();
+    const next = forgetPlayer(lobby, userId);
+    const changed = next !== lobby;
+    if (changed) await this.save(next);
+    for (const peer of this.state.getWebSockets()) {
+      const a = peer.deserializeAttachment() as Attachment;
+      if (a.userId !== userId && a.playerId !== userId) continue;
+      peer.serializeAttachment({ playerId: null, screen: a.screen, userId: null, screenToken: a.screenToken ?? null } satisfies Attachment);
+      this.send(peer, { type: "kicked" });
+      try { peer.close(1000, "account deleted"); } catch { /* already closing */ }
+    }
+    if (changed) await this.broadcast();
   }
 
   private send(ws: WebSocket, msg: ServerMessage) {
@@ -250,6 +273,10 @@ export class Room {
       const r = joinLobby(await this.load(), playerId, msg.name);
       if (!r.ok) return this.send(ws, { type: "error", message: r.error });
       await this.save(r.lobby);
+      // Remember which rooms a signed-in player is in, so deleting the account can reach them (OPS-008).
+      if (att.userId) {
+        try { await this.env.DB.prepare("INSERT OR IGNORE INTO room_members (user_id, room_code) VALUES (?, ?)").bind(att.userId, this.roomCode).run(); } catch { /* table not migrated yet */ }
+      }
       ws.serializeAttachment({ playerId, userId: att.userId ?? null } satisfies Attachment);
       this.send(ws, { type: "hello", roomCode: this.roomCode, playerId, rejoined: r.rejoined });
       return this.broadcast();
