@@ -143,6 +143,10 @@ export class Room {
     try { ws.send(JSON.stringify(msg)); } catch { /* socket closing */ }
   }
 
+  private sendFrame(ws: WebSocket, frame: string) {
+    try { ws.send(frame); } catch { /* socket closing */ }
+  }
+
   // Built per connection: hidden information only goes to sockets allowed to see it.
   private viewFor(game: Game | null, att: Attachment): unknown {
     if (!game) return null;
@@ -219,10 +223,11 @@ export class Room {
     const lobby = await this.load();
     const game = await this.loadGame();
     await this.maybeFinish(lobby, game);
-    const lobbyMsg: ServerMessage = { type: "lobby", roomCode: lobby.roomCode, hostId: lobby.hostId, players: lobby.players };
+    // PERF-013: the lobby is the same for every socket, so serialise it once and send the same frame.
+    const lobbyFrame = JSON.stringify({ type: "lobby", roomCode: lobby.roomCode, hostId: lobby.hostId, players: lobby.players } satisfies ServerMessage);
     for (const peer of this.state.getWebSockets()) {
       const att = peer.deserializeAttachment() as Attachment;
-      this.send(peer, lobbyMsg);
+      this.sendFrame(peer, lobbyFrame);
       this.send(peer, { type: "game", view: this.viewFor(game, att) });
     }
   }
