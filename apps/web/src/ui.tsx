@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 
 // Shared building blocks for game screens (PLAN section 3: packages/ui later).
 
@@ -30,7 +30,7 @@ export function Stepper({ label, value, min, max, step = 1, onChange, editable =
             onChange={(e) => setDraft(e.target.value)} onBlur={commit}
             onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
         ) : (
-          <span className="stepper-value">{shown}</span>
+          <span className="stepper-value" aria-live="polite">{shown}</span>
         )}
         <button className="ghost" aria-label={`${label} +`} disabled={value >= max} onClick={() => set(value + stepStored)}>+</button>
       </div>
@@ -47,9 +47,10 @@ export function Stepper({ label, value, min, max, step = 1, onChange, editable =
 export function Choice<T extends string>({ label, value, options, onChange }: {
   label: string; value: T; options: [T, string][]; onChange: (v: T) => void;
 }) {
+  const id = useId();
   return (
-    <div className="choice">
-      <span className="stepper-label">{label}</span>
+    <div className="choice" role="group" aria-labelledby={id}>
+      <span id={id} className="stepper-label">{label}</span>
       <div className="chips">
         {options.map(([v, text]) => (
           <button key={v} className={v === value ? "primary" : "ghost"} aria-pressed={v === value} onClick={() => onChange(v)}>{text}</button>
@@ -92,8 +93,8 @@ export function useCountdown(endsAt: number) {
 export function Reveal({ hiddenLabel, hideLabel, children }: { hiddenLabel: string; hideLabel: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <button className={`reveal ${open ? "open" : ""}`} onClick={() => setOpen(!open)}>
-      {open ? <div className="reveal-body">{children}<span className="muted small">{hideLabel}</span></div> : <span>{hiddenLabel}</span>}
+    <button className={`reveal ${open ? "open" : ""}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+      {open ? <span className="reveal-body">{children}<span className="muted small">{hideLabel}</span></span> : <span>{hiddenLabel}</span>}
     </button>
   );
 }
@@ -115,11 +116,12 @@ export interface OptionItem<T extends string> { value: T; title: string; sub?: s
 export function OptionGroup<T extends string>({ label, value, options, onChange, iconFolder }: {
   label: string; value: T; options: OptionItem<T>[]; onChange: (v: T) => void; iconFolder?: string;
 }) {
+  const id = useId();
   const darkDir = iconFolder ? `${iconFolder}/dark` : "/host/icons";
   const lightDir = iconFolder ? `${iconFolder}/light` : "/host/icons-light";
   return (
-    <div className="og">
-      <span className="og-label">{label}</span>
+    <div className="og" role="group" aria-labelledby={id}>
+      <span id={id} className="og-label">{label}</span>
       <div className="og-cards">
         {options.map((o) => {
           const on = o.value === value;
