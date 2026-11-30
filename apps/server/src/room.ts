@@ -18,6 +18,7 @@ import * as oh from "@pingo/game-one-hint";
 import * as au from "@pingo/game-auction";
 import * as cp from "@pingo/game-cipher";
 import * as lt from "@pingo/game-letters";
+import { jsonError } from "./http";
 
 // One Durable Object per room (WebSocket Hibernation API). The server is the referee:
 // lobby and game state are saved after every change, and every socket gets only its own view.
@@ -141,7 +142,7 @@ export class Room {
       const lobby = await this.load();
       return Response.json({ exists: !!lobby.hostId || lobby.players.length > 0 });
     }
-    if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected WebSocket", { status: 426 });
+    if (request.headers.get("Upgrade") !== "websocket") return jsonError(426, "expected_websocket");
     this.roomCode = request.headers.get("x-room-code") ?? this.roomCode;
     await this.expireIfIdle();
     await this.load();

@@ -1,6 +1,7 @@
 import { RoomCode } from "@pingo/shared";
 export { Room } from "./room";
 import { currentUser, handleAccount } from "./accounts";
+import { jsonError } from "./http";
 
 export interface Env {
   ROOM: DurableObjectNamespace;
@@ -33,14 +34,14 @@ export default {
     const exists = url.pathname.match(/^\/api\/rooms\/([A-Za-z0-9]{4})$/);
     if (exists && request.method === "GET") {
       const code = RoomCode.safeParse(exists[1].toUpperCase());
-      if (!code.success) return Response.json({ exists: false });
+      if (!code.success) return jsonError(400, "bad_room_code");
       if (!(await currentUser(env, request))) return Response.json({ error: "login_required" }, { status: 401 });
       return env.ROOM.get(env.ROOM.idFromName(code.data)).fetch(new Request("https://room/exists"));
     }
     const match = url.pathname.match(/^\/ws\/([A-Za-z0-9]{4})$/);
     if (match) {
       const code = RoomCode.safeParse(match[1].toUpperCase());
-      if (!code.success) return new Response("Bad room code", { status: 400 });
+      if (!code.success) return jsonError(400, "bad_room_code");
       // Playing requires login: the room only accepts connections from a logged-in player.
       const user = await currentUser(env, request);
       if (!user) return Response.json({ error: "login_required" }, { status: 401 });
@@ -51,6 +52,6 @@ export default {
       return env.ROOM.get(id).fetch(new Request(request, { headers }));
     }
 
-    return new Response("Not found", { status: 404 });
+    return jsonError(404, "not_found");
   },
 } satisfies ExportedHandler<Env>;
