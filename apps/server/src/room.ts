@@ -46,6 +46,16 @@ type Game =
   | { id: "letters"; state: lt.LettersState };
 interface Attachment { playerId: string | null; screen?: boolean; userId?: string | null }
 
+// Secrets stay on the server. Phones and the TV send a secret token; the server keeps only its SHA-256 hash and
+// hands out public ids, which are the only ids that appear in lobby broadcasts (SEC-001, SEC-012).
+interface Auth { screenHash?: string; screenId?: string; seats: Record<string, string> }
+const AUTH_KEY = "auth";
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 function seed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0];
 }
@@ -90,6 +100,12 @@ export class Room {
   private async save(lobby: Lobby) {
     this.lobby = lobby;
     await this.state.storage.put({ [LOBBY_KEY]: lobby, [LAST_ACTIVE_KEY]: Date.now() });
+  }
+  private async loadAuth(): Promise<Auth> {
+    return (await this.state.storage.get<Auth>(AUTH_KEY)) ?? { seats: {} };
+  }
+  private async saveAuth(auth: Auth) {
+    await this.state.storage.put({ [AUTH_KEY]: auth });
   }
   private async saveGame(game: Game | null) {
     if (game) await this.state.storage.delete("finished"); // a new game may be saved when it ends
@@ -175,6 +191,7 @@ export class Room {
     const { results } = await this.env.DB.prepare(`SELECT id FROM users WHERE id IN (${marks})`).bind(...ids).all<{ id: string }>();
     const loggedIn = new Set(results.map((r) => r.id));
     const rows = standings(this.viewFor(game, { playerId: null, screen: true }));
+    // ended_at is milliseconds (Date.now()), as the web app expects. The column's DEFAULT is seconds: always pass it (OPS-013).
     await this.env.DB.prepare("INSERT INTO saved_games (id, game, room_code, players_json, ended_at, standings_json) VALUES (?, ?, ?, ?, ?, ?)")
       .bind(crypto.randomUUID(), game.id, lobby.roomCode,
         JSON.stringify(lobby.players.map((p) => ({ name: p.name, userId: loggedIn.has(p.playerId) ? p.playerId : null }))), Date.now(),
@@ -239,8 +256,21 @@ export class Room {
     if (msg.type === "ping") return this.send(ws, { type: "pong" });
 
     if (msg.type === "join") {
-      // A logged-in player is identified by their account, so they keep their seat on any device.
-      const playerId = att.userId ?? msg.token ?? crypto.randomUUID();
+      const auth = await this.loadAuth();
+      let playerId: string;
+      if (att.userId) {
+        // A logged-in player is identified by their account (checked at connect), so they keep their seat on any device.
+        playerId = att.userId;
+      } else {
+        // A guest reclaims a seat only with the secret token it was given. The token is never broadcast.
+        const hash = msg.token ? await sha256Hex(msg.token) : null;
+        const known = hash ? Object.keys(auth.seats).find((id) => auth.seats[id] === hash) : undefined;
+        playerId = known ?? crypto.randomUUID();
+        if (hash && !known) {
+          auth.seats[playerId] = hash;
+          await this.saveAuth(auth);
+        }
+      }
       const r = joinLobby(await this.load(), playerId, msg.name);
       if (!r.ok) return this.send(ws, { type: "error", message: r.error });
       await this.save(r.lobby);
@@ -250,17 +280,28 @@ export class Room {
     }
 
     if (msg.type === "watch") {
+      // Only the screen that holds the secret can act as the TV. The first screen to connect sets the secret.
+      const auth = await this.loadAuth();
+      const hash = await sha256Hex(msg.token);
+      if (!auth.screenHash) {
+        auth.screenHash = hash;
+        auth.screenId = crypto.randomUUID();
+        await this.saveAuth(auth);
+      } else if (auth.screenHash !== hash) {
+        return this.send(ws, { type: "error", message: "not_allowed" });
+      }
+      const screenId = auth.screenId!;
       let lobby = await this.load();
-      if (msg.claimHost && lobby.hostId !== msg.token) {
+      if (msg.claimHost && lobby.hostId !== screenId) {
         const hostIsPlayer = lobby.players.some((p) => p.playerId === lobby.hostId);
         // A screen takes over when there is no host, the host screen is gone, or a phone held it.
         if (!lobby.hostId || hostIsPlayer || !this.isConnected(lobby.hostId, ws)) {
-          lobby = claimHost({ ...lobby, hostId: null }, msg.token);
+          lobby = claimHost({ ...lobby, hostId: null }, screenId);
           await this.save(lobby);
         }
       }
-      ws.serializeAttachment({ playerId: msg.token, screen: true } satisfies Attachment);
-      this.send(ws, { type: "hello", roomCode: this.roomCode, playerId: msg.token, rejoined: false });
+      ws.serializeAttachment({ playerId: screenId, screen: true } satisfies Attachment);
+      this.send(ws, { type: "hello", roomCode: this.roomCode, playerId: screenId, rejoined: false });
       return this.broadcast();
     }
 

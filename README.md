@@ -57,6 +57,11 @@ Socket scripts: see [tests/e2e/README.md](tests/e2e/README.md).
 - Never rename or drop a column in the same release as the code that stops using it.
 - Before applying to production, run the migration on a local copy: `pnpm db:migrate:local`.
 
+## Schema notes: time units (OPS-013)
+- Application code writes times in **milliseconds** (`Date.now()`): `saved_games.ended_at` and the room's last-active time (kept in Durable Object storage). The web app reads them as milliseconds.
+- Some columns have `DEFAULT (unixepoch())`, which is **seconds**: `users.created_at`, `sessions` (`expires_at` is written in seconds by the code), `seen_questions.seen_at`, `custom_games` times. Always pass the value from the application; never rely on a DEFAULT for a time that is shown or compared.
+- `sessions.expires_at` is in seconds (`Math.floor(Date.now() / 1000)`), matching how the code reads it.
+
 ## Backup and restore (OPS-001)
 What is stored in D1 (`pingo-db`): accounts (usernames, password hashes, Google IDs), sessions, saved games and the questions each player has seen.
 Live room state is in Durable Objects, not D1, and expires after 12 hours idle. This procedure does not cover it.
