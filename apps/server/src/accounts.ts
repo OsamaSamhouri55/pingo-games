@@ -99,8 +99,11 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     if (pairCount > MAX_FAILS || ipCount > MAX_FAILS) return json({ error: "too_many_attempts" }, 429);
     const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE lower(username) = ?")
       .bind(username).first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null }>();
+    // One PBKDF2 on every path, so an unknown username is not faster to refuse than a wrong password.
+    const credential = user?.hash && user.salt ? { hash: user.hash, salt: user.salt } : await dummyCredential();
+    const passwordOk = await verifyPassword(body?.password ?? "", credential.hash, credential.salt);
     // same answer whether the username or the password is wrong
-    if (!user || !user.hash || !user.salt || !(await verifyPassword(body?.password ?? "", user.hash, user.salt))) {
+    if (!user || !user.hash || !user.salt || !passwordOk) {
       // A locked username refuses wrong passwords only. A correct password still signs in (checked above), so
       // an attacker cannot lock the owner out from another address.
       if (userCount > MAX_FAILS) return json({ error: "too_many_attempts" }, 429);
@@ -166,6 +169,12 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
 const MAX_FAILS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
 // Sign-ups from one address: 10 an hour. Taken usernames still answer 409 (accepted: see the threat model).
+// A fixed credential for unknown usernames: computed once, then reused. Its salt is fixed, so it costs the same as a real check.
+let dummy: Promise<{ hash: string; salt: string }> | undefined;
+function dummyCredential(): Promise<{ hash: string; salt: string }> {
+  dummy ??= hashPassword("dummy-password-1", "00112233445566778899aabbccddeeff");
+  return dummy;
+}
 const REGISTER_MAX = 10;
 const REGISTER_WINDOW_MS = 60 * 60 * 1000;
 
