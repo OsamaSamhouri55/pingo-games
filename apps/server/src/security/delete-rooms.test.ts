@@ -92,7 +92,7 @@ function fakeDb() {
   return { db, users, sessions, attempts };
 }
 
-type Env = { DB: D1Database; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string };
+type Env = { DB: D1Database; ROOM?: DurableObjectNamespace; ADMIN_PIN?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string };
 const BASE = "https://pingoapp.me";
 
 function setup(extra: Partial<Env> = {}) {

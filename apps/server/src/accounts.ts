@@ -2,7 +2,7 @@ import { clearCookie, hashPassword, hashToken, newSessionToken, sessionCookie, S
 
 // Account routes: /api/auth/*. Passwords are hashed; sessions are HTTP-only cookies whose tokens are stored hashed.
 
-export interface AccountEnv { DB: D1Database; ROOM?: DurableObjectNamespace; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string }
+export interface AccountEnv { DB: D1Database; ROOM?: DurableObjectNamespace; ADMIN_PIN?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string }
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
@@ -56,6 +56,22 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     await deleteAccount(env, user.id, user.username);
     return json({ ok: true }, 200, { "set-cookie": clearCookie() });
   }
+  // Owner unlock (BIZ-002): clears the sign-in lock on a username. Needs the admin PIN (the ADMIN_PIN Worker secret).
+  // Wrong PINs count against the caller's IP with the same limit as sign-ins, so the PIN cannot be guessed.
+  if (url.pathname === "/api/admin/unlock" && request.method === "POST") {
+    if (!env.ADMIN_PIN) return json({ error: "admin_not_configured" }, 503);
+    const adminKeys = [`adm:ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`];
+    if (await isLocked(env, adminKeys)) return json({ error: "too_many_attempts" }, 429);
+    const body = (await request.json().catch(() => null)) as { username?: string; pin?: string } | null;
+    if (!body?.pin || !sameText(body.pin, env.ADMIN_PIN)) {
+      await recordFailure(env, adminKeys);
+      return json({ error: "wrong_pin" }, 403);
+    }
+    const username = (body.username ?? "").trim().toLowerCase();
+    await clearFailures(env, [`u:${username}`, ...adminKeys]);
+    return json({ ok: true, username });
+  }
+
   if (!url.pathname.startsWith("/api/auth/")) return null;
   const path = url.pathname;
 
@@ -142,6 +158,14 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   }
 
   return json({ error: "not_found" }, 404);
+}
+
+// Constant-time comparison of two strings (the admin PIN).
+function sameText(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 
 // Login rate limit: after MAX_FAILS failed sign-ins for a username or an IP within WINDOW_MS, sign-ins are refused until the window passes.
