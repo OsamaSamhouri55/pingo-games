@@ -9,6 +9,10 @@ routes = [
   { pattern = "www.pingoapp.me/*", zone_name = "pingoapp.me" },
 ]
 
+# Workers Logs on, so the structured error lines in src/index.ts are kept (OPS-003). Check the free-plan retention in the dashboard.
+[observability]
+enabled = true
+
 # Free plan: SQLite-backed Durable Objects only.
 [[durable_objects.bindings]]
 name = "ROOM"
