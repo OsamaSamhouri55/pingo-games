@@ -14,6 +14,7 @@ import { STAGE2_BATCH3 } from "./pack-stage2-batch3";
 import { STAGE2_BATCH4 } from "./pack-stage2-batch4";
 import { STAGE2_BATCH5 } from "./pack-stage2-batch5";
 import { STAGE2_BATCH6 } from "./pack-stage2-batch6";
+import { STAGE2_BATCH7 } from "./pack-stage2-batch7";
 import { CLUES_ORDER } from "./pack-clues-order";
 import { CAPITALS_WD } from "./pack-capitals";
 import { BATCH_5 } from "./pack-batch-5";
@@ -24,7 +25,7 @@ import type { Question, Text } from "./kit";
 
 export type { Question, Text };
 
-const BASE_QUESTIONS: Question[] = [...STARTER, ...JORDAN, ...LETTERS_PACK, ...TEXT_1, ...TEXT_2, ...FOOTBALL, ...TEXT_3, ...TEXT_4, ...STAGE2_BATCH1, ...STAGE2_BATCH2, ...STAGE2_BATCH3, ...STAGE2_BATCH4, ...STAGE2_BATCH5, ...STAGE2_BATCH6, ...CLUES_ORDER, ...IMAGE_PACK];
+const BASE_QUESTIONS: Question[] = [...STARTER, ...JORDAN, ...LETTERS_PACK, ...TEXT_1, ...TEXT_2, ...FOOTBALL, ...TEXT_3, ...TEXT_4, ...STAGE2_BATCH1, ...STAGE2_BATCH2, ...STAGE2_BATCH3, ...STAGE2_BATCH4, ...STAGE2_BATCH5, ...STAGE2_BATCH6, ...STAGE2_BATCH7, ...CLUES_ORDER, ...IMAGE_PACK];
 // The Wikidata capitals batch skips questions the bank already has (same id = same question).
 const BASE_IDS = new Set(BASE_QUESTIONS.map((q) => q.id));
 export const QUESTIONS: Question[] = [...BASE_QUESTIONS, ...CAPITALS_WD.filter((q) => !BASE_IDS.has(q.id)), ...BATCH_5.filter((q) => !BASE_IDS.has(q.id)), ...CLUES_BATCH_6.filter((q) => !BASE_IDS.has(q.id)), ...ENGLISH_LETTERS.filter((q) => !BASE_IDS.has(q.id))];
