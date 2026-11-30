@@ -66,6 +66,9 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     const displayName = (body?.displayName?.trim() || username).slice(0, 20);
     if (!validUsername(username)) return json({ error: "bad_username" }, 400);
     if (!validPassword(password)) return json({ error: "bad_password" }, 400);
+    // usernames are case-insensitive: "Dina" and "dina" are the same account
+    const taken = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = ?").bind(username.toLowerCase()).first<{ id: string }>();
+    if (taken) return json({ error: "username_taken" }, 409);
     const { hash, salt } = await hashPassword(password);
     const id = crypto.randomUUID();
     try {
@@ -85,8 +88,8 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     const username = (body?.username ?? "").trim().toLowerCase();
     const keys = [`u:${username}`, `ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`];
     if (await isLocked(env, keys)) return json({ error: "too_many_attempts" }, 429);
-    const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE username = ?")
-      .bind(body?.username ?? "").first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null }>();
+    const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE lower(username) = ?")
+      .bind(username).first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null }>();
     // same answer whether the username or the password is wrong
     if (!user || !user.hash || !user.salt || !(await verifyPassword(body?.password ?? "", user.hash, user.salt))) {
       await recordFailure(env, keys);
@@ -130,7 +133,10 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     });
     if (!tokenRes.ok) return json({ error: "google_exchange_failed" }, 502);
     const { access_token } = (await tokenRes.json()) as { access_token: string };
-    const info = (await (await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { authorization: `Bearer ${access_token}` } })).json()) as { sub: string; name?: string };
+    const infoRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { authorization: `Bearer ${access_token}` } });
+    const info = (await infoRes.json().catch(() => null)) as { sub?: string; name?: string } | null;
+    // no Google id means no account: never create one with an empty id
+    if (!infoRes.ok || !info?.sub) return json({ error: "google_userinfo_failed" }, 502);
     let user = await env.DB.prepare("SELECT id FROM users WHERE google_sub = ?").bind(info.sub).first<{ id: string }>();
     if (!user) {
       const id = crypto.randomUUID();
