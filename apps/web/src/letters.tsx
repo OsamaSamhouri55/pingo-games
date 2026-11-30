@@ -12,16 +12,18 @@ type Send = (msg: object) => void;
 const SIZE = 15;
 const BINGO_BONUS = 10; // the engine's BINGO; not imported so the dictionary stays out of the web bundle
 
-function Grid({ board, pending, last, onTap }: {
-  board: (string | null)[][]; pending?: Map<string, string>; last?: Set<string>; onTap?: (r: number, c: number) => void;
+// A11Y-007: each square has a name (row, column and letter or empty); cells are at least 26 px and the board scrolls sideways.
+function Grid({ board, pending, last, onTap, t }: {
+  board: (string | null)[][]; pending?: Map<string, string>; last?: Set<string>; onTap?: (r: number, c: number) => void; t: Strings;
 }) {
   return (
-    <div className="lt-grid" style={{ gridTemplateColumns: `repeat(${SIZE}, 1fr)` }} dir="rtl">
+    <div className="lt-grid" style={{ gridTemplateColumns: `repeat(${SIZE}, minmax(26px, 1fr))` }} dir="rtl">
       {board.flatMap((row, r) => row.map((cell, c) => {
         const key = `${r},${c}`;
         const shown = cell ?? pending?.get(key) ?? null;
         const cls = ["lt-cell", cell && "taken", pending?.has(key) && "pending", last?.has(key) && "last", r === 7 && c === 7 && "centre"].filter(Boolean).join(" ");
-        return <button key={key} className={cls} disabled={!onTap || !!cell} onClick={() => onTap?.(r, c)}>{shown ?? ""}</button>;
+        const name = `${fmt(t.ltCellName, { r: r + 1, c: c + 1 })}: ${shown ?? t.ltCellEmpty}`;
+        return <button key={key} className={cls} aria-label={name} disabled={!onTap || !!cell} onClick={() => onTap?.(r, c)}>{shown ?? ""}</button>;
       }))}
     </div>
   );
@@ -72,7 +74,7 @@ export function LettersTable({ view: v, t, send }: { view: LettersHostView; t: S
       </div>
       {v.done && <h2 className="tv-headline">🏆 {fmt(t.ltWins, { name: winnerNames(v) })}</h2>}
       <div className="lt-tv">
-        <Grid board={v.board} last={last} />
+        <Grid board={v.board} last={last} t={t} />
         <div className="stack">
           {!v.done && v.endsAt > 0 && <PhaseBar chip={fmt(t.ltBag, { n: v.bagLeft })} endsAt={v.endsAt} t={t} />}
           <Scores v={v} highlight />
@@ -169,7 +171,7 @@ export function LettersPhone({ view: v, t, send }: { view: LettersPlayerView; t:
     <div className="stack">
       <PhaseBar chip={my ? t.ltChipYourTurn : fmt(t.ltChipTurn, { name: current?.name ?? "" })} endsAt={v.endsAt || null} t={t} />
       <p className="muted small" style={{ margin: 0, textAlign: "center" }}>{fmt(t.ltYourScore, { n: myScore })}</p>
-      <Grid board={v.board} pending={map} last={new Set(v.lastCells.map(([r, c]) => `${r},${c}`))} onTap={my && !swap ? tapSquare : undefined} />
+      <Grid board={v.board} pending={map} last={new Set(v.lastCells.map(([r, c]) => `${r},${c}`))} onTap={my && !swap ? tapSquare : undefined} t={t} />
       <div className="lt-rack" role="group" aria-label={t.ltRack}>
         {v.me.rack.map((ch, i) => (
           <Tile key={i} ch={used.has(i) ? "" : ch} pts={pts(ch)} on={swap ? swap.includes(i) : picked === i}

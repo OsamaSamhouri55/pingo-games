@@ -208,7 +208,7 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 @media (max-width: 600px) { .sh-row { grid-template-columns: 1fr; gap: 6px; } }
 .sj-image { display: block; margin: 0 auto; max-height: 48vh; max-width: 100%; object-fit: contain; border-radius: 12px; background: var(--color-surface); padding: 10px; }
 .draw-pad { touch-action: none; cursor: crosshair; }
-.lt-grid { display: grid; gap: 2px; background: var(--color-surface); padding: 4px; border-radius: 10px; }
+.lt-grid { display: grid; gap: 2px; background: var(--color-surface); padding: 4px; border-radius: 10px; overflow-x: auto; }
 .lt-cell { aspect-ratio: 1; min-height: 0; padding: 0; font-size: clamp(10px, 2.2vw, 18px); background: var(--color-surface); border-radius: 4px; }
 .lt-cell.centre { background: color-mix(in srgb, var(--color-accent) 30%, var(--color-surface)); }
 .lt-cell.taken { background: var(--color-paper); color: var(--color-on-accent); }
