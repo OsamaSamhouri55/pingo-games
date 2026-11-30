@@ -97,7 +97,8 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     if (!user || !user.hash || !user.salt || !(await verifyPassword(body?.password ?? "", user.hash, user.salt))) {
       return json({ error: "wrong_credentials" }, 401);
     }
-    await clearFailures(env, keys);
+    // A success clears only this username's counter. The per-IP counter stays, so one account cannot reset it.
+    await clearFailures(env, [`u:${username}`]);
     const token = await startSession(env, user.id);
     return json({ id: user.id, username: user.username, displayName: user.displayName }, 200, { "set-cookie": sessionCookie(token) });
   }
