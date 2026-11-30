@@ -83,7 +83,7 @@ export function OneHintPhone({ view: v, t, send }: { view: HintPlayerView; t: St
         <form className="stack" onSubmit={sendClue}>
           <p className="muted" style={{ margin: 0 }}>{fmt(t.ohCluesLeft, { n: v.me.cluesLeft })}</p>
           <div className="row-gap">
-            <input value={text} maxLength={20} placeholder={t.ohGiveClue} onChange={(e) => setText(e.target.value)} style={{ minHeight: 48 }} />
+            <input value={text} maxLength={20} placeholder={t.ohGiveClue} aria-label={t.ohGiveClue} onChange={(e) => setText(e.target.value)} style={{ minHeight: 48 }} />
             <button className="primary" type="submit" style={{ minHeight: 48 }} disabled={!text.trim() || /\s/.test(text.trim())}>{t.send}</button>
           </div>
         </form>
@@ -96,7 +96,7 @@ export function OneHintPhone({ view: v, t, send }: { view: HintPlayerView; t: St
       )}
       {v.stage === "guess" && v.me.isGuesser && (
         <form className="row-gap" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { send({ type: "action", action: "guess", payload: { text: text.trim() } }); setText(""); } }}>
-          <input value={text} maxLength={30} placeholder={t.ohGuessPh} onChange={(e) => setText(e.target.value)} style={{ minHeight: 48 }} />
+          <input value={text} maxLength={30} placeholder={t.ohGuessPh} aria-label={t.ohGuessPh} onChange={(e) => setText(e.target.value)} style={{ minHeight: 48 }} />
           <button className="primary" type="submit" style={{ minHeight: 48 }} disabled={!text.trim()}>{t.ohGuess}</button>
         </form>
       )}

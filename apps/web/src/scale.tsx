@@ -19,7 +19,7 @@ export function ScaleLine({ left, right, marks }: { left: string; right: string;
       <div className="scale-words"><span>{left}</span><span>{right}</span></div>
       <div className="scale-track">
         {marks.map((m, i) => (
-          <span key={i} className="scale-mark" style={{ "--at": `${m.at}%`, background: m.colour } as CSSProperties} title={m.label} />
+          <span key={i} className="scale-mark" role="img" aria-label={m.label} style={{ "--at": `${m.at}%`, background: m.colour } as CSSProperties} title={m.label} />
         ))}
       </div>
     </div>

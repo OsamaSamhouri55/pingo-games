@@ -27,7 +27,7 @@ function Picture({ strokes, height = 320 }: { strokes: Stroke[]; height?: number
   );
 }
 
-export function DrawingTable({ view: v, t, send }: { view: DrawHostView; t: Strings; send: Send }) {
+export function DrawingTable({ view: v, t, lang, send }: { view: DrawHostView; t: Strings; lang: "ar" | "en"; send: Send }) {
   const act = (action: string) => send({ type: "action", action });
   // Half the time has passed: the big screen reports it once; the server checks the clock and opens the hint.
   const { left } = useCountdown(v.endsAt);
@@ -72,7 +72,7 @@ export function DrawingTable({ view: v, t, send }: { view: DrawHostView; t: Stri
   );
 }
 
-export function DrawingPhone({ view: v, t, send }: { view: DrawPlayerView; t: Strings; send: Send }) {
+export function DrawingPhone({ view: v, t, lang, send }: { view: DrawPlayerView; t: Strings; lang: "ar" | "en"; send: Send }) {
   const canvas = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState<[number, number][]>([]);
   const [pen, setPen] = useState<StrokeColor>("ink");
@@ -98,14 +98,14 @@ export function DrawingPhone({ view: v, t, send }: { view: DrawPlayerView; t: St
       return (
         <div className="stack">
           <PhaseBar chip={t.drChipDraw} endsAt={v.endsAt} t={t} />
-          <div className="word-card"><strong className="role">{v.word.ar}</strong><span className="small">{t.drWordHint}</span></div>
+          <div className="word-card"><strong className="role">{v.word[lang]}</strong><span className="small">{t.drWordHint}</span></div>
           <button className="primary" onClick={() => setStarted(true)}>{t.drStart}</button>
         </div>
       );
     }
     return (
       <div className="stack">
-        <PhaseBar chip={`${t.drChipDraw} · ${v.word.ar}`} endsAt={v.endsAt} t={t} />
+        <PhaseBar chip={`${t.drChipDraw} · ${v.word[lang]}`} endsAt={v.endsAt} t={t} />
         <div ref={canvas} className="draw-pad"
           onPointerDown={(e) => { (e.target as Element).setPointerCapture(e.pointerId); setCurrent([toXY(e)]); }}
           onPointerMove={(e) => { if (e.buttons & 1) setCurrent((c) => (c.length ? [...c, toXY(e)] : c)); }}
@@ -131,7 +131,7 @@ export function DrawingPhone({ view: v, t, send }: { view: DrawPlayerView; t: St
       {v.hint && <p className="card big" style={{ margin: 0, textAlign: "center" }}>{fmt(t.drHintShown, { letter: v.hint })}</p>}
       <Picture strokes={v.strokes} height={300} />
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (guess.trim()) { send({ type: "action", action: "guess", payload: { text: guess } }); setGuess(""); } }}>
-        <input value={guess} maxLength={40} placeholder={t.drGuess} onChange={(e) => setGuess(e.target.value)} />
+        <input value={guess} maxLength={40} placeholder={t.drGuess} aria-label={t.drGuess} onChange={(e) => setGuess(e.target.value)} />
         <button className="primary" type="submit" disabled={!guess.trim()}>{t.drSendGuess}</button>
       </form>
       <p className="muted small" style={{ margin: 0 }}>{t.drNoGuess}</p>

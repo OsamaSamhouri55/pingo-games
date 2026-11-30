@@ -384,7 +384,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
             onChange={(v) => setBqSeconds(Number(v))} />
           <label className="muted">{t.bqNames}</label>
           {[0, 1].map((i) => (
-            <input key={i} value={bqNames[i]} maxLength={16} placeholder={fmt(t.bqTeamName, { n: i + 1 })}
+            <input key={i} value={bqNames[i]} maxLength={16} placeholder={fmt(t.bqTeamName, { n: i + 1 })} aria-label={fmt(t.bqTeamName, { n: i + 1 })}
               onChange={(e) => setBqNames(i === 0 ? [e.target.value, bqNames[1]] : [bqNames[0], e.target.value])} />
           ))}
           <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { players: countOf(t.plural.player, 2), have: players.length }) : bqCats.length !== 6 ? fmt(t.bqCategories, { n: bqCats.length }) : error}</p>
@@ -550,9 +550,9 @@ function GameTableBody({ view, t, lang, send }: { view: MafiaHostView | AppHostV
   if (view.game === "letters") return <LettersTable view={view} t={t} send={send} />;
   if (view.game === "fiveRight") return <FiveRightTable view={view} t={t} send={send} />;
   if (view.game === "wordChain") return <WordChainTable view={view} t={t} send={send} />;
-  if (view.game === "drawing") return <DrawingTable view={view} t={t} send={send} />;
+  if (view.game === "drawing") return <DrawingTable view={view} t={t} lang={lang} send={send} />;
   if (view.game === "whoAmI") return <WhoAmITable view={view} t={t} send={send} />;
-  if (view.game === "charades") return <CharadesTable view={view} t={t} send={send} />;
+  if (view.game === "charades") return <CharadesTable view={view} t={t} lang={lang} send={send} />;
   if (view.game === "boardQuiz") return <BoardQuizTable view={view} t={t} lang={lang} send={send} />;
   if (view.game === "secretHitler") return <SecretHitlerTable view={view} t={t} lang={lang} send={send} />;
   if (view.game === "fillList") return <FillListTable view={view} t={t} lang={lang} send={send} />;
@@ -595,9 +595,9 @@ function GamePhoneBody({ view, t, lang, send }: {
   if (view.game === "letters") return <LettersPhone view={view} t={t} send={send} />;
   if (view.game === "fiveRight") return <FiveRightPhone view={view} t={t} send={send} />;
   if (view.game === "wordChain") return <WordChainPhone view={view} t={t} send={send} />;
-  if (view.game === "drawing") return <DrawingPhone view={view} t={t} send={send} />;
+  if (view.game === "drawing") return <DrawingPhone view={view} t={t} lang={lang} send={send} />;
   if (view.game === "whoAmI") return <WhoAmIPhone view={view} t={t} send={send} />;
-  if (view.game === "charades") return <CharadesPhone view={view} t={t} send={send} />;
+  if (view.game === "charades") return <CharadesPhone view={view} t={t} lang={lang} send={send} />;
   if (view.game === "boardQuiz") return <BoardQuizPhone view={view} t={t} lang={lang} send={send} />;
   if (view.game === "secretHitler") return <SecretHitlerPhone view={view} t={t} lang={lang} send={send} />;
   if (view.game === "fillList") return <FillListPhone view={view} t={t} lang={lang} send={send} />;

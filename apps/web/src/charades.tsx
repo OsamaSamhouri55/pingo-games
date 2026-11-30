@@ -10,7 +10,7 @@ type Strings = (typeof STRINGS)[keyof typeof STRINGS];
 type Send = (msg: object) => void;
 
 
-export function CharadesTable({ view: v, t, send }: { view: CharadesHostView; t: Strings; send: Send }) {
+export function CharadesTable({ view: v, t, lang, send }: { view: CharadesHostView; t: Strings; lang: "ar" | "en"; send: Send }) {
   const act = (action: string) => send({ type: "action", action });
   const turnTeam = v.teams.find((x) => x.id === v.turn);
   // Half the time has passed: the big screen reports it once; the server checks the clock and opens the hint.
@@ -47,7 +47,7 @@ export function CharadesTable({ view: v, t, send }: { view: CharadesHostView; t:
         </div>
       ) : (
         <div className="phase day stack">
-          {v.lastGot && <p className="big" style={{ margin: 0 }}>{fmt(t.chGotIt, { name: v.lastGot.by, word: v.lastGot.word.ar })}</p>}
+          {v.lastGot && <p className="big" style={{ margin: 0 }}>{fmt(t.chGotIt, { name: v.lastGot.by, word: v.lastGot.word[lang] })}</p>}
           <p className="big" style={{ margin: 0 }}>{turnTeam?.name} · {v.turnsLeft}</p>
           <button className="primary" onClick={() => act("start")}>{t.startGame}</button>
         </div>
@@ -73,7 +73,7 @@ function GuessLog({ v }: { v: CharadesHostView | CharadesPlayerView }) {
   );
 }
 
-export function CharadesPhone({ view: v, t, send }: { view: CharadesPlayerView; t: Strings; send: Send }) {
+export function CharadesPhone({ view: v, t, lang, send }: { view: CharadesPlayerView; t: Strings; lang: "ar" | "en"; send: Send }) {
   const me = v.teams.find((x) => x.id === v.me.teamId);
   const [guess, setGuess] = useState("");
   let body: React.ReactNode;
@@ -81,7 +81,7 @@ export function CharadesPhone({ view: v, t, send }: { view: CharadesPlayerView; 
   else if (v.word) body = (
     <div className="word-card">
       <span className="small">{t.chYourWord}</span>
-      <strong className="role">{v.word.ar}</strong>
+      <strong className="role">{v.word[lang]}</strong>
       <span className="small">{t.chWord}</span>
     </div>
   );
@@ -90,7 +90,7 @@ export function CharadesPhone({ view: v, t, send }: { view: CharadesPlayerView; 
       <h2 className="phone-title">{fmt(t.chActing, { name: v.actor })}</h2>
       <GuessLog v={v} />
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (guess.trim()) { send({ type: "action", action: "guess", payload: { text: guess } }); setGuess(""); } }}>
-        <input value={guess} maxLength={40} placeholder={t.chTypeGuess} onChange={(e) => setGuess(e.target.value)} />
+        <input value={guess} maxLength={40} placeholder={t.chTypeGuess} aria-label={t.chTypeGuess} onChange={(e) => setGuess(e.target.value)} />
         <button className="primary" type="submit" disabled={!guess.trim()}>{t.drSendGuess}</button>
       </form>
     </div>

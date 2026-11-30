@@ -134,8 +134,8 @@ function FinalTable({ v, t, lang, send }: { v: SJHostView; t: Strings; lang: Lan
               <span style={{ color: colour(r.teamId) }}><strong>{team(r.teamId)}</strong> ({r.wager})</span>
               {r.correct === null ? (
                 <span className="row-gap">
-                  <button className="primary" onClick={() => send({ type: "action", action: "finalJudge", payload: { teamId: r.teamId, correct: true } })}>✅</button>
-                  <button className="ghost" onClick={() => send({ type: "action", action: "finalJudge", payload: { teamId: r.teamId, correct: false } })}>❌</button>
+                  <button className="primary" aria-label={fmt(t.judgeCorrectFor, { team: team(r.teamId) })} onClick={() => send({ type: "action", action: "finalJudge", payload: { teamId: r.teamId, correct: true } })}>✅</button>
+                  <button className="ghost" aria-label={fmt(t.judgeWrongFor, { team: team(r.teamId) })} onClick={() => send({ type: "action", action: "finalJudge", payload: { teamId: r.teamId, correct: false } })}>❌</button>
                 </span>
               ) : <span>{r.correct ? "✅" : "❌"}</span>}
             </div>
@@ -218,8 +218,8 @@ export function SeenJeemPhone({ view: v, t, lang, send }: { view: SJPlayerView; 
           <div key={r.teamId} className="row-between">
             <span>{team(r.teamId)}</span>
             <span className="row-gap">
-              <button className="primary" onClick={() => act("finalJudge", { teamId: r.teamId, correct: true })}>✅</button>
-              <button className="ghost" onClick={() => act("finalJudge", { teamId: r.teamId, correct: false })}>❌</button>
+              <button className="primary" aria-label={fmt(t.judgeCorrectFor, { team: team(r.teamId) })} onClick={() => act("finalJudge", { teamId: r.teamId, correct: true })}>✅</button>
+              <button className="ghost" aria-label={fmt(t.judgeWrongFor, { team: team(r.teamId) })} onClick={() => act("finalJudge", { teamId: r.teamId, correct: false })}>❌</button>
             </span>
           </div>
         ))}
@@ -268,8 +268,8 @@ function WagerPad({ v, t, send }: { v: SJPlayerView; t: Strings; send: Send }) {
       <div className="stepper">
         <span className="stepper-value">{amount}</span>
         <div className="stepper-controls">
-          <button className="ghost" disabled={amount <= 0} onClick={() => send({ type: "action", action: "wager", payload: { amount: Math.max(0, amount - 100) } })}>−</button>
-          <button className="ghost" disabled={amount >= v.maxWager} onClick={() => send({ type: "action", action: "wager", payload: { amount: Math.min(v.maxWager, amount + 100) } })}>+</button>
+          <button className="ghost" aria-label={fmt(t.wagerDown, { n: 100 })} disabled={amount <= 0} onClick={() => send({ type: "action", action: "wager", payload: { amount: Math.max(0, amount - 100) } })}>−</button>
+          <button className="ghost" aria-label={fmt(t.wagerUp, { n: 100 })} disabled={amount >= v.maxWager} onClick={() => send({ type: "action", action: "wager", payload: { amount: Math.min(v.maxWager, amount + 100) } })}>+</button>
         </div>
       </div>
       <p className="muted">{t.wagerSent}: {v.myWager ?? "—"}</p>
