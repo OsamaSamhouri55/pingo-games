@@ -8,6 +8,7 @@ import { TEXT_2 } from "./pack-text-2";
 import { FOOTBALL } from "./pack-football";
 import { TEXT_3 } from "./pack-text-3";
 import { TEXT_4 } from "./pack-text-4";
+import { STAGE2_BATCH1 } from "./pack-stage2-batch1";
 import { CLUES_ORDER } from "./pack-clues-order";
 import { CAPITALS_WD } from "./pack-capitals";
 import { BATCH_5 } from "./pack-batch-5";
@@ -18,7 +19,7 @@ import type { Question, Text } from "./kit";
 
 export type { Question, Text };
 
-const BASE_QUESTIONS: Question[] = [...STARTER, ...JORDAN, ...LETTERS_PACK, ...TEXT_1, ...TEXT_2, ...FOOTBALL, ...TEXT_3, ...TEXT_4, ...CLUES_ORDER, ...IMAGE_PACK];
+const BASE_QUESTIONS: Question[] = [...STARTER, ...JORDAN, ...LETTERS_PACK, ...TEXT_1, ...TEXT_2, ...FOOTBALL, ...TEXT_3, ...TEXT_4, ...STAGE2_BATCH1, ...CLUES_ORDER, ...IMAGE_PACK];
 // The Wikidata capitals batch skips questions the bank already has (same id = same question).
 const BASE_IDS = new Set(BASE_QUESTIONS.map((q) => q.id));
 export const QUESTIONS: Question[] = [...BASE_QUESTIONS, ...CAPITALS_WD.filter((q) => !BASE_IDS.has(q.id)), ...BATCH_5.filter((q) => !BASE_IDS.has(q.id)), ...CLUES_BATCH_6.filter((q) => !BASE_IDS.has(q.id)), ...ENGLISH_LETTERS.filter((q) => !BASE_IDS.has(q.id))];
