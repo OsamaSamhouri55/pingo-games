@@ -52,3 +52,42 @@ describe("Letters board squares are named and at least 26 px (A11Y-007)", () => 
     expect(css).toMatch(/\.lt-grid \{[^}]*overflow-x: auto/);
   });
 });
+
+describe("settings groups and reveal have semantics (A11Y-020)", () => {
+  it("Choice and OptionGroup are labelled groups", () => {
+    const ui = src("ui.tsx");
+    expect(ui).toMatch(/className="choice" role="group" aria-labelledby=\{id\}/);
+    expect(ui).toMatch(/className="og" role="group" aria-labelledby=\{id\}/);
+  });
+  it("Reveal says whether it is open and holds no block div inside the button", () => {
+    const ui = src("ui.tsx");
+    expect(ui).toMatch(/aria-expanded=\{open\}/);
+    expect(ui).not.toMatch(/<button[^>]*>\s*\{open \? <div/);
+  });
+  it("the stepper value is announced when it changes", () => {
+    expect(src("ui.tsx")).toMatch(/stepper-value" aria-live="polite"/);
+  });
+});
+
+describe("results read in rank order and the rank keeps its digits (A11Y-027)", () => {
+  it("podium DOM order is 1st, 2nd, 3rd, placed visually by CSS order", () => {
+    expect(src("results.tsx")).toMatch(/const order = top\.filter\(Boolean\);/);
+    const css = src("index.css");
+    expect(css).toMatch(/\.podium-col\.place-1 \{ order: 2; \}/);
+    expect(css).toMatch(/\.podium-col\.place-2 \{ order: 1; \}/);
+    expect(css).toMatch(/\.podium-col\.place-3 \{ order: 3; \}/);
+  });
+  it("ranked rows wrap the rank in an LTR isolate", () => {
+    expect(src("results.tsx")).toMatch(/<bdi dir="ltr">\{placeOf\(sorted, r\)\}\.<\/bdi>/);
+  });
+});
+
+describe("drawing has a keyboard route (A11Y-010)", () => {
+  it("the pad is focusable, named, and handles arrows, Space and Escape", () => {
+    const d = src("drawing.tsx");
+    expect(d).toMatch(/tabIndex=\{0\} role="application"/);
+    expect(d).toMatch(/e\.key === " " \|\| e\.key === "Enter"/);
+    expect(d).toMatch(/e\.key === "Escape"/);
+    expect(d).toMatch(/ArrowLeft/);
+  });
+});

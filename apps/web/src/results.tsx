@@ -15,7 +15,8 @@ export function Podium({ rows, t }: { rows: Standing[]; t: Strings }) {
   const top = sorted.slice(0, 3);
   const max = Math.max(1, top[0].score);
   // 2nd left, 1st middle, 3rd right
-  const order = [top[1], top[0], top[2]].filter(Boolean);
+  // DOM order is 1st, 2nd, 3rd (screen readers read it that way); CSS order places them on the podium (A11Y-027).
+  const order = top.filter(Boolean);
   return (
     <section className="podium-wrap" aria-label={t.resultsTitle}>
       <p className="phase-title small-title">{t.resultsTitle}</p>
@@ -23,7 +24,7 @@ export function Podium({ rows, t }: { rows: Standing[]; t: Strings }) {
         {order.map((r) => {
           const place = placeOf(sorted, r);
           return (
-            <div key={r.id} className={`podium-col ${place === 1 ? "first" : ""}`}>
+            <div key={r.id} className={`podium-col place-${place} ${place === 1 ? "first" : ""}`}>
               <span className="podium-name">{r.name}</span>
               <strong className="podium-score">{r.score}</strong>
               <div className="podium-bar" style={{ height: `${Math.max(72, (r.score / max) * 200)}px` }}>
@@ -36,7 +37,7 @@ export function Podium({ rows, t }: { rows: Standing[]; t: Strings }) {
       {sorted.length > 3 && (
         <div className="stack">
           {sorted.slice(3).map((r) => (
-            <div key={r.id} className="card-row"><span className="name">{placeOf(sorted, r)}. {r.name}</span><strong>{r.score}</strong></div>
+            <div key={r.id} className="card-row"><span className="name"><bdi dir="ltr">{placeOf(sorted, r)}.</bdi> {r.name}</span><strong>{r.score}</strong></div>
           ))}
         </div>
       )}
@@ -54,7 +55,7 @@ export function StandingsList({ rows, t }: { rows: Standing[]; t: Strings }) {
       <p className="muted" style={{ margin: 0, textAlign: "center" }}>{t.resultsWinner}: {winners}</p>
       {sorted.map((r) => (
         <div key={r.id} className={`card-row ${r.score === sorted[0].score ? "correct" : ""}`}>
-          <span className="name">{placeOf(sorted, r)}. {r.name}</span><strong>{r.score}</strong>
+          <span className="name"><bdi dir="ltr">{placeOf(sorted, r)}.</bdi> {r.name}</span><strong>{r.score}</strong>
         </div>
       ))}
     </section>

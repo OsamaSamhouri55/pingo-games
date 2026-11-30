@@ -78,6 +78,9 @@ export function DrawingPhone({ view: v, t, lang, send }: { view: DrawPlayerView;
   const [pen, setPen] = useState<StrokeColor>("ink");
   const [started, setStarted] = useState(false);
   const [guess, setGuess] = useState("");
+  // Keyboard route (A11Y-010): arrows move a cursor, Space starts or ends a line, Escape cancels. Same stroke data as the pointer.
+  const [cursor, setCursor] = useState<[number, number]>([0.5, 0.5]);
+  const [keyDrawing, setKeyDrawing] = useState(false);
   // a new word: show the word card again before drawing
   useEffect(() => { setStarted(false); setPen("ink"); }, [v.word?.en]);
   const toXY = (e: React.PointerEvent): [number, number] => {
@@ -106,11 +109,29 @@ export function DrawingPhone({ view: v, t, lang, send }: { view: DrawPlayerView;
     return (
       <div className="stack">
         <PhaseBar chip={`${t.drChipDraw} · ${v.word[lang]}`} endsAt={v.endsAt} t={t} />
-        <div ref={canvas} className="draw-pad"
+        <div ref={canvas} className="draw-pad" tabIndex={0} role="application" aria-label={`${t.drPadName}. ${t.drPadHelp}`}
+          onKeyDown={(e) => {
+            const step = 0.02;
+            const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+            const d = moves[e.key];
+            if (d) {
+              e.preventDefault();
+              const next: [number, number] = [Math.min(1, Math.max(0, cursor[0] + d[0])), Math.min(1, Math.max(0, cursor[1] + d[1]))];
+              setCursor(next);
+              if (keyDrawing) setCurrent((c) => [...c, next]);
+            } else if (e.key === " " || e.key === "Enter") {
+              e.preventDefault();
+              if (!keyDrawing) { setKeyDrawing(true); setCurrent([cursor]); }
+              else { setKeyDrawing(false); endStroke(); }
+            } else if (e.key === "Escape" && keyDrawing) {
+              setKeyDrawing(false); setCurrent([]);
+            }
+          }}
           onPointerDown={(e) => { (e.target as Element).setPointerCapture(e.pointerId); setCurrent([toXY(e)]); }}
           onPointerMove={(e) => { if (e.buttons & 1) setCurrent((c) => (c.length ? [...c, toXY(e)] : c)); }}
           onPointerUp={endStroke} onPointerLeave={endStroke}>
           <Picture strokes={[...v.strokes, ...(current.length ? [{ points: current, color: pen }] : [])]} height={340} />
+          <span className="draw-cursor" aria-hidden="true" style={{ left: `${cursor[0] * 100}%`, top: `${cursor[1] * 100}%` }} />
         </div>
         <div className="draw-tools" role="toolbar" aria-label={t.drTools}>
           {PENS.map((c) => (
