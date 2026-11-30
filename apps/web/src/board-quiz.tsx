@@ -1,5 +1,6 @@
 import { PLAYABLE_CATEGORIES, type BQHostView, type BQPlayerView } from "@pingo/game-board-quiz";
-import { SJ_CATEGORIES, type Text } from "@pingo/game-seen-jeem";
+import { type Text } from "@pingo/game-seen-jeem";
+import { SJ_CATEGORIES } from "@pingo/game-seen-jeem/categories";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { useEffect, useRef } from "react";
 import { fmt, useCountdown } from "./ui";

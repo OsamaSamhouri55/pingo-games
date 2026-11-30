@@ -1,29 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Choice, fmt, OptionGroup, Reveal, SettingNote, Stepper, Toggle, useCountdown } from "./ui";
 import { Podium, StandingsList, standings } from "./results";
-import { MafiaAppPhone, MafiaAppTable } from "./mafia-app";
 import { reloadForNewVersion } from "./lib/version";
-import { SeenJeemPhone, SeenJeemTable, SJ_DEFAULTS, type SJSetupValue } from "./seen-jeem";
+import { SJ_DEFAULTS, type SJSetupValue } from "./seen-jeem";
 import type { SJHostView, SJPlayerView } from "@pingo/game-seen-jeem";
 import type { FLHostView, FLPlayerView } from "@pingo/game-fill-the-list";
-import { FillListPhone, FillListTable } from "./fill-the-list";
-import { SecretHitlerPhone, SecretHitlerTable } from "./secret-hitler";
-import { BoardQuizPhone, BoardQuizTable, bqPlayableCategories } from "./board-quiz";
-import { CharadesPhone, CharadesTable } from "./charades";
-import { WhoAmIPhone, WhoAmITable } from "./who-am-i";
-import { DrawingPhone, DrawingTable } from "./drawing";
-import { WordChainPhone, WordChainTable } from "./word-chain";
-import { FiveRightPhone, FiveRightTable } from "./five-right";
-import { ScalePhone, ScaleTable } from "./scale";
-import { OneHintPhone, OneHintTable } from "./one-hint";
-import { AuctionPhone, AuctionTable } from "./auction";
-import { CipherPhone, CipherTable } from "./cipher";
-import { DakheelPhone, DakheelTable } from "./dakheel";
 import type { AuctionHostView, AuctionPlayerView } from "@pingo/game-auction";
 import type { CipherHostView, CipherPlayerView } from "@pingo/game-cipher";
 import type { HintHostView, HintPlayerView } from "@pingo/game-one-hint";
 import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale";
-import { LettersPhone, LettersTable } from "./letters";
 import type { LettersHostView, LettersPlayerView } from "@pingo/game-letters";
 import type { FiveHostView, FivePlayerView } from "@pingo/game-five-right";
 import type { WordChainHostView, WordChainPlayerView } from "@pingo/game-word-chain";
@@ -84,15 +69,56 @@ import { GAMES, type GameId } from "./lib/games-catalog";
 import hostSettings from "./lib/host-settings.json";
 import { BQ_ICONS } from "./lib/board-quiz-icons";
 
+// Game screens load on demand (PERF-001): the landing page no longer downloads all 16 games.
+const MafiaAppPhone = lazy(() => import("./mafia-app").then((m) => ({ default: m.MafiaAppPhone })));
+const MafiaAppTable = lazy(() => import("./mafia-app").then((m) => ({ default: m.MafiaAppTable })));
+const SeenJeemPhone = lazy(() => import("./seen-jeem").then((m) => ({ default: m.SeenJeemPhone })));
+const SeenJeemTable = lazy(() => import("./seen-jeem").then((m) => ({ default: m.SeenJeemTable })));
+const FillListPhone = lazy(() => import("./fill-the-list").then((m) => ({ default: m.FillListPhone })));
+const FillListTable = lazy(() => import("./fill-the-list").then((m) => ({ default: m.FillListTable })));
+const SecretHitlerPhone = lazy(() => import("./secret-hitler").then((m) => ({ default: m.SecretHitlerPhone })));
+const SecretHitlerTable = lazy(() => import("./secret-hitler").then((m) => ({ default: m.SecretHitlerTable })));
+const BoardQuizPhone = lazy(() => import("./board-quiz").then((m) => ({ default: m.BoardQuizPhone })));
+const BoardQuizTable = lazy(() => import("./board-quiz").then((m) => ({ default: m.BoardQuizTable })));
+const CharadesPhone = lazy(() => import("./charades").then((m) => ({ default: m.CharadesPhone })));
+const CharadesTable = lazy(() => import("./charades").then((m) => ({ default: m.CharadesTable })));
+const WhoAmIPhone = lazy(() => import("./who-am-i").then((m) => ({ default: m.WhoAmIPhone })));
+const WhoAmITable = lazy(() => import("./who-am-i").then((m) => ({ default: m.WhoAmITable })));
+const DrawingPhone = lazy(() => import("./drawing").then((m) => ({ default: m.DrawingPhone })));
+const DrawingTable = lazy(() => import("./drawing").then((m) => ({ default: m.DrawingTable })));
+const WordChainPhone = lazy(() => import("./word-chain").then((m) => ({ default: m.WordChainPhone })));
+const WordChainTable = lazy(() => import("./word-chain").then((m) => ({ default: m.WordChainTable })));
+const FiveRightPhone = lazy(() => import("./five-right").then((m) => ({ default: m.FiveRightPhone })));
+const FiveRightTable = lazy(() => import("./five-right").then((m) => ({ default: m.FiveRightTable })));
+const ScalePhone = lazy(() => import("./scale").then((m) => ({ default: m.ScalePhone })));
+const ScaleTable = lazy(() => import("./scale").then((m) => ({ default: m.ScaleTable })));
+const OneHintPhone = lazy(() => import("./one-hint").then((m) => ({ default: m.OneHintPhone })));
+const OneHintTable = lazy(() => import("./one-hint").then((m) => ({ default: m.OneHintTable })));
+const AuctionPhone = lazy(() => import("./auction").then((m) => ({ default: m.AuctionPhone })));
+const AuctionTable = lazy(() => import("./auction").then((m) => ({ default: m.AuctionTable })));
+const CipherPhone = lazy(() => import("./cipher").then((m) => ({ default: m.CipherPhone })));
+const CipherTable = lazy(() => import("./cipher").then((m) => ({ default: m.CipherTable })));
+const DakheelPhone = lazy(() => import("./dakheel").then((m) => ({ default: m.DakheelPhone })));
+const DakheelTable = lazy(() => import("./dakheel").then((m) => ({ default: m.DakheelTable })));
+const LettersPhone = lazy(() => import("./letters").then((m) => ({ default: m.LettersPhone })));
+const LettersTable = lazy(() => import("./letters").then((m) => ({ default: m.LettersTable })));
+
 // The host picker (plan: docs/plans/host-picker.md). State A: a grid of game cards with covers. State B: only the
 // chosen game's settings, the start button and "Change game". The list of games lives in lib/games-catalog.ts.
 const PICKER: { id: GameId; cover: string }[] = GAMES;
+
+type BQPlayable = ReturnType<typeof import("./board-quiz").bqPlayableCategories>[number];
 
 export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang: Lang; players: LobbyPlayer[]; send: Send; error: string }) {
   const [game, setGame] = useState<GameId | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   // choosing a game moves focus to its heading, so screen readers announce the change
   useEffect(() => { if (game) heading.current?.focus(); }, [game]);
+  // Board quiz's category list is built from the question banks, so it loads only when that game is picked (PERF-001).
+  const [bqPlayable, setBqPlayable] = useState<BQPlayable[] | null>(null);
+  useEffect(() => {
+    if (game === "boardQuiz" && !bqPlayable) import("./board-quiz").then((m) => setBqPlayable(m.bqPlayableCategories()));
+  }, [game, bqPlayable]);
   const [scRounds, setScRounds] = useState(4);
   const [scSeconds, setScSeconds] = useState(45);
   const [scTeams, setScTeams] = useState<0 | 2>(0);
@@ -357,7 +383,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
         <>
           <p className="big" style={{ margin: 0 }}>{fmt(t.bqCategories, { n: bqCats.length })}</p>
           <div className="bq-grid" role="group" aria-label={t.bqCategories}>
-            {bqPlayableCategories().map((c) => {
+            {(bqPlayable ?? []).map((c) => {
               const on = bqCats.includes(c.id);
               const icon = BQ_ICONS.find((e) => e.appId === c.id);
               return (
@@ -674,9 +700,9 @@ function UpdateNeeded({ t }: { t: Strings }) {
 // The final result sits above each game's own end screen (see results.tsx).
 export function GameTable(props: Parameters<typeof GameTableBody>[0]) {
   const rows = standings(props.view);
-  return <>{rows && <Podium rows={rows} t={props.t} />}<GameTableBody {...props} /></>;
+  return <>{rows && <Podium rows={rows} t={props.t} />}<Suspense fallback={null}><GameTableBody {...props} /></Suspense></>;
 }
 export function GamePhone(props: Parameters<typeof GamePhoneBody>[0]) {
   const rows = standings(props.view);
-  return <>{rows && <StandingsList rows={rows} t={props.t} />}<GamePhoneBody {...props} /></>;
+  return <>{rows && <StandingsList rows={rows} t={props.t} />}<Suspense fallback={null}><GamePhoneBody {...props} /></Suspense></>;
 }
