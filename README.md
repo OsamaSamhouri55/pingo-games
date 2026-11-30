@@ -56,3 +56,15 @@ Socket scripts: see [tests/e2e/README.md](tests/e2e/README.md).
   3. **Contract:** drop old columns or tables only in a later release, after the owner has confirmed the data is not needed.
 - Never rename or drop a column in the same release as the code that stops using it.
 - Before applying to production, run the migration on a local copy: `pnpm db:migrate:local`.
+
+## Backup and restore (OPS-001)
+What is stored in D1 (`pingo-db`): accounts (usernames, password hashes, Google IDs), sessions, saved games and the questions each player has seen.
+Live room state is in Durable Objects, not D1, and expires after 12 hours idle. This procedure does not cover it.
+
+- **Built-in point-in-time recovery:** D1 Time Travel. Check the retention window in the Cloudflare dashboard for `pingo-db`.
+- **Check the restore points:** `cd apps/server && npx wrangler d1 time-travel info pingo-db --remote` (read-only).
+- **Restore the live database:** `npx wrangler d1 time-travel restore pingo-db --timestamp <RFC3339>`. **This overwrites production.** Only the owner may run it, after a decision recorded in `docs/PROGRESS.md`.
+- **Export a copy:** `npx wrangler d1 export pingo-db --remote --output <file>.sql` (read-only). The file contains password hashes: store it in private storage only, never in git, and delete it when no longer needed.
+- **Restore drill (no live change):** create a scratch database, `npx wrangler d1 create pingo-restore-drill`, import the export with `npx wrangler d1 execute pingo-restore-drill --remote --file <file>.sql`, compare row counts for `users`, `sessions` and `saved_games`, then delete the scratch database. Each step needs the owner's approval.
+
+**RPO and RTO:** not measured yet. They will be written here after the first drill, with the date and the elapsed time. Until then, do not promise players a recovery time.
