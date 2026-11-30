@@ -573,7 +573,7 @@ button.waiting { width: 100%; }
 .tv-copy .tv-url { display: inline-block; margin: 0 0 18px; padding: 8px 14px; border: 2px solid var(--color-border-strong); border-radius: 14px; font-size: 18px; color: var(--color-text); }
 .tv-copy .tv-code-tiles { justify-content: flex-start; margin: 0 0 22px; gap: 12px; }
 .tv-copy .tv-tile { width: 72px; height: 88px; font-size: 46px; border-radius: 16px; border-width: 3px; }
-.qr-card { margin: 0; display: grid; justify-items: center; gap: 10px; padding: 16px; border-radius: 20px; background: var(--color-paper); }
+.qr-card { margin: 24px 0 0; display: grid; justify-items: center; gap: 10px; padding: 16px; border-radius: 20px; background: var(--color-paper); }
 .qr-card .qr { width: 208px; height: 208px; padding: 0; background: none; border-radius: 0; }
 .qr-card figcaption { color: var(--color-on-accent); font-weight: 800; font-size: 16px; }
 
