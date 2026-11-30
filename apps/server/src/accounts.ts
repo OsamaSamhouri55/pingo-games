@@ -61,12 +61,10 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   if (url.pathname === "/api/admin/unlock" && request.method === "POST") {
     if (!env.ADMIN_PIN) return json({ error: "admin_not_configured" }, 503);
     const adminKeys = [`adm:ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`];
-    if (await isLocked(env, adminKeys)) return json({ error: "too_many_attempts" }, 429);
+    // Each PIN attempt is counted first (as for sign-ins), so the PIN cannot be guessed quickly.
+    if (!(await reserveAttempt(env, adminKeys))) return json({ error: "too_many_attempts" }, 429);
     const body = (await request.json().catch(() => null)) as { username?: string; pin?: string } | null;
-    if (!body?.pin || !sameText(body.pin, env.ADMIN_PIN)) {
-      await recordFailure(env, adminKeys);
-      return json({ error: "wrong_pin" }, 403);
-    }
+    if (!body?.pin || !sameText(body.pin, env.ADMIN_PIN)) return json({ error: "wrong_pin" }, 403);
     const username = (body.username ?? "").trim().toLowerCase();
     await clearFailures(env, [`u:${username}`, ...adminKeys]);
     return json({ ok: true, username });
@@ -100,12 +98,12 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     const body = (await request.json().catch(() => null)) as { username?: string; password?: string } | null;
     const username = (body?.username ?? "").trim().toLowerCase();
     const keys = [`u:${username}`, `ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`];
-    if (await isLocked(env, keys)) return json({ error: "too_many_attempts" }, 429);
+    // Reserve this attempt before checking the password, so parallel guesses share one counter (SEC-003).
+    if (!(await reserveAttempt(env, keys))) return json({ error: "too_many_attempts" }, 429);
     const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE username = ?")
       .bind(body?.username ?? "").first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null }>();
     // same answer whether the username or the password is wrong
     if (!user || !user.hash || !user.salt || !(await verifyPassword(body?.password ?? "", user.hash, user.salt))) {
-      await recordFailure(env, keys);
       return json({ error: "wrong_credentials" }, 401);
     }
     await clearFailures(env, keys);
@@ -172,13 +170,16 @@ function sameText(a: string, b: string): boolean {
 const MAX_FAILS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
 
-async function isLocked(env: AccountEnv, keys: string[]): Promise<boolean> {
+// Counts this attempt first, then checks the count. Returns false when the attempt is over the limit.
+// The count goes up before the password is checked, so parallel guesses cannot all read a low count (SEC-003).
+async function reserveAttempt(env: AccountEnv, keys: string[]): Promise<boolean> {
+  await recordFailure(env, keys);
   const now = Date.now();
   for (const key of keys) {
     const row = await env.DB.prepare("SELECT fails, window_start AS start FROM login_attempts WHERE key = ?").bind(key).first<{ fails: number; start: number }>();
-    if (row && now - row.start < WINDOW_MS && row.fails >= MAX_FAILS) return true;
+    if (row && now - row.start < WINDOW_MS && row.fails > MAX_FAILS) return false;
   }
-  return false;
+  return true;
 }
 
 async function recordFailure(env: AccountEnv, keys: string[]): Promise<void> {
