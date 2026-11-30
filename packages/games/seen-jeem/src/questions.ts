@@ -21,8 +21,10 @@ import { CAPITALS_WD } from "./pack-capitals";
 import { BATCH_5 } from "./pack-batch-5";
 import { CLUES_BATCH_6 } from "./pack-clues-batch6";
 import { ENGLISH_LETTERS } from "./pack-english-letters";
-import { CATEGORIES } from "./registry";
 import type { Question, Text } from "./kit";
+import { SJ_CATEGORIES } from "./categories";
+export { SJ_CATEGORIES };
+export type { SJCategoryId } from "./categories";
 
 export type { Question, Text };
 
@@ -31,7 +33,3 @@ const BASE_QUESTIONS: Question[] = [...STARTER, ...JORDAN, ...LETTERS_PACK, ...T
 const BASE_IDS = new Set(BASE_QUESTIONS.map((q) => q.id));
 export const QUESTIONS: Question[] = [...BASE_QUESTIONS, ...CAPITALS_WD.filter((q) => !BASE_IDS.has(q.id)), ...BATCH_5.filter((q) => !BASE_IDS.has(q.id)), ...CLUES_BATCH_6.filter((q) => !BASE_IDS.has(q.id)), ...ENGLISH_LETTERS.filter((q) => !BASE_IDS.has(q.id))];
 export const QUESTION_BY_ID: ReadonlyMap<string, Question> = new Map(QUESTIONS.map((q) => [q.id, q]));
-
-export type SJCategoryId = string;
-// Names for every category on the owner's list (categories without questions yet are listed, not played).
-export const SJ_CATEGORIES = CATEGORIES.map((c) => ({ id: c.id, ar: c.ar, en: c.en, kind: c.kind }));

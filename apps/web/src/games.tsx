@@ -8,7 +8,7 @@ import type { SJHostView, SJPlayerView } from "@pingo/game-seen-jeem";
 import type { FLHostView, FLPlayerView } from "@pingo/game-fill-the-list";
 import { FillListPhone, FillListTable } from "./fill-the-list";
 import { SecretHitlerPhone, SecretHitlerTable } from "./secret-hitler";
-import { BoardQuizPhone, BoardQuizTable, bqPlayableCategories } from "./board-quiz";
+import { BoardQuizPhone, BoardQuizTable, usePlayableCategories } from "./board-quiz";
 import { CharadesPhone, CharadesTable } from "./charades";
 import { WhoAmIPhone, WhoAmITable } from "./who-am-i";
 import { DrawingPhone, DrawingTable } from "./drawing";
@@ -121,6 +121,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
   const [ohGuessSeconds, setOhGuessSeconds] = useState(45);
   const [ohTeams, setOhTeams] = useState<0 | 2>(0);
   const [bqCats, setBqCats] = useState<string[]>([]);
+  const bqPlayable = usePlayableCategories(game === "boardQuiz");
   const [chRounds, setChRounds] = useState(3);
   const [waRounds, setWaRounds] = useState(3);
   const [drRounds, setDrRounds] = useState(3);
@@ -357,7 +358,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
         <>
           <p className="big" style={{ margin: 0 }}>{fmt(t.bqCategories, { n: bqCats.length })}</p>
           <div className="bq-grid" role="group" aria-label={t.bqCategories}>
-            {bqPlayableCategories().map((c) => {
+            {bqPlayable.map((c) => {
               const on = bqCats.includes(c.id);
               const icon = BQ_ICONS.find((e) => e.appId === c.id);
               return (

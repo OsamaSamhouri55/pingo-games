@@ -1,4 +1,5 @@
-import { SJ_CATEGORIES, type SJCategoryId, type SJHostView, type SJPlayerView, type Text } from "@pingo/game-seen-jeem";
+import { SJ_CATEGORIES } from "@pingo/game-seen-jeem/categories";
+import type { SJCategoryId, SJHostView, SJPlayerView, Text } from "@pingo/game-seen-jeem";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { fmt, useCountdown } from "./ui";
 import { CategoryBoard, Lifelines } from "./quiz-board";
