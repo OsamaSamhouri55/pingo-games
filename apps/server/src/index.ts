@@ -41,13 +41,14 @@ export default {
     if (match) {
       const code = RoomCode.safeParse(match[1].toUpperCase());
       if (!code.success) return new Response("Bad room code", { status: 400 });
-      // Playing requires login: the room only accepts connections from a logged-in player.
+      // Guests can play (PLAN section 2): without a session the room gets no account id, and their guest token is their seat.
+      // Any x-user-id the client sent is dropped first, so only the Worker's own session check can set it (BIZ-001, SEC-012).
       const user = await currentUser(env, request);
-      if (!user) return Response.json({ error: "login_required" }, { status: 401 });
       const id = env.ROOM.idFromName(code.data);
       const headers = new Headers(request.headers);
       headers.set("x-room-code", code.data);
-      headers.set("x-user-id", user.id);
+      headers.delete("x-user-id");
+      if (user) headers.set("x-user-id", user.id);
       return env.ROOM.get(id).fetch(new Request(request, { headers }));
     }
 

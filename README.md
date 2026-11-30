@@ -18,7 +18,7 @@ Answer Right (`seen-jeem`), board quiz, Letters (tiles), Five right, Fill the li
 Word chain, Secret Hitler, Mafia (human and app narrator), The Scale (المقياس), One Hint (تلميح واحد).
 
 ## Accounts and sign-in
-- Every player signs in first: username and password, or Google. Sessions last 30 days (`pingo_session` cookie).
+- Players can play as guests: type a name and join by QR or link. Signing in (username and password, or Google) keeps finished games and question history. Sessions last 30 days (`pingo_session` cookie).
 - Five failed sign-ins for a username or an IP within 15 minutes are refused for the rest of that window.
 - Finished games are saved per logged-in player, and the questions and words they saw are remembered so they don't repeat.
 - Google sign-in needs the Worker secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `PUBLIC_ORIGIN`.
