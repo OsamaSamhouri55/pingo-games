@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale";
 import type { STRINGS } from "./lib/i18n";
 import { fmt, useCountdown } from "./ui";
@@ -10,13 +10,14 @@ type Send = (msg: object) => void;
 const COLOURS = ["var(--color-team-1)", "var(--color-team-2)", "var(--color-team-3)", "var(--color-team-4)", "var(--color-team-5)", "var(--color-team-6)"];
 
 // A line from the left word (0) to the right word (100), with optional markers.
-function Line({ left, right, marks }: { left: string; right: string; marks: { at: number; colour: string; label?: string }[] }) {
+// Markers are placed from the inline start edge (--at), so they follow the page direction like the words (A11Y-001).
+export function ScaleLine({ left, right, marks }: { left: string; right: string; marks: { at: number; colour: string; label?: string }[] }) {
   return (
     <div className="scale-line" aria-hidden={false}>
       <div className="scale-words"><span>{left}</span><span>{right}</span></div>
       <div className="scale-track">
         {marks.map((m, i) => (
-          <span key={i} className="scale-mark" style={{ left: `${m.at}%`, background: m.colour }} title={m.label} />
+          <span key={i} className="scale-mark" style={{ "--at": `${m.at}%`, background: m.colour } as CSSProperties} title={m.label} />
         ))}
       </div>
     </div>
@@ -61,7 +62,7 @@ export function ScaleTable({ view: v, t, lang, send }: { view: ScaleHostView; t:
             <span>{fmt(t.scGiver, { name: v.giverName })}</span>
           </div>
           {v.spectrum && (
-            <Line left={words[0]} right={words[1]} marks={v.reveal ? [
+            <ScaleLine left={words[0]} right={words[1]} marks={v.reveal ? [
               { at: v.reveal.target, colour: "var(--color-paper)", label: t.scTarget },
               ...v.reveal.marks.map((m) => ({ at: m.position, colour: colourOf(m.teamId), label: teamName(m.teamId) })),
             ] : []} />
@@ -103,7 +104,7 @@ export function ScalePhone({ view: v, t, lang, send }: { view: ScalePlayerView; 
   return (
     <div className="stack">
       {me && <p className="big" style={{ margin: 0, color: COLOURS[me.colour] }}>{me.name} · {me.score}</p>}
-      {v.spectrum && <Line left={words[0]} right={words[1]} marks={[
+      {v.spectrum && <ScaleLine left={words[0]} right={words[1]} marks={[
         ...(v.me.target !== null ? [{ at: v.me.target, colour: "var(--color-paper)", label: t.scTarget }] : []),
         ...(reveal ? reveal.marks.map((m) => ({ at: m.position, colour: COLOURS[v.teams.find((x) => x.id === m.teamId)?.colour ?? 0] })) : []),
       ]} />}
