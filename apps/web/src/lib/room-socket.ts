@@ -1,4 +1,4 @@
-import type { ServerMessage } from "@pingo/shared";
+import type { ServerMessage } from "@pingo/shared/light";
 
 export type Status = "connecting" | "open" | "closed";
 

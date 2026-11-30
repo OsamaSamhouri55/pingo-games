@@ -1,4 +1,4 @@
-import { placeOf, type Standing } from "@pingo/shared";
+import { placeOf, type Standing } from "@pingo/shared/light";
 import type { STRINGS } from "./lib/i18n";
 
 // Final result (design: results). When a game ends, the TV shows a podium of the top three, and the phone shows
@@ -6,9 +6,9 @@ import type { STRINGS } from "./lib/i18n";
 // own end screen.
 
 type Strings = (typeof STRINGS)[keyof typeof STRINGS];
-export type { Standing } from "@pingo/shared";
+export type { Standing } from "@pingo/shared/light";
 
-export { standings } from "@pingo/shared";
+export { standings } from "@pingo/shared/light";
 
 export function Podium({ rows, t }: { rows: Standing[]; t: Strings }) {
   const sorted = [...rows].sort((a, b) => b.score - a.score);

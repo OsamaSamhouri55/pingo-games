@@ -1,13 +1,11 @@
 import { z } from "zod";
+import { ROOM_CODE_RE, ROOM_CODE_LENGTH } from "./room-code";
 
-// Four-letter room codes without confusing characters (no O/0, I/1).
-export const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-export const ROOM_CODE_LENGTH = 4;
+export * from "./room-code";
+export type { ServerMessage } from "./messages";
+export * from "./standings";
 
-export const RoomCode = z
-  .string()
-  .length(ROOM_CODE_LENGTH)
-  .regex(new RegExp(`^[${ROOM_CODE_ALPHABET}]+$`));
+export const RoomCode = z.string().length(ROOM_CODE_LENGTH).regex(ROOM_CODE_RE);
 
 // Client -> server messages (PLAN.md section 3).
 export const ClientMessage = z.discriminatedUnion("type", [
@@ -23,23 +21,4 @@ export const ClientMessage = z.discriminatedUnion("type", [
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 
-// Server -> client messages.
-export type ServerMessage =
-  | { type: "hello"; roomCode: string; playerId: string; rejoined: boolean }
-  | { type: "lobby"; roomCode: string; hostId: string | null; players: { playerId: string; name: string; seat: number; connected: boolean; remote: boolean }[] }
-  | { type: "kicked" }
-  | { type: "game"; view: unknown }
-  | { type: "echo"; from: string; text: string; at: number }
-  | { type: "pong" }
-  | { type: "error"; message: string };
-
 export const playerIdSchema = z.string().uuid();
-
-export function generateRoomCode(random: () => number = Math.random): string {
-  let out = "";
-  for (let i = 0; i < ROOM_CODE_LENGTH; i++) {
-    out += ROOM_CODE_ALPHABET[Math.floor(random() * ROOM_CODE_ALPHABET.length)];
-  }
-  return out;
-}
-export * from "./standings";

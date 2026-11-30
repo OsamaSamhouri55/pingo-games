@@ -1,7 +1,7 @@
-import { placeOf, type Standing } from "@pingo/shared";
+import { placeOf, type Standing } from "@pingo/shared/light";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { generateRoomCode, RoomCode, type ServerMessage } from "@pingo/shared";
+import { generateRoomCode, isRoomCode, type ServerMessage } from "@pingo/shared/light";
 import { STRINGS, type Lang } from "./lib/i18n";
 import { connectRoom, wsBase, type RoomConnection, type Status } from "./lib/room-socket";
 import { getPlayerId } from "./lib/session";
@@ -153,7 +153,7 @@ function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggle: () =
       })
       .catch(() => setRemoving(null));
   };
-  const valid = RoomCode.safeParse(code.toUpperCase()).success;
+  const valid = isRoomCode(code.toUpperCase());
   useEffect(() => {
     fetch("/api/account/games", { credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : []))
@@ -469,7 +469,7 @@ function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
   const [code, setCode] = useState("");
   const [bad, setBad] = useState(false);
   const [checking, setChecking] = useState(false);
-  const valid = RoomCode.safeParse(code).success;
+  const valid = isRoomCode(code);
   const join = async () => {
     if (!valid) return;
     setChecking(true);
@@ -554,7 +554,7 @@ export function App() {
   // Old test links (?room=ABCD) go to the join page.
   useEffect(() => {
     const legacy = new URLSearchParams(location.search).get("room");
-    if (location.pathname === "/" && legacy && RoomCode.safeParse(legacy.toUpperCase()).success) {
+    if (location.pathname === "/" && legacy && isRoomCode(legacy.toUpperCase())) {
       go(`/join/${legacy.toUpperCase()}`);
     }
   }, []);
@@ -569,12 +569,12 @@ export function App() {
   if (me === "out" && (path === "/" || path === "/en")) return <Landing lang={path === "/en" ? "en" : "ar"} onStart={() => location.assign("/start")} />;
   const join = path.match(/^\/join\/([A-Za-z0-9]{4})$/);
   // A QR scanner only enters a name: the join link works without an account (the phone keeps a guest token).
-  if (me === "out" && join && RoomCode.safeParse(join[1].toUpperCase()).success) return screen(<JoinScreen code={join[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
+  if (me === "out" && join && isRoomCode(join[1].toUpperCase())) return screen(<JoinScreen code={join[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
   if (me === "out") return screen(<LoginScreen t={t} toggle={toggle} onDone={(u) => setMe(u)} />);
 
   const host = path.match(/^\/host\/([A-Za-z0-9]{4})$/);
-  if (host && RoomCode.safeParse(host[1].toUpperCase()).success) return screen(<HostScreen code={host[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
-  if (join && RoomCode.safeParse(join[1].toUpperCase()).success) return screen(<JoinScreen code={join[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
+  if (host && isRoomCode(host[1].toUpperCase())) return screen(<HostScreen code={host[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
+  if (join && isRoomCode(join[1].toUpperCase())) return screen(<JoinScreen code={join[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
   if (path === "/join") return screen(<JoinCode t={t} toggle={toggle} />);
   return screen(<Home t={t} lang={lang} toggle={toggle} />);
 }
