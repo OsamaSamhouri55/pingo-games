@@ -60,6 +60,9 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   const path = url.pathname;
 
   if (path === "/api/auth/register" && request.method === "POST") {
+    // Registrations are counted per address before any other work, so a script cannot create accounts in bulk.
+    const regIp = request.headers.get("cf-connecting-ip") ?? "unknown";
+    if ((await reserveAttempt(env, `reg:ip:${regIp}`, REGISTER_WINDOW_MS)) > REGISTER_MAX) return json({ error: "too_many_attempts" }, 429);
     const body = (await request.json().catch(() => null)) as { username?: string; password?: string; displayName?: string } | null;
     const username = body?.username?.trim() ?? "";
     const password = body?.password ?? "";
@@ -162,6 +165,9 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
 // Login rate limit: after MAX_FAILS failed sign-ins for a username or an IP within WINDOW_MS, sign-ins are refused until the window passes.
 const MAX_FAILS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
+// Sign-ups from one address: 10 an hour. Taken usernames still answer 409 (accepted: see the threat model).
+const REGISTER_MAX = 10;
+const REGISTER_WINDOW_MS = 60 * 60 * 1000;
 
 // Counts one attempt under `key` and returns the count after it. One statement, so two parallel attempts cannot both read
 // the same old count. Called before the password is checked.
