@@ -278,5 +278,4 @@ function WagerPad({ v, t, send }: { v: SJPlayerView; t: Strings; send: Send }) {
   );
 }
 
-export interface SJSetupValue { teams: number; quick: boolean; board: boolean; final: boolean; quickCount: number; doubles: number; answerSeconds: number; judgeId: string | null }
-export const SJ_DEFAULTS: SJSetupValue = { teams: 2, quick: true, board: true, final: true, quickCount: 10, doubles: 1, answerSeconds: 30, judgeId: null };
+export { SJ_DEFAULTS, type SJSetupValue } from "./seen-jeem-setup";

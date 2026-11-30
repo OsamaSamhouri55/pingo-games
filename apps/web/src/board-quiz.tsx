@@ -1,8 +1,7 @@
 import type { BQHostView, BQPlayerView } from "@pingo/game-board-quiz";
-import { SJ_CATEGORIES } from "@pingo/game-seen-jeem/categories";
 import type { Text } from "@pingo/game-seen-jeem";
 import type { Lang, STRINGS } from "./lib/i18n";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { fmt, useCountdown } from "./ui";
 import { CategoryBoard, CategoryPicker, Lifelines } from "./quiz-board";
 
@@ -13,20 +12,6 @@ type Send = (msg: object) => void;
 type View = BQHostView | BQPlayerView;
 const COLOURS = ["var(--color-team-1)", "var(--color-team-2)"];
 const tx = (x: Text | null | undefined, lang: Lang) => (x ? x[lang] : "");
-// The playable list is worked out from the question bank, which is large. It loads when the setup screen opens (PERF-002).
-export type PlayableCategory = (typeof SJ_CATEGORIES)[number];
-export function usePlayableCategories(enabled: boolean): PlayableCategory[] {
-  const [list, setList] = useState<PlayableCategory[]>([]);
-  useEffect(() => {
-    if (!enabled) return;
-    let live = true;
-    import("@pingo/game-board-quiz").then((m) => {
-      if (live) setList(m.PLAYABLE_CATEGORIES.map((id) => SJ_CATEGORIES.find((c) => c.id === id)!));
-    });
-    return () => { live = false; };
-  }, [enabled]);
-  return list;
-}
 
 // onAdjust (the big screen only): the host corrects a team's score by 100.
 function Scoreboard({ v, t, highlight, onAdjust }: { v: View; t: Strings; highlight?: string | null; onAdjust?: (teamId: string, delta: number) => void }) {

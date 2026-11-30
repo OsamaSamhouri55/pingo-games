@@ -1,29 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { SJ_DEFAULTS, type SJSetupValue } from "./seen-jeem-setup";
+import { usePlayableCategories } from "./board-quiz-playable";
 import { Choice, fmt, OptionGroup, Reveal, SettingNote, Stepper, Toggle, useCountdown } from "./ui";
 import { Podium, StandingsList, standings } from "./results";
-import { MafiaAppPhone, MafiaAppTable } from "./mafia-app";
 import { reloadForNewVersion } from "./lib/version";
-import { SeenJeemPhone, SeenJeemTable, SJ_DEFAULTS, type SJSetupValue } from "./seen-jeem";
 import type { SJHostView, SJPlayerView } from "@pingo/game-seen-jeem";
 import type { FLHostView, FLPlayerView } from "@pingo/game-fill-the-list";
-import { FillListPhone, FillListTable } from "./fill-the-list";
-import { SecretHitlerPhone, SecretHitlerTable } from "./secret-hitler";
-import { BoardQuizPhone, BoardQuizTable, usePlayableCategories } from "./board-quiz";
-import { CharadesPhone, CharadesTable } from "./charades";
-import { WhoAmIPhone, WhoAmITable } from "./who-am-i";
-import { DrawingPhone, DrawingTable } from "./drawing";
-import { WordChainPhone, WordChainTable } from "./word-chain";
-import { FiveRightPhone, FiveRightTable } from "./five-right";
-import { ScalePhone, ScaleTable } from "./scale";
-import { OneHintPhone, OneHintTable } from "./one-hint";
-import { AuctionPhone, AuctionTable } from "./auction";
-import { CipherPhone, CipherTable } from "./cipher";
-import { DakheelPhone, DakheelTable } from "./dakheel";
 import type { AuctionHostView, AuctionPlayerView } from "@pingo/game-auction";
 import type { CipherHostView, CipherPlayerView } from "@pingo/game-cipher";
 import type { HintHostView, HintPlayerView } from "@pingo/game-one-hint";
 import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale";
-import { LettersPhone, LettersTable } from "./letters";
 import type { LettersHostView, LettersPlayerView } from "@pingo/game-letters";
 import type { FiveHostView, FivePlayerView } from "@pingo/game-five-right";
 import type { WordChainHostView, WordChainPlayerView } from "@pingo/game-word-chain";
@@ -38,6 +24,40 @@ import {
 } from "@pingo/game-mafia";
 import type { DakheelHostView, DakheelPlayerView } from "@pingo/game-dakheel";
 import { STRINGS, type Lang } from "./lib/i18n";
+
+// Game screens load when their game is used, not on the landing page (PERF-001).
+const MafiaAppPhone = lazy(() => import("./mafia-app").then((m) => ({ default: m.MafiaAppPhone })));
+const MafiaAppTable = lazy(() => import("./mafia-app").then((m) => ({ default: m.MafiaAppTable })));
+const SeenJeemPhone = lazy(() => import("./seen-jeem").then((m) => ({ default: m.SeenJeemPhone })));
+const SeenJeemTable = lazy(() => import("./seen-jeem").then((m) => ({ default: m.SeenJeemTable })));
+const FillListPhone = lazy(() => import("./fill-the-list").then((m) => ({ default: m.FillListPhone })));
+const FillListTable = lazy(() => import("./fill-the-list").then((m) => ({ default: m.FillListTable })));
+const SecretHitlerPhone = lazy(() => import("./secret-hitler").then((m) => ({ default: m.SecretHitlerPhone })));
+const SecretHitlerTable = lazy(() => import("./secret-hitler").then((m) => ({ default: m.SecretHitlerTable })));
+const BoardQuizPhone = lazy(() => import("./board-quiz").then((m) => ({ default: m.BoardQuizPhone })));
+const BoardQuizTable = lazy(() => import("./board-quiz").then((m) => ({ default: m.BoardQuizTable })));
+const CharadesPhone = lazy(() => import("./charades").then((m) => ({ default: m.CharadesPhone })));
+const CharadesTable = lazy(() => import("./charades").then((m) => ({ default: m.CharadesTable })));
+const WhoAmIPhone = lazy(() => import("./who-am-i").then((m) => ({ default: m.WhoAmIPhone })));
+const WhoAmITable = lazy(() => import("./who-am-i").then((m) => ({ default: m.WhoAmITable })));
+const DrawingPhone = lazy(() => import("./drawing").then((m) => ({ default: m.DrawingPhone })));
+const DrawingTable = lazy(() => import("./drawing").then((m) => ({ default: m.DrawingTable })));
+const WordChainPhone = lazy(() => import("./word-chain").then((m) => ({ default: m.WordChainPhone })));
+const WordChainTable = lazy(() => import("./word-chain").then((m) => ({ default: m.WordChainTable })));
+const FiveRightPhone = lazy(() => import("./five-right").then((m) => ({ default: m.FiveRightPhone })));
+const FiveRightTable = lazy(() => import("./five-right").then((m) => ({ default: m.FiveRightTable })));
+const ScalePhone = lazy(() => import("./scale").then((m) => ({ default: m.ScalePhone })));
+const ScaleTable = lazy(() => import("./scale").then((m) => ({ default: m.ScaleTable })));
+const OneHintPhone = lazy(() => import("./one-hint").then((m) => ({ default: m.OneHintPhone })));
+const OneHintTable = lazy(() => import("./one-hint").then((m) => ({ default: m.OneHintTable })));
+const AuctionPhone = lazy(() => import("./auction").then((m) => ({ default: m.AuctionPhone })));
+const AuctionTable = lazy(() => import("./auction").then((m) => ({ default: m.AuctionTable })));
+const CipherPhone = lazy(() => import("./cipher").then((m) => ({ default: m.CipherPhone })));
+const CipherTable = lazy(() => import("./cipher").then((m) => ({ default: m.CipherTable })));
+const DakheelPhone = lazy(() => import("./dakheel").then((m) => ({ default: m.DakheelPhone })));
+const DakheelTable = lazy(() => import("./dakheel").then((m) => ({ default: m.DakheelTable })));
+const LettersPhone = lazy(() => import("./letters").then((m) => ({ default: m.LettersPhone })));
+const LettersTable = lazy(() => import("./letters").then((m) => ({ default: m.LettersTable })));
 
 type Strings = (typeof STRINGS)[Lang];
 type Send = (msg: object) => void;
@@ -675,9 +695,9 @@ function UpdateNeeded({ t }: { t: Strings }) {
 // The final result sits above each game's own end screen (see results.tsx).
 export function GameTable(props: Parameters<typeof GameTableBody>[0]) {
   const rows = standings(props.view);
-  return <>{rows && <Podium rows={rows} t={props.t} />}<GameTableBody {...props} /></>;
+  return <>{rows && <Podium rows={rows} t={props.t} />}<Suspense fallback={null}><GameTableBody {...props} /></Suspense></>;
 }
 export function GamePhone(props: Parameters<typeof GamePhoneBody>[0]) {
   const rows = standings(props.view);
-  return <>{rows && <StandingsList rows={rows} t={props.t} />}<GamePhoneBody {...props} /></>;
+  return <>{rows && <StandingsList rows={rows} t={props.t} />}<Suspense fallback={null}><GamePhoneBody {...props} /></Suspense></>;
 }
