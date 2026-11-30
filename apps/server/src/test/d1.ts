@@ -2,14 +2,16 @@
 // Only for tests. Lets tests check SQL, indexes and query plans, not just statement text (PERF-005, 009, 010, 011).
 import { createRequire } from "node:module";
 // node:sqlite is loaded through require: vite 5 cannot resolve the node: builtin as an import.
-const { DatabaseSync } = createRequire(__filename)("node:sqlite") as typeof import("node:sqlite");
+type SqliteModule = typeof import("node:sqlite");
+const { DatabaseSync } = createRequire(__filename)("node:sqlite") as SqliteModule;
+type Sqlite = InstanceType<SqliteModule["DatabaseSync"]>;
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 type Bindable = string | number | null;
 
-export function migratedDb(): { raw: DatabaseSync; DB: D1Database } {
-  const raw = new DatabaseSync(":memory:");
+export function migratedDb(): { raw: Sqlite; DB: D1Database } {
+  const raw: Sqlite = new DatabaseSync(":memory:");
   const dir = join(__dirname, "..", "..", "migrations");
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) {
     raw.exec(readFileSync(join(dir, f), "utf8"));
