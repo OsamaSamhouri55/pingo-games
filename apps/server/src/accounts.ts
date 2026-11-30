@@ -135,7 +135,7 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     const code = url.searchParams.get("code");
     const state = url.searchParams.get("state");
     const cookieState = request.headers.get("cookie")?.match(/pingo_oauth=([0-9a-f]{64})/)?.[1];
-    if (!code || !state || state !== cookieState) return json({ error: "bad_state" }, 400);
+    if (!code || !state || !cookieState || !sameText(state, cookieState)) return json({ error: "bad_state" }, 400);
     const redirect = `${env.PUBLIC_ORIGIN ?? url.origin}/api/auth/google/callback`;
     const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -154,7 +154,11 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
       user = { id };
     }
     const token = await startSession(env, user.id);
-    return new Response(null, { status: 302, headers: { location: "/", "set-cookie": sessionCookie(token) } });
+    // The one-time OAuth state cookie is cleared as soon as it is used (SEC-011).
+    const headers = new Headers({ location: "/" });
+    headers.append("set-cookie", sessionCookie(token));
+    headers.append("set-cookie", "pingo_oauth=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+    return new Response(null, { status: 302, headers });
   }
 
   return json({ error: "not_found" }, 404);
@@ -190,6 +194,14 @@ async function refundAttempt(env: AccountEnv, keys: string[]): Promise<void> {
   for (const key of keys) {
     await env.DB.prepare("UPDATE login_attempts SET fails = fails - 1 WHERE key = ? AND fails > 0").bind(key).run();
   }
+}
+
+// Compares two strings in time that depends only on their length (SEC-011: OAuth state).
+function sameText(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 
 // A throwaway hash, computed once, so a missing user costs the same PBKDF2 work as a wrong password (SEC-005).
