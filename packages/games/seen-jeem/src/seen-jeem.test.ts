@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
 import { act, DEFAULT_CONFIG, hostView, parseConfig, playerView, QUESTIONS, setup, SJ_CATEGORIES, type SJConfig, type SJPlayerView, type SJState } from "./index";
-import { QUESTION_BY_ID } from "./questions";
+import { questionById } from "./questions";
 import { clues, order, t } from "./kit";
 
 const ctx = { now: 1_000, rng: createRng(1) };
@@ -158,8 +158,8 @@ describe("board", () => {
 describe("clues and ordering", () => {
   const clueQ = clues("test-clues", 1, t("اختر الدولة", "Which country"), t("اليابان", "Japan"), [t("عاصمتها طوكيو", "Its capital is Tokyo"), t("أرض الشمس المشرقة", "Land of the rising sun")]);
   const orderQ = order("test-order", 1, t("رتّب", "Put in order"), [t("عطارد", "Mercury"), t("الزهرة", "Venus"), t("الأرض", "Earth")]);
-  (QUESTION_BY_ID as Map<string, typeof clueQ>).set(clueQ.id, clueQ);
-  (QUESTION_BY_ID as Map<string, typeof orderQ>).set(orderQ.id, orderQ);
+  (questionById() as Map<string, typeof clueQ>).set(clueQ.id, clueQ);
+  (questionById() as Map<string, typeof orderQ>).set(orderQ.id, orderQ);
   it("clue questions reveal one clue at a time", () => {
     const clueId = clueQ.id;
     let s = start(4);

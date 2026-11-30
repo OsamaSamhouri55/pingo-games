@@ -32,4 +32,8 @@ const BASE_QUESTIONS: Question[] = [...STARTER, ...JORDAN, ...LETTERS_PACK, ...T
 // The Wikidata capitals batch skips questions the bank already has (same id = same question).
 const BASE_IDS = new Set(BASE_QUESTIONS.map((q) => q.id));
 export const QUESTIONS: Question[] = [...BASE_QUESTIONS, ...CAPITALS_WD.filter((q) => !BASE_IDS.has(q.id)), ...BATCH_5.filter((q) => !BASE_IDS.has(q.id)), ...CLUES_BATCH_6.filter((q) => !BASE_IDS.has(q.id)), ...ENGLISH_LETTERS.filter((q) => !BASE_IDS.has(q.id))];
-export const QUESTION_BY_ID: ReadonlyMap<string, Question> = new Map(QUESTIONS.map((q) => [q.id, q]));
+// Built on first use, not at import (PERF-008).
+let byId: Map<string, Question> | null = null;
+export function questionById(): Map<string, Question> {
+  return (byId ??= new Map(QUESTIONS.map((q) => [q.id, q])));
+}

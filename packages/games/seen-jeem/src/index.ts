@@ -1,5 +1,5 @@
 import { makeTeams, type Rng, type Team } from "@pingo/engine";
-import { QUESTION_BY_ID, QUESTIONS, SJ_CATEGORIES, type Question, type SJCategoryId, type Text } from "./questions";
+import { questionById, QUESTIONS, SJ_CATEGORIES, type Question, type SJCategoryId, type Text } from "./questions";
 import { letterPattern, toDotless } from "./kit";
 
 export { QUESTIONS, SJ_CATEGORIES };
@@ -81,7 +81,7 @@ export interface SJState {
 }
 
 const Q = (id: string): Question => {
-  const q = QUESTION_BY_ID.get(id);
+  const q = questionById().get(id);
   if (!q) throw new Error(`unknown question ${id}`);
   return q;
 };
@@ -498,7 +498,7 @@ export function playerView(s: SJState, id: string): SJPlayerView | SJHostView {
 }
 
 // Shared with the board game (جاوب بالرقم): the same bank, the same answer-hint formats.
-export { QUESTION_BY_ID } from "./questions";
+export { questionById } from "./questions";
 export { letterPattern, toDotless } from "./kit";
 
 // Every question this game used, so a logged-in player's history can be saved and never repeated.

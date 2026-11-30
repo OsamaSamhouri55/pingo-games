@@ -1,5 +1,5 @@
 import { makeTeams, type Rng } from "@pingo/engine";
-import { QUESTION_BY_ID, QUESTIONS, SJ_CATEGORIES, letterPattern, toDotless, type Question, type Text } from "@pingo/game-seen-jeem";
+import { questionById, QUESTIONS, SJ_CATEGORIES, letterPattern, toDotless, type Question, type Text } from "@pingo/game-seen-jeem";
 
 // جاوب بالرقم (answer by number): a board of 6 categories × 3 values (200 / 400 / 600), two teams.
 // The team on turn picks a number; the spoken answer is marked by the host, same as Answer Right.
@@ -221,7 +221,7 @@ export interface BQPlayerView extends Omit<BQHostView, "kind"> {
 }
 
 function publicQ(id: string): BQPublicQuestion {
-  const q = QUESTION_BY_ID.get(id)!;
+  const q = questionById().get(id)!;
   const hint = q.type === "letters" ? { ar: letterPattern(q.a.ar), en: letterPattern(q.a.en) } : q.type === "dotless" ? { ar: toDotless(q.a.ar), en: q.a.en } : null;
   return { id, type: q.type, text: q.q, hint, image: q.image ?? null };
 }
@@ -242,7 +242,7 @@ export function hostView(s: BQState): BQHostView {
       question: publicQ(s.current.qid), value: s.current.value, cell: s.current.cell, stage: s.current.stage,
       answering: s.current.answering, winner: s.current.winner, double: !!s.current.double, called: !!s.current.called,
       endsAt: s.current.endsAt ?? 0,
-      answer: s.current.stage === "revealed" || s.current.shown ? QUESTION_BY_ID.get(s.current.qid)!.a : null,
+      answer: s.current.stage === "revealed" || s.current.shown ? questionById().get(s.current.qid)!.a : null,
     } : null,
     done: s.done,
     winners: s.done ? s.teams.filter((t) => t.score === best).map((t) => t.id) : [],
