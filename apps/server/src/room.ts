@@ -92,7 +92,10 @@ export class Room {
     await this.state.storage.put({ [LOBBY_KEY]: lobby, [LAST_ACTIVE_KEY]: Date.now() });
   }
   private async saveGame(game: Game | null) {
-    if (game) await this.state.storage.delete("finished"); // a new game may be saved when it ends
+    // "finished" marks a game already recorded. Clear it only when a new unfinished game replaces a finished one (PERF-015):
+    // clearing it on every action cost a storage delete per action.
+    const prev = await this.loadGame();
+    if (game && prev && gameDone(prev) && !gameDone(game)) await this.state.storage.delete("finished");
     this.game = game;
     if (game) await this.state.storage.put({ [GAME_KEY]: game, [LAST_ACTIVE_KEY]: Date.now() });
     else await this.state.storage.delete(GAME_KEY);
