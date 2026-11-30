@@ -8,6 +8,8 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 
 async function startSession(env: AccountEnv, userId: string): Promise<string> {
+  // PERF-011: expired rows are dead weight; clear them whenever a session starts.
+  await env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(Math.floor(Date.now() / 1000)).run();
   const token = newSessionToken();
   const expires = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
   await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(await hashToken(token), userId, expires).run();
