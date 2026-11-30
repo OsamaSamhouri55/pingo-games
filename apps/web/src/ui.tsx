@@ -100,6 +100,14 @@ export function Reveal({ hiddenLabel, hideLabel, children }: { hiddenLabel: stri
 
 export const fmt = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
 
+// Count nouns (A11Y-014): one string per CLDR plural form for the language, picked by Intl.PluralRules.
+// Forms may contain {n}. English has one and other; Arabic has all six forms.
+export type PluralForms = { locale: string; zero?: string; one: string; two?: string; few?: string; many?: string; other: string };
+export const countOf = (forms: PluralForms, n: number): string => {
+  const form = forms[new Intl.PluralRules(forms.locale).select(n) as keyof PluralForms];
+  return fmt(typeof form === "string" ? form : forms.other, { n });
+};
+
 // Option cards (host settings, brief Screen 1): a label row, then a grid of cards. The chosen card shows a tick and is
 // announced as pressed. Icons come from public/host/icons.
 export interface OptionItem<T extends string> { value: T; title: string; sub?: string; icon?: string }

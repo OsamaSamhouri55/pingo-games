@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Choice, fmt, OptionGroup, Reveal, SettingNote, Stepper, Toggle, useCountdown } from "./ui";
+import { Choice, countOf, fmt, OptionGroup, Reveal, SettingNote, Stepper, Toggle, useCountdown } from "./ui";
 import { Podium, StandingsList, standings } from "./results";
 import { MafiaAppPhone, MafiaAppTable } from "./mafia-app";
 import { reloadForNewVersion } from "./lib/version";
@@ -137,10 +137,10 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
   const [bqNames, setBqNames] = useState<[string, string]>(["", ""]);
   const [bqSeconds, setBqSeconds] = useState(30);
   const [flc, setFlc] = useState({ mode: "race" as "race" | "turns", teams: 2, lists: 3, raceSeconds: 90, turnSeconds: 15 });
-  const flProblem = players.length < 2 || (flc.teams > 0 && players.length < 2) ? fmt(t.needMin, { min: 2, have: players.length }) : "";
+  const flProblem = players.length < 2 || (flc.teams > 0 && players.length < 2) ? fmt(t.needMin, { players: countOf(t.plural.player, 2), have: players.length }) : "";
   const [sj, setSj] = useState<SJSetupValue>(SJ_DEFAULTS);
   const sjPlayers = players.length - (sj.judgeId ? 1 : 0);
-  const sjProblem = sjPlayers < 2 ? fmt(t.needMin, { min: sj.judgeId ? 3 : 2, have: players.length })
+  const sjProblem = sjPlayers < 2 ? fmt(t.needMin, { players: countOf(t.plural.player, sj.judgeId ? 3 : 2), have: players.length })
     : !(sj.quick || sj.board || sj.final) ? t.roundsLabel : "";
   const [mode, setMode] = useState<"app" | "human">("app");
   const [rules, setRules] = useState<AppRules>(auto.DEFAULT_RULES);
@@ -160,11 +160,11 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
   const mafiaTeam = counts.mafia + counts.secretMafia + counts.mafiaJack;
   const citizens = playing - specials;
   const mafiaMin = mode === "app" ? 4 : 5; // 4 players with roles (+1 narrator in human mode)
-  const mafiaProblem = players.length < mafiaMin ? fmt(t.needMin, { min: mafiaMin, have: players.length })
-    : mode === "human" && !narratorId ? t.pickNarrator : playing < 4 ? fmt(t.needMin, { min: mafiaMin, have: players.length }) : mafiaTeam < 1 ? t.noMafia
+  const mafiaProblem = players.length < mafiaMin ? fmt(t.needMin, { players: countOf(t.plural.player, mafiaMin), have: players.length })
+    : mode === "human" && !narratorId ? t.pickNarrator : playing < 4 ? fmt(t.needMin, { players: countOf(t.plural.player, mafiaMin), have: players.length }) : mafiaTeam < 1 ? t.noMafia
     : citizens < 0 ? t.tooManyRoles : mafiaTeam >= playing - mafiaTeam ? t.tooManyMafia : "";
   const maxSpies = Math.max(1, players.length - 2);
-  const dakheelProblem = players.length < 3 ? fmt(t.needMin, { min: 3, have: players.length }) : "";
+  const dakheelProblem = players.length < 3 ? fmt(t.needMin, { players: countOf(t.plural.player, 3), have: players.length }) : "";
 
   return (
     <section className="card stack setup">
@@ -198,7 +198,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
             options={[{ value: "yes", title: t.yes, icon: "letters" }, { value: "no", title: t.no, icon: "lock" }]}
             onChange={(v) => setLtDictionary(v === "yes")} />
           <SettingNote>{t.ltBingoNote}</SettingNote>
-          <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : players.length > 4 ? t.ltTooMany : error}</p>
+          <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { players: countOf(t.plural.player, 2), have: players.length }) : players.length > 4 ? t.ltTooMany : error}</p>
           <button className="primary" disabled={players.length < 2 || players.length > 4} onClick={() => send({ type: "start", game: "letters", config: { turnSeconds: ltSeconds, dictionary: ltDictionary } })}>{t.startGame}</button>
         </>
       ) : game === "cipher" ? (
@@ -222,7 +222,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
           <SettingNote>{t.cpBankNote}</SettingNote>
           {(() => {
             const spiesOk = cpRandom || (cpSpies[0] && cpSpies[1] && players.some((p) => p.playerId === cpSpies[0]) && players.some((p) => p.playerId === cpSpies[1]));
-            const problem = players.length < 4 ? fmt(t.needMin, { min: 4, have: players.length }) : players.length > 10 ? t.cpTooMany : !spiesOk ? t.cpPickSpies : "";
+            const problem = players.length < 4 ? fmt(t.needMin, { players: countOf(t.plural.player, 4), have: players.length }) : players.length > 10 ? t.cpTooMany : !spiesOk ? t.cpPickSpies : "";
             return (
               <>
                 <p className="error" role="alert" aria-live="polite">{problem || error}</p>
@@ -240,7 +240,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
             options={[10, 20, 30].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "hourglass" }))}
             onChange={(v) => setAuSeconds(Number(v))} />
           <SettingNote>{t.auRuleNote}</SettingNote>
-          <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+          <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { players: countOf(t.plural.player, 2), have: players.length }) : error}</p>
           <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "auction", config: { rounds: auRounds, coins: auCoins, bidSeconds: auSeconds } })}>{t.startGame}</button>
         </>
       ) : game === "oneHint" ? (
@@ -256,7 +256,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
           <OptionGroup label={t.ohTeamsLabel} value={String(ohTeams)}
             options={[{ value: "0", title: t.soloPlay, icon: "p1" }, { value: "2", title: t.scTwoTeams, icon: "p2" }]}
             onChange={(v) => setOhTeams(v === "2" ? 2 : 0)} />
-          <p className="error" role="alert">{players.length < 3 ? fmt(t.needMin, { min: 3, have: players.length }) : error}</p>
+          <p className="error" role="alert">{players.length < 3 ? fmt(t.needMin, { players: countOf(t.plural.player, 3), have: players.length }) : error}</p>
           <button className="primary" disabled={players.length < 3} onClick={() => send({ type: "start", game: "oneHint", config: { rounds: ohRounds, hints: ohHints, guessSeconds: ohGuessSeconds, teams: ohTeams } })}>{t.startGame}</button>
         </>
       ) : game === "scale" ? (
@@ -272,7 +272,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
           <OptionGroup label={t.scHintLabel} value={scHint ? "yes" : "no"}
             options={[{ value: "yes", title: t.yes, icon: "bulb" }, { value: "no", title: t.no, icon: "lock" }]}
             onChange={(v) => setScHint(v === "yes")} />
-          <p className="error" role="alert">{players.length < 3 ? fmt(t.needMin, { min: 3, have: players.length }) : error}</p>
+          <p className="error" role="alert">{players.length < 3 ? fmt(t.needMin, { players: countOf(t.plural.player, 3), have: players.length }) : error}</p>
           <button className="primary" disabled={players.length < 3} onClick={() => send({ type: "start", game: "scale", config: { rounds: scRounds, seconds: scSeconds, teams: scTeams, hint: scHint } })}>{t.startGame}</button>
         </>
       ) : game === "fiveRight" ? (
@@ -287,7 +287,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
           <OptionGroup label={t.frHintLabel} value={frHint ? "yes" : "no"}
             options={[{ value: "yes", title: t.yes, icon: "bulb" }, { value: "no", title: t.no, icon: "lock" }]}
             onChange={(v) => setFrHint(v === "yes")} />
-          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { players: countOf(t.plural.player, 2), have: players.length }) : error}</p>
           <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "fiveRight", config: { teams: 2, prompts: frPrompts, seconds: frSeconds, target: frTarget, hint: frHint } })}>{t.startGame}</button>
         </>
       ) : game === "wordChain" ? (
@@ -297,7 +297,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
             options={[2, 3].map((n) => ({ value: String(n), title: String(n), icon: "ticket" }))}
             onChange={(v) => setWcLives(Number(v))} />
           <Stepper label={t.wcTurnSeconds} value={wcSeconds} min={5} max={60} editable units={{ seconds: t.unitSeconds, minutes: t.unitMinutes }} onChange={setWcSeconds} />
-          <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+          <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { players: countOf(t.plural.player, 2), have: players.length }) : error}</p>
           <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "wordChain", config: { lives: wcLives, turnSeconds: wcSeconds, loose: true } })}>{t.startGame}</button>
         </>
       ) : game === "drawing" ? (
@@ -312,7 +312,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
           <OptionGroup label={t.drHintLabel} value={drHint ? "yes" : "no"}
             options={[{ value: "yes", title: t.yes, icon: "bulb" }, { value: "no", title: t.no, icon: "lock" }]}
             onChange={(v) => setDrHint(v === "yes")} />
-          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { players: countOf(t.plural.player, 2), have: players.length }) : error}</p>
           <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "drawing", config: { rounds: drRounds, seconds: drSeconds, category: drCategory, hint: drHint } })}>{t.startGame}</button>
         </>
       ) : game === "whoAmI" ? (
@@ -333,7 +333,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
           <OptionGroup label={t.waAskMode} value={waMode} iconFolder={WA_CFG.iconFolder}
             options={WA_CFG.modes.map((m) => ({ value: m.value as "aloud" | "typed", title: m.value === "typed" ? t.guessTyped : t.guessAloud, icon: m.icon }))}
             onChange={setWaMode} />
-          <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+          <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { players: countOf(t.plural.player, 2), have: players.length }) : error}</p>
           <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "whoAmI", config: { rounds: waRounds, category: waCategory, guessSeconds: waSeconds, askMode: waMode, questions: waQuestions, teamHint: waTeamHint } })}>{t.startGame}</button>
         </>
       ) : game === "charades" ? (
@@ -350,7 +350,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
             onChange={(v) => setChHint(v === "yes")} />
           <Choice label={t.guessModeLabel} value={chMode} options={[["aloud", t.guessAloud], ["typed", t.guessTyped]]} onChange={setChMode} />
           <SettingNote>{t.chNote}</SettingNote>
-          <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+          <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { players: countOf(t.plural.player, 2), have: players.length }) : error}</p>
           <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "charades", config: { rounds: chRounds, seconds: chSeconds, guessMode: chMode, level: chLevel, hint: chHint } })}>{t.startGame}</button>
         </>
       ) : game === "boardQuiz" ? (
@@ -387,7 +387,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
             <input key={i} value={bqNames[i]} maxLength={16} placeholder={fmt(t.bqTeamName, { n: i + 1 })}
               onChange={(e) => setBqNames(i === 0 ? [e.target.value, bqNames[1]] : [bqNames[0], e.target.value])} />
           ))}
-          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : bqCats.length !== 6 ? fmt(t.bqCategories, { n: bqCats.length }) : error}</p>
+          <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { players: countOf(t.plural.player, 2), have: players.length }) : bqCats.length !== 6 ? fmt(t.bqCategories, { n: bqCats.length }) : error}</p>
           <button className="primary" disabled={players.length < 2 || bqCats.length !== 6}
             onClick={() => send({ type: "start", game: "boardQuiz", config: { categories: bqCats, names: bqNames, answerSeconds: bqSeconds } })}>{t.startGame}</button>
         </>
@@ -396,7 +396,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
           <div className="stepper"><span className="stepper-label">{t.shPlayersCount}</span><span className="stepper-value">{players.length}</span></div>
           <Toggle label={t.shVeto} value={shVeto} onChange={setShVeto} />
           <SettingNote>{t.shNamesNote}</SettingNote>
-          <p className="error" role="alert" aria-live="polite">{players.length < 5 ? fmt(t.needMin, { min: 5, have: players.length }) : players.length > 10 ? t.shTooMany : error}</p>
+          <p className="error" role="alert" aria-live="polite">{players.length < 5 ? fmt(t.needMin, { players: countOf(t.plural.player, 5), have: players.length }) : players.length > 10 ? t.shTooMany : error}</p>
           <button className="primary" disabled={players.length < 5 || players.length > 10} onClick={() => send({ type: "start", game: "secretHitler", config: { veto: shVeto } })}>{t.startGame}</button>
         </>
       ) : game === "fillList" ? (
