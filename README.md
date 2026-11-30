@@ -47,3 +47,12 @@ Socket scripts: see [tests/e2e/README.md](tests/e2e/README.md).
    `cd apps/web && npx wrangler pages deploy dist --project-name pingo-web --branch production`.
    The production branch is `production`; deploying to any other branch only creates a preview.
 4. Check: `https://pingoapp.me/api/health` returns `{"ok":true,...}`.
+
+## Migrations (OPS-012)
+- Migrations are forward-only. There are no "down" files, and D1 has no automatic rollback. Each file's header says how to undo it by hand, if that is possible.
+- Use expand, migrate, contract:
+  1. **Expand:** add tables, nullable columns and indexes. Old code keeps working. Apply the migration first.
+  2. **Migrate:** deploy code that writes and reads the new shape. Backfill data in batches if needed.
+  3. **Contract:** drop old columns or tables only in a later release, after the owner has confirmed the data is not needed.
+- Never rename or drop a column in the same release as the code that stops using it.
+- Before applying to production, run the migration on a local copy: `pnpm db:migrate:local`.

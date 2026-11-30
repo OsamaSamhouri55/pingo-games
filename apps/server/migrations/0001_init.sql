@@ -1,3 +1,4 @@
+-- Rollback (by hand, forward-only migration): DROP TABLE for each table this file creates. Only after the owner confirms the data is not needed.
 -- Milestone 0: schema from PLAN.md section 4 and 9.1 (content + history only; live state is in the Room DO).
 CREATE TABLE packs (
   id INTEGER PRIMARY KEY,

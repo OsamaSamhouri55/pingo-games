@@ -1,3 +1,4 @@
+-- Rollback (by hand): DROP TABLE seen_questions, saved_games, sessions, users (in that order). Destroys accounts and saved games.
 -- Accounts (username + password, and Google sign-in), sessions, saved games (per player), and per-player "already seen"
 -- records so the question banks never repeat for a player (PLAN 9.1 content ownership and history).
 CREATE TABLE users (
