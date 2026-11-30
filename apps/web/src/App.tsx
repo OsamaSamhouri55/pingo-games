@@ -5,6 +5,7 @@ import { generateRoomCode, isRoomCode, type ServerMessage } from "@pingo/shared/
 import { STRINGS, type Lang } from "./lib/i18n";
 import { connectRoom, wsBase, type RoomConnection, type Status } from "./lib/room-socket";
 import { getPlayerId } from "./lib/session";
+import { nextGameView } from "./lib/game-view";
 import { currentTheme, toggleTheme, type Theme } from "./lib/theme";
 import { Landing } from "./landing";
 import { GamePhone, GameSetup, GameTable } from "./games";
@@ -262,7 +263,7 @@ function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
   useEffect(() => {
     const c = connectRoom(wsBase(), code, (m) => {
       if (m.type === "lobby") setLobby(m);
-      if (m.type === "game") { setGame(m.view); setError(""); }
+      if (m.type === "game") { setGame((prev: AnyView) => nextGameView(prev, m)); setError(""); }
       if (m.type === "error") setError(m.message);
     }, setStatus, () => c.send({ type: "watch", token: me, claimHost: true }));
     conn.current = c;
@@ -352,7 +353,7 @@ function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
   useEffect(() => {
     const c = connectRoom(wsBase(), code, (m) => {
       if (m.type === "lobby") setLobby(m);
-      if (m.type === "game") setGame(m.view);
+      if (m.type === "game") setGame((prev: AnyView) => nextGameView(prev, m));
       if (m.type === "hello") { setMyId(m.playerId); setJoined(true); setError(""); }
       if (m.type === "kicked") { localStorage.removeItem(nameKey); setKicked(true); c.close(); }
       if (m.type === "error") {

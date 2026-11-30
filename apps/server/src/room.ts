@@ -11,6 +11,8 @@ import * as bq from "@pingo/game-board-quiz";
 import * as ch from "@pingo/game-charades";
 import * as wai from "@pingo/game-who-am-i";
 import * as dr from "@pingo/game-drawing";
+import { drawingFrame } from "@pingo/game-drawing/delta";
+import type { Stroke } from "@pingo/game-drawing";
 import * as wc from "@pingo/game-word-chain";
 import * as fr from "@pingo/game-five-right";
 import * as sc from "@pingo/game-scale";
@@ -44,7 +46,8 @@ type Game =
   | { id: "auction"; state: au.AuctionState }
   | { id: "cipher"; state: cp.CipherState }
   | { id: "letters"; state: lt.LettersState };
-interface Attachment { playerId: string | null; screen?: boolean; userId?: string | null }
+// drawSeq: the last drawing stroke this socket was sent (PERF-004). Absent until a drawing is sent.
+interface Attachment { playerId: string | null; screen?: boolean; userId?: string | null; drawSeq?: number }
 
 function seed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0];
@@ -234,8 +237,21 @@ export class Room {
     for (const peer of this.state.getWebSockets()) {
       const att = peer.deserializeAttachment() as Attachment;
       this.sendFrame(peer, lobbyFrame);
-      this.send(peer, { type: "game", view: this.viewFor(game, att) });
+      this.send(peer, this.gameMessageFor(peer, game, att));
     }
+  }
+
+  // The game message for one socket. A drawing sends only the strokes that socket has not seen (PERF-004).
+  private gameMessageFor(peer: WebSocket, game: Game | null, att: Attachment): ServerMessage {
+    const view = this.viewFor(game, att);
+    if (game?.id !== "drawing" || !view || typeof view !== "object" || !Array.isArray((view as { strokes?: unknown }).strokes)) {
+      return { type: "game", view };
+    }
+    const frame = drawingFrame(view as { strokes: Stroke[] }, att.drawSeq);
+    peer.serializeAttachment({ ...att, drawSeq: frame.lastSeq } satisfies Attachment);
+    return frame.strokeDelta
+      ? { type: "game", view: frame.view, strokeDelta: frame.strokeDelta }
+      : { type: "game", view: frame.view };
   }
 
   async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {

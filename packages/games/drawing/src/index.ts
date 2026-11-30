@@ -22,7 +22,7 @@ export type Point = [number, number];
 // Pen colours (design: drawing): ink, red, green, gold, and the eraser (paper colour). Missing = ink.
 export type StrokeColor = "ink" | "red" | "green" | "gold" | "erase";
 export const STROKE_COLORS: StrokeColor[] = ["ink", "red", "green", "gold", "erase"];
-export interface Stroke { points: Point[]; color?: StrokeColor }
+export interface Stroke { points: Point[]; color?: StrokeColor; seq?: number } // seq: number in the turn order (PERF-004)
 export interface Guess { playerId: string; text: string; correct: boolean }
 
 export interface DrawState {
@@ -35,6 +35,7 @@ export interface DrawState {
   deck: Word[];
   used: string[];                // keys of the words drawn in this game
   strokes: Stroke[];
+  strokeSeq?: number;            // last stroke number used in this game (never reused, even after undo)
   guesses: Guess[];
   endsAt: number;
   hintOpen?: boolean;                   // the hint for this turn is open (half time has passed)
@@ -58,7 +59,7 @@ export function setup(players: { id: string; name: string }[], config: DrawConfi
   for (let r = 0; r < config.rounds; r++) order.push(...rng.shuffle(players.map((p) => p.id)));
   const s: DrawState = {
     config, players, scores: Object.fromEntries(players.map((p) => [p.id, 0])), order,
-    turnIndex: 0, word: null, deck: deckFor(config, avoid, rng), used: [], strokes: [], guesses: [], endsAt: 0, turnsPlayed: 0, done: false,
+    turnIndex: 0, word: null, deck: deckFor(config, avoid, rng), used: [], strokes: [], strokeSeq: now, guesses: [], endsAt: 0, turnsPlayed: 0, done: false,
   };
   startTurn(s, now);
   return { ok: true, state: s };
@@ -97,7 +98,11 @@ export function act(state: DrawState, actor: string, isHost: boolean, action: st
       if (pts.length < 2 || pts.length > 500) break;
       if (s.strokes.reduce((n, st) => n + st.points.length, 0) > 20000) break;
       const color = STROKE_COLORS.includes(p.color as StrokeColor) ? (p.color as StrokeColor) : "ink";
-      s.strokes.push({ points: pts.slice(0, 500), color });
+      // four decimals is 0.0001 of the canvas, far below a pixel; it keeps each stroke about 2.5x smaller (PERF-004)
+      const round4 = (n: number) => Math.round(n * 10000) / 10000;
+      const seq = (s.strokeSeq ?? 0) + 1;
+      s.strokeSeq = seq;
+      s.strokes.push({ points: pts.slice(0, 500).map(([x, y]) => [round4(x), round4(y)] as Point), color, seq });
       ok = true;
       break;
     }
