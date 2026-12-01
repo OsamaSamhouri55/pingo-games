@@ -310,9 +310,10 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
 
 // Used by the room. The adapter for a game's id is the one whose state type is that game's, so the casts at this
 // boundary only undo TypeScript's loss of that link; REGISTRY itself is fully typed.
+// At run time an id with no adapter still fails closed: no view, not finished, nothing used (ARCH-003).
 type AnyAdapter = GameAdapter<GameId>;
-export const adapterFor = (game: Game): AnyAdapter => REGISTRY[game.id] as unknown as AnyAdapter;
-export const playerViewOf = (game: Game, id: string): unknown => adapterFor(game).playerView(game as never, id);
-export const hostViewOf = (game: Game): unknown => adapterFor(game).hostView(game as never);
-export const isDoneGame = (game: Game): boolean => adapterFor(game).isDone(game as never);
-export const usedKeysOfGame = (game: Game): string[] => adapterFor(game).usedKeys(game as never);
+export const adapterFor = (game: Game): AnyAdapter | undefined => REGISTRY[game.id] as unknown as AnyAdapter | undefined;
+export const playerViewOf = (game: Game, id: string): unknown => adapterFor(game)?.playerView(game as never, id) ?? null;
+export const hostViewOf = (game: Game): unknown => adapterFor(game)?.hostView(game as never) ?? null;
+export const isDoneGame = (game: Game): boolean => adapterFor(game)?.isDone(game as never) ?? false;
+export const usedKeysOfGame = (game: Game): string[] => adapterFor(game)?.usedKeys(game as never) ?? [];

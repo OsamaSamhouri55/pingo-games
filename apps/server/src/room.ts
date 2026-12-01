@@ -18,6 +18,7 @@ import * as oh from "@pingo/game-one-hint";
 import * as au from "@pingo/game-auction";
 import * as cp from "@pingo/game-cipher";
 import * as lt from "@pingo/game-letters";
+import { hostViewOf, playerViewOf, type Game } from "./games";
 
 // One Durable Object per room (WebSocket Hibernation API). The server is the referee:
 // lobby and game state are saved after every change, and every socket gets only its own view.
@@ -26,24 +27,6 @@ const GAME_KEY = "game";
 const LAST_ACTIVE_KEY = "lastActive";
 const OPEN = 1; // WebSocket.readyState OPEN
 
-type Game =
-  | { id: "mafia"; state: mafia.MafiaState }          // human narrator
-  | { id: "mafiaApp"; state: mafia.auto.AppState }    // the app narrates and referees
-  | { id: "dakheel"; state: dakheel.DakheelState }
-  | { id: "seenJeem"; state: sj.SJState }
-  | { id: "fillList"; state: fl.FLState }
-  | { id: "secretHitler"; state: sh.SHState }
-  | { id: "boardQuiz"; state: bq.BQState }
-  | { id: "charades"; state: ch.CharadesState }
-  | { id: "whoAmI"; state: wai.WAIState }
-  | { id: "drawing"; state: dr.DrawState }
-  | { id: "wordChain"; state: wc.WordChainState }
-  | { id: "fiveRight"; state: fr.FiveState }
-  | { id: "scale"; state: sc.ScaleState }
-  | { id: "oneHint"; state: oh.HintState }
-  | { id: "auction"; state: au.AuctionState }
-  | { id: "cipher"; state: cp.CipherState }
-  | { id: "letters"; state: lt.LettersState };
 interface Attachment { playerId: string | null; screen?: boolean; userId?: string | null; screenToken?: string | null }
 // Account that holds the host screen, so only that account can take the host role back (SEC-001).
 const HOST_USER_KEY = "hostUserId";
@@ -178,27 +161,7 @@ export class Room {
   private viewFor(game: Game | null, att: Attachment): unknown {
     if (!game) return null;
     const id = att.screen || !att.playerId ? null : att.playerId;
-    if (game.id === "mafia") return id ? mafia.playerView(game.state, id) : mafia.hostView(game.state);
-    if (game.id === "mafiaApp") return id ? mafia.auto.playerView(game.state, id) : mafia.auto.hostView(game.state);
-    if (game.id === "seenJeem") return id ? sj.playerView(game.state, id) : sj.hostView(game.state);
-    if (game.id === "fillList") return id ? fl.playerView(game.state, id) : fl.hostView(game.state);
-    if (game.id === "secretHitler") return id ? sh.playerView(game.state, id) : sh.hostView(game.state);
-    if (game.id === "boardQuiz") return id ? bq.playerView(game.state, id) : bq.hostView(game.state);
-    if (game.id === "charades") return id ? ch.playerView(game.state, id) : ch.hostView(game.state);
-    if (game.id === "whoAmI") return id ? wai.playerView(game.state, id) : wai.hostView(game.state);
-    if (game.id === "drawing") return id ? dr.playerView(game.state, id) : dr.hostView(game.state);
-    if (game.id === "wordChain") return id ? wc.playerView(game.state, id) : wc.hostView(game.state);
-    if (game.id === "fiveRight") return id ? fr.playerView(game.state, id) : fr.hostView(game.state);
-    if (game.id === "scale") return id ? sc.playerView(game.state, id) : sc.hostView(game.state);
-    if (game.id === "oneHint") return id ? oh.playerView(game.state, id) : oh.hostView(game.state);
-    if (game.id === "auction") return id ? au.playerView(game.state, id) : au.hostView(game.state);
-    if (game.id === "cipher") return id ? cp.playerView(game.state, id) : cp.hostView(game.state);
-    if (game.id === "letters") return id ? lt.playerView(game.state, id) : lt.hostView(game.state);
-    if (game.id === "dakheel") return id ? dakheel.playerView(game.state, id) : dakheel.hostView(game.state);
-    // Every id is handled above (the type checker checks this). A game with no view gets nothing, never another game's view (ARCH-003).
-    const unhandled: never = game;
-    console.error("no view for game", (unhandled as Game).id);
-    return null;
+    return id ? playerViewOf(game, id) : hostViewOf(game);
   }
 
   // Saves a finished game once: for each logged-in player, the game is recorded and (for Answer Right) the
