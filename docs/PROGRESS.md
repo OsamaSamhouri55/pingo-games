@@ -1,12 +1,13 @@
 # Pingo progress
 
-Last updated: 1 Dec 2026
+Last updated: 1 Dec 2026 (later the same day)
 
 ## Live (pingoapp.me)
 - Web: Cloudflare Pages project `pingo-web`, production branch `production`.
 - Server: Worker `pingo-server` with the `Room` Durable Object and D1 `pingo-db`. Routes `pingoapp.me/api/*` and `/ws/*` go to the Worker.
 - Google sign-in is configured (client ID and secret set as Worker secrets; `PUBLIC_ORIGIN` = https://pingoapp.me).
-- Live versions (1 Dec): Worker `d6f12a0b` (from main `38846f4`); Pages `9b0870ce` (from main `1077605`).
+- Live versions (1 Dec): Worker `9aaaffd0` (from main `b8847e7`); Pages `aa1361be` (from main `ad8bb08`; the web code is unchanged since).
+- D1 migration `0007_saved_game_players` is applied to the remote database (the saved-game players table).
 - Login rate limit is live (5 failed attempts per username or IP in 15 minutes, counted before the password is checked).
   The owner can unlock a locked username with the admin PIN (`POST /api/admin/unlock`; the `ADMIN_PIN` Worker secret is set).
 
@@ -43,12 +44,15 @@ Last updated: 1 Dec 2026
   rooms it joined; the game registry (one adapter per game; room.ts from 531 to 299 lines); finished games are written once and
   marked finished only after the write; Al-Dakheel and human-narrated Mafia games are now saved; the Letters word check uses a
   sorted list searched in place (local cold start from 1.4–1.9 s to 5–108 ms; live Worker startup 14–35 ms).
+- Also fixed and deployed (later on 1 Dec): the SEC-003 login race (attempts are counted before the password is checked);
+  a socket that has not joined gets no game view (ARCH-004); saved-game players are in their own table, not searched as JSON
+  (ARCH-006). The owner's unlock counts PIN attempts the same way.
 - Fixed on `main`, not yet deployed: none.
 - Partly done: account ids still appear in the lobby and in game views; a game in progress keeps a deleted player's id until it
   ends; the landing copy about deleting data needs updating; the entry bundle is 253 KB gzipped against a 170 KB target.
-- Open: the hidden-information routing for unseated sockets (the host view is still sent); saved-game ownership stored as JSON;
-  seen-question keys that use display text; the web screen split; several hygiene items. The CI workflow is added but has not run
-  (the repository has no git remote).
+- Open: seen-question keys that use display text (ARCH-007); the seen-history growth (ARCH-008, to measure); the web screen split
+  (ARCH-009); several hygiene items (ARCH-010 to ARCH-014). A player who joins a game after it started can still get that game's
+  own host-view fallback (Al-Dakheel does this). The CI workflow is added but has not run (the repository has no git remote).
 - Operations still missing: a staging environment, a rollback drill, backups and restore, and monitoring and alerts.
 
 ## Games
