@@ -42,6 +42,9 @@ export type Game =
   | { id: "cipher"; state: cp.CipherState }
   | { id: "letters"; state: lt.LettersState };
 
+// The Letters word check for a list given as text (the server fetches it; see room.ts).
+export const letterWordsFrom = (text: string): { has(word: string): boolean } => lt.dictionaryOf(text);
+
 export type GameOf<I extends GameId> = Extract<Game, { id: I }>;
 export type Player = { id: string; name: string };
 export type SetupResult = { ok: true; game: Game } | { ok: false; error: string };
@@ -55,6 +58,8 @@ export interface SetupInput {
   seen: Set<string>;
 }
 export interface ActInput {
+  // The word list for games that check words (Letters). Other games ignore it.
+  dictionary: { has(word: string): boolean };
   actorId: string;
   isHost: boolean;
   action: string;
@@ -306,8 +311,8 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   letters: {
     usesSeen: false,
     setup: ({ players, config, rng, now }) => fromResult("letters", lt.setup(players, rng, lt.parseConfig(config), now)),
-    act: (g, { actorId, isHost, action, payload, now, rng }) => {
-      const next = lt.act(g.state, actorId, action, payload, { dictionary: lt.DICTIONARY, now, isHost, rng: rng() });
+    act: (g, { actorId, isHost, action, payload, now, rng, dictionary }) => {
+      const next = lt.act(g.state, actorId, action, payload, { dictionary, now, isHost, rng: rng() });
       return next ? { id: "letters", state: next } : null;
     },
     playerView: (g, id) => lt.playerView(g.state, id),

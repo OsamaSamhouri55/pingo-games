@@ -11,12 +11,13 @@ export const STARTER_WORDS: string[] = [
 ];
 // The combined open-source list (see NOTICE.md): one word per line, sorted in code-unit order, no duplicates (tested).
 // It is searched in place, by bisection over the text, so nothing is built at start-up (PERF-007).
-import { ARABIC_WORDS_RAW } from "./arabic-words-data";
-
 const STARTER = new Set(STARTER_WORDS);
 
+// The full list is a public file (apps/web/public/dictionary.txt), not part of the Worker bundle (ARCH-024). The server
+// fetches it once per isolate and passes its text here. The file is one word per line, sorted, with no duplicates.
+
 // Is `word` on the list? Each step reads the line at the middle of the remaining text and compares it with `word`.
-export function inWordList(word: string, text: string = ARABIC_WORDS_RAW): boolean {
+export function inWordList(word: string, text: string): boolean {
   let lo = 0;
   let hi = text.length;
   // Each step at least halves [lo, hi), so ~23 steps cover this list. The cap only stops a future bug from hanging the room.
@@ -35,7 +36,7 @@ export function inWordList(word: string, text: string = ARABIC_WORDS_RAW): boole
   return false;
 }
 
-// What the game checks a word against: the starter list, then the full list.
-export const DICTIONARY: { has(word: string): boolean } = {
-  has: (word) => STARTER.has(word) || inWordList(word),
-};
+// What the game checks a word against: the starter list, then the full list (given as its text).
+export function dictionaryOf(text: string): { has(word: string): boolean } {
+  return { has: (word) => STARTER.has(word) || inWordList(word, text) };
+}
