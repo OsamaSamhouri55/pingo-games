@@ -1,0 +1,52 @@
+// ARCH-034: the layering rules hold by test, not by convention.
+// The engine and the game packages are pure TypeScript (CLAUDE.md, PLAN section 2): no DOM, no Cloudflare APIs,
+// no React, no Node built-ins, and no Math.random (games use the seeded RNG).
+import { describe, expect, it } from "vitest";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+const ROOT = join(__dirname, "../../..");
+const PURE_ROOTS = [join(ROOT, "packages/engine/src"), ...readdirSync(join(ROOT, "packages/games")).map((g) => join(ROOT, "packages/games", g, "src"))];
+
+const FORBIDDEN_IMPORTS = [/^react(-dom)?(\/|$)/, /^@cloudflare\//, /^cloudflare:/, /^node:/, /^(fs|path|crypto|os)$/, /^@pingo\/web/];
+const FORBIDDEN_CODE = [/\bMath\.random\b/, /\b(document|window|localStorage|sessionStorage|navigator)\./];
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) return sourceFiles(p);
+    return /\.tsx?$/.test(name) && !/\.test\./.test(name) ? [p] : [];
+  });
+}
+
+// Source with comments removed, so a comment that mentions Math.random does not count.
+function code(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+}
+
+describe("architecture rules (ARCH-034)", () => {
+  const files = PURE_ROOTS.flatMap((d) => sourceFiles(d));
+
+  it("finds the pure source it is meant to check", () => {
+    expect(files.length).toBeGreaterThan(30);
+  });
+
+  it("imports no DOM, Cloudflare, React or Node module", () => {
+    const bad: string[] = [];
+    for (const f of files) {
+      for (const m of code(readFileSync(f, "utf8")).matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)) {
+        if (FORBIDDEN_IMPORTS.some((re) => re.test(m[1]))) bad.push(`${f.replace(ROOT + "/", "")}: ${m[1]}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("uses no Math.random and no browser globals in code", () => {
+    const bad: string[] = [];
+    for (const f of files) {
+      const text = code(readFileSync(f, "utf8"));
+      for (const re of FORBIDDEN_CODE) if (re.test(text)) bad.push(`${f.replace(ROOT + "/", "")}: ${re}`);
+    }
+    expect(bad).toEqual([]);
+  });
+});
