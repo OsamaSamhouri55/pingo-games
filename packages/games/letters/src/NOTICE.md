@@ -12,3 +12,10 @@ included: its licence was not confirmed.
 
 Note: the AyaSpell part contains many inflected forms and some non-words; the core (Arramooz and ArabicLT) is about
 31,000 words. Review before public release.
+
+## The public word list (apps/web/public/dictionary.txt)
+
+- 276,214 words, one per line, sorted, no duplicates, Arabic letters only. `dictionary.test.ts` checks these properties.
+- It is built from the sources above under the same normalisation. The build script and `arabic-words.txt` were not
+  kept in the repo, so the list cannot yet be regenerated or audited from here (ARCH-030, open). The owner needs to
+  supply the source file and the script, or a documented source reference, before public release.

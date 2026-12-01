@@ -62,3 +62,13 @@ describe("the word list (PERF-007)", () => {
     expect(DICTIONARY.has("ززز")).toBe(false);
   });
 });
+
+// ARCH-030: the word list is generated data with no tracked generator, so its properties are checked here instead:
+// sorted (inWordList needs it), no duplicates, and only Arabic letters, one word per line.
+describe("the word list file (ARCH-030)", () => {
+  it("is sorted, has no duplicates, and holds only Arabic letters", () => {
+    expect(words).toEqual([...words].sort());
+    expect(new Set(words).size).toBe(words.length);
+    for (const w of words) expect(w, w).toMatch(/^[\u0621-\u064A]+$/);
+  });
+});
