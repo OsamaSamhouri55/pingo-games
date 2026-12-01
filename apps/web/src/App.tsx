@@ -1,4 +1,5 @@
 import { placeOf, type Standing } from "@pingo/shared";
+import { errorText } from "./lib/errors";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { generateRoomCode, RoomCode, type ServerMessage } from "@pingo/shared";
@@ -231,15 +232,6 @@ function screenId(): string {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyView = any;
 
-function errorText(t: Strings, code: string): string {
-  if (code === "too_few_players" || code === "too_many_players") return t.needMore;
-  if (code === "too_many_roles") return t.tooManyRoles;
-  if (code === "no_mafia") return t.noMafia;
-  if (code === "bad_narrator") return t.pickNarrator;
-  if (code === "too_many_mafia") return t.tooManyMafia;
-  if (code === "not_allowed") return t.notHost;
-  return t.errorGeneric;
-}
 
 function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang: Lang; toggle: () => void }) {
   const [lobby, setLobby] = useState<LobbyMsg | null>(null);
