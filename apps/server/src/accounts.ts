@@ -1,3 +1,4 @@
+import { gamesOf, listHistory, playedIn, unlinkFromGame, unlinkInPlayersJson, unlinkSeatsStatement } from "./history";
 import { clearCookie, hashPassword, hashToken, newSessionToken, normaliseUsername, sessionCookie, SESSION_DAYS, tokenFromCookie, validPassword, validUsername, verifyPassword } from "./auth";
 
 // Account routes: /api/auth/*. Passwords are hashed; sessions are HTTP-only cookies whose tokens are stored hashed.
@@ -39,12 +40,8 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   if (url.pathname === "/api/account/games" && request.method === "GET") {
     const user = await currentUser(env, request);
     if (!user) return json({ error: "not_logged_in" }, 401);
-    const { results } = await env.DB.prepare(
-      `SELECT sg.id, sg.game, sg.ended_at AS endedAt, sg.standings_json AS standings
-       FROM saved_games sg JOIN saved_game_players p ON p.saved_game_id = sg.id
-       WHERE p.user_id = ? ORDER BY sg.ended_at DESC LIMIT 10`)
-      .bind(user.id).all<{ id: string; game: string; endedAt: number | null; standings: string | null }>();
-    return json(results.map((r) => ({ id: r.id, game: r.game, endedAt: r.endedAt, standings: r.standings ? JSON.parse(r.standings) : null })));
+    const rows = await listHistory(env.DB, user.id);
+    return json(rows.map((r) => ({ id: r.id, game: r.game, endedAt: r.endedAt, standings: r.standings ? JSON.parse(r.standings) : null })));
   }
   // Removes one saved game from the caller's history only: their entry is unlinked, and the other players keep theirs.
   if (url.pathname === "/api/account/games/remove" && request.method === "POST") {
@@ -52,16 +49,8 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     if (!user) return json({ error: "not_logged_in" }, 401);
     const body = (await request.json().catch(() => null)) as { id?: string } | null;
     if (!body || typeof body.id !== "string") return json({ error: "bad_request" }, 400);
-    const mine = await env.DB.prepare("SELECT 1 AS yes FROM saved_game_players WHERE saved_game_id = ? AND user_id = ?")
-      .bind(body.id, user.id).first<{ yes: number }>();
-    if (!mine) return json({ error: "not_found" }, 404);
-    const row = await env.DB.prepare("SELECT players_json AS players FROM saved_games WHERE id = ?").bind(body.id).first<{ players: string }>();
-    const players = row ? (JSON.parse(row.players) as { name: string; userId: string | null }[]) : [];
-    const next = players.map((p) => (p.userId === user.id ? { ...p, userId: null } : p));
-    await env.DB.batch([
-      env.DB.prepare("UPDATE saved_game_players SET user_id = NULL WHERE saved_game_id = ? AND user_id = ?").bind(body.id, user.id),
-      env.DB.prepare("UPDATE saved_games SET players_json = ? WHERE id = ?").bind(JSON.stringify(next), body.id),
-    ]);
+    if (!(await playedIn(env.DB, body.id, user.id))) return json({ error: "not_found" }, 404);
+    await unlinkFromGame(env.DB, body.id, user.id);
     return json({ ok: true });
   }
   if (url.pathname === "/api/account/delete" && request.method === "POST") {
@@ -218,15 +207,7 @@ async function clearFailures(env: AccountEnv, keys: string[]): Promise<void> {
 async function deleteAccount(env: AccountEnv, userId: string, username: string | null): Promise<void> {
   // The games I played in, found through the table (not a text search). players_json is rewritten to match, so an
   // older Worker still reads the same history after a rollback.
-  const games = await env.DB.prepare("SELECT saved_game_id AS id FROM saved_game_players WHERE user_id = ?")
-    .bind(userId).all<{ id: string }>();
-  for (const g of games.results ?? []) {
-    const row = await env.DB.prepare("SELECT players_json AS players FROM saved_games WHERE id = ?").bind(g.id).first<{ players: string }>();
-    if (!row) continue;
-    const players = (JSON.parse(row.players) as { name: string; userId: string | null }[])
-      .map((p) => (p.userId === userId ? { ...p, userId: null } : p));
-    await env.DB.prepare("UPDATE saved_games SET players_json = ? WHERE id = ?").bind(JSON.stringify(players), g.id).run();
-  }
+  for (const gameId of await gamesOf(env.DB, userId)) await unlinkInPlayersJson(env.DB, gameId, userId);
   // Tell each room the account joined to remove its player and close its sockets (OPS-008). A room that cannot be
   // reached keeps the id in its stored state until it expires after 12 hours idle.
   const rooms = await env.DB.prepare("SELECT room_code AS code FROM room_members WHERE user_id = ?").bind(userId).all<{ code: string }>();
@@ -241,7 +222,7 @@ async function deleteAccount(env: AccountEnv, userId: string, username: string |
   await env.DB.batch([
     ...loginKeys,
     // Seats keep the game but lose the link, before the user row goes (foreign key).
-    env.DB.prepare("UPDATE saved_game_players SET user_id = NULL WHERE user_id = ?").bind(userId),
+    unlinkSeatsStatement(env.DB, userId),
     env.DB.prepare("DELETE FROM room_members WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM seen_games WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM seen_questions WHERE user_id = ?").bind(userId),

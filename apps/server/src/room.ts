@@ -4,6 +4,7 @@ import {
 } from "@pingo/engine";
 import { actOn, hostViewOf, isDoneGame, playerViewOf, REGISTRY, usedKeysOfGame, type Game } from "./games";
 import { loadSeen, recordSeen } from "./seen";
+import { insertFinishedGame } from "./history";
 
 // One Durable Object per room (WebSocket Hibernation API). The server is the referee:
 // lobby and game state are saved after every change, and every socket gets only its own view.
@@ -150,15 +151,10 @@ export class Room {
     }
     const kept = (playerId: string) => { const u = accountOf.get(playerId); return u && loggedIn.has(u) ? u : null; };
     const rows = standings(this.viewFor(game, { playerId: null, screen: true }));
-    await this.env.DB.prepare("INSERT INTO saved_games (id, game, room_code, players_json, ended_at, standings_json) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING")
-      .bind(historyId, game.id, lobby.roomCode,
-        JSON.stringify(lobby.players.map((p) => ({ name: p.name, userId: kept(p.playerId) }))), Date.now(),
-        rows ? JSON.stringify(rows) : null).run();
-    // One row per seat (ARCH-006). Keyed by the history id, so a retry after a failed write adds nothing twice.
-    const seats = lobby.players.map((p, seat) =>
-      this.env.DB.prepare("INSERT OR IGNORE INTO saved_game_players (saved_game_id, seat, name, user_id) VALUES (?, ?, ?, ?)")
-        .bind(historyId, seat, p.name, kept(p.playerId)));
-    if (seats.length > 0) await this.env.DB.batch(seats);
+    await insertFinishedGame(this.env.DB, {
+      historyId, gameId: game.id, roomCode: lobby.roomCode, endedAt: Date.now(), standings: rows,
+      players: lobby.players.map((p) => ({ name: p.name, userId: kept(p.playerId) })),
+    });
     const keys = loggedIn.size > 0 ? this.usedKeysOf(game) : [];
     // One row per player per game (ARCH-008): the keys are added to what that player has seen.
     await recordSeen(this.env.DB, [...loggedIn], game.id, keys);
