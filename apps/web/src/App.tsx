@@ -1,5 +1,6 @@
 import { placeOf, type Standing } from "@pingo/shared";
 import { errorText } from "./lib/errors";
+import { asGameView, asHostGameView, type GameView, type HostGameView } from "./lib/game-view";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { generateRoomCode, RoomCode, type ServerMessage } from "@pingo/shared";
@@ -229,8 +230,6 @@ function screenId(): string {
   return id;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyView = any;
 
 
 function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang: Lang; toggle: () => void }) {
@@ -238,7 +237,7 @@ function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
   const [status, setStatus] = useState<Status>("connecting");
   const [qr, setQr] = useState("");
   const [shareNote, setShareNote] = useState("");
-  const [game, setGame] = useState<AnyView>(null);
+  const [game, setGame] = useState<HostGameView | null>(null);
   const [error, setError] = useState("");
   const conn = useRef<RoomConnection | null>(null);
   const me = useMemo(screenId, []);
@@ -254,7 +253,7 @@ function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
   useEffect(() => {
     const c = connectRoom(wsBase(), code, (m) => {
       if (m.type === "lobby") setLobby(m);
-      if (m.type === "game") { setGame(m.view); setError(""); }
+      if (m.type === "game") { setGame(asHostGameView(m.view)); setError(""); }
       if (m.type === "error") setError(m.message);
     }, setStatus, () => c.send({ type: "watch", token: me, claimHost: true }));
     conn.current = c;
@@ -334,7 +333,7 @@ function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
   const [status, setStatus] = useState<Status>("connecting");
   const [error, setError] = useState("");
   const [kicked, setKicked] = useState(false);
-  const [game, setGame] = useState<AnyView>(null);
+  const [game, setGame] = useState<GameView | null>(null);
   const conn = useRef<RoomConnection | null>(null);
   const joinedRef = useRef(joined);
   joinedRef.current = joined;
@@ -344,7 +343,7 @@ function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
   useEffect(() => {
     const c = connectRoom(wsBase(), code, (m) => {
       if (m.type === "lobby") setLobby(m);
-      if (m.type === "game") setGame(m.view);
+      if (m.type === "game") setGame(asGameView(m.view));
       if (m.type === "hello") { setMyId(m.playerId); setJoined(true); setError(""); }
       if (m.type === "kicked") { localStorage.removeItem(nameKey); setKicked(true); c.close(); }
       if (m.type === "error") {
