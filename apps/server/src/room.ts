@@ -117,8 +117,10 @@ export class Room {
   // Built per connection: hidden information only goes to sockets allowed to see it.
   private viewFor(game: Game | null, att: Attachment): unknown {
     if (!game) return null;
-    const id = att.screen || !att.playerId ? null : att.playerId;
-    return id ? playerViewOf(game, id) : hostViewOf(game);
+    // A socket that has not joined and is not a screen gets no game view: the same as no game (ARCH-004).
+    if (!att.screen && !att.playerId) return null;
+    // A TV screen gets the host view; a seated player gets their own view.
+    return att.screen ? hostViewOf(game) : playerViewOf(game, att.playerId!);
   }
 
   // Saves a finished game once: for each logged-in player, the game is recorded and (for Answer Right) the
