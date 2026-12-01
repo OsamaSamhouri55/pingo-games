@@ -19,9 +19,12 @@ const STARTER = new Set(STARTER_WORDS);
 export function inWordList(word: string, text: string = ARABIC_WORDS_RAW): boolean {
   let lo = 0;
   let hi = text.length;
-  while (lo < hi) {
+  // Each step at least halves [lo, hi), so ~23 steps cover this list. The cap only stops a future bug from hanging the room.
+  for (let steps = 0; lo < hi && steps < 64; steps++) {
     const mid = lo + ((hi - lo) >> 1);
-    const start = Math.max(lo, text.lastIndexOf("\n", mid) + 1);
+    // The line that contains character `mid` (its newline, if any, is at or after mid), so start <= mid < hi always.
+    const previous = mid > 0 ? text.lastIndexOf("\n", mid - 1) : -1;
+    const start = Math.max(lo, previous + 1);
     let end = text.indexOf("\n", start);
     if (end === -1) end = text.length;
     const line = text.slice(start, end);

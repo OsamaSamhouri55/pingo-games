@@ -15,6 +15,37 @@ describe("the word list (PERF-007)", () => {
     for (const w of ["ززز", "ا", "ييييي", "بيتبيت", "x"]) expect(inWordList(w)).toBe(set.has(w));
   });
 
+  it("handles one-character lines, where the middle of the text is a newline (a hang before the fix)", () => {
+    const text = "a\nb\nc\n";
+    for (const w of ["a", "b", "c"]) expect(inWordList(w, text)).toBe(true);
+    for (const w of ["0", "d", "aa", ""]) expect(inWordList(w, text)).toBe(false);
+    const short = "a\nb\n";
+    expect(inWordList("a", short)).toBe(true);
+    expect(inWordList("b", short)).toBe(true);
+  });
+
+  it("agrees with a Set on many random small lists, including one-character words", () => {
+    let seed = 7;
+    const rand = (n: number) => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n);
+    const alphabet = "abc";
+    const probes: string[] = [""];
+    for (let len = 1; len <= 3; len++) {
+      for (let i = 0; i < 3 ** len; i++) {
+        let w = "";
+        for (let k = 0, x = i; k < len; k++, x = Math.floor(x / 3)) w = alphabet[x % 3] + w;
+        probes.push(w);
+      }
+    }
+    for (let trial = 0; trial < 300; trial++) {
+      const set = new Set<string>();
+      const count = 1 + rand(25);
+      for (let i = 0; i < count; i++) set.add(probes[1 + rand(probes.length - 1)]);
+      const sorted = [...set].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
+      const text = sorted.join("\n") + "\n";
+      for (const p of probes) expect(inWordList(p, text)).toBe(set.has(p));
+    }
+  });
+
   it("finds the first and last word", () => {
     expect(inWordList(words[0])).toBe(true);
     expect(inWordList(words[words.length - 1])).toBe(true);
