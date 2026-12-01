@@ -66,8 +66,16 @@ function gameDone(g: Game): boolean {
     case "fiveRight": return s.stage === "done";
     case "auction": return s.stage === "done";
     case "secretHitler": case "mafiaApp": return s.phase === "ended";
+    // Human-narrated Mafia and Al-Dakheel were never saved: they had no done check (QA-009, ARCH-003).
+    case "mafia": return !!s.ended;
+    case "dakheel": return !!s.revealed;
     case "boardQuiz": case "charades": case "whoAmI": case "drawing": case "wordChain": case "letters": case "scale": case "oneHint": case "cipher": return !!s.done;
-    default: return false;
+    default: {
+      // Unreachable while every id above is listed. The type checker flags a new id here, and the game is not saved.
+      const unhandled: never = g;
+      void unhandled;
+      return false;
+    }
   }
 }
 
@@ -186,7 +194,11 @@ export class Room {
     if (game.id === "auction") return id ? au.playerView(game.state, id) : au.hostView(game.state);
     if (game.id === "cipher") return id ? cp.playerView(game.state, id) : cp.hostView(game.state);
     if (game.id === "letters") return id ? lt.playerView(game.state, id) : lt.hostView(game.state);
-    return id ? dakheel.playerView(game.state, id) : dakheel.hostView(game.state);
+    if (game.id === "dakheel") return id ? dakheel.playerView(game.state, id) : dakheel.hostView(game.state);
+    // Every id is handled above (the type checker checks this). A game with no view gets nothing, never another game's view (ARCH-003).
+    const unhandled: never = game;
+    console.error("no view for game", (unhandled as Game).id);
+    return null;
   }
 
   // Saves a finished game once: for each logged-in player, the game is recorded and (for Answer Right) the
@@ -225,7 +237,8 @@ export class Room {
       case "oneHint": return oh.usedWordKeys(game.state);
       case "fillList": return game.state.listIds.map(fl.listKey);
       case "dakheel": { const k = dakheel.usedItemKey(game.state); return k ? [k] : []; }
-      default: return [];
+      case "mafia": case "mafiaApp": case "secretHitler": case "wordChain": case "letters": case "scale": case "auction": return [];
+      default: { const unhandled: never = game; void unhandled; return []; }
     }
   }
 
