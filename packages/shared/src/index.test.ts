@@ -8,6 +8,16 @@ describe("room codes", () => {
   it("generates valid 4-letter codes", () => {
     for (let i = 0; i < 200; i++) expect(RoomCode.safeParse(generateRoomCode()).success).toBe(true);
   });
+  // ARCH-033: a room code is a join credential, so the default must come from the Web Crypto random source.
+  it("does not use Math.random by default", () => {
+    const original = Math.random;
+    Math.random = () => { throw new Error("Math.random used"); };
+    try {
+      expect(() => generateRoomCode()).not.toThrow();
+    } finally {
+      Math.random = original;
+    }
+  });
   it("rejects codes with O, 0, I or 1", () => {
     expect(RoomCode.safeParse("AB0C").success).toBe(false);
     expect(RoomCode.safeParse("ABIC").success).toBe(false);

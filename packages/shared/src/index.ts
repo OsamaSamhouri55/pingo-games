@@ -45,7 +45,13 @@ export type ServerMessage =
 
 export const playerIdSchema = z.string().uuid();
 
-export function generateRoomCode(random: () => number = Math.random): string {
+// A value in [0, 1) from the Web Crypto random source (ARCH-033). Works in browsers, Workers and Node 19+.
+export function cryptoRandom(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+}
+
+// A room code is a join credential, so it comes from the Web Crypto random source by default. Tests may pass their own.
+export function generateRoomCode(random: () => number = cryptoRandom): string {
   let out = "";
   for (let i = 0; i < ROOM_CODE_LENGTH; i++) {
     out += ROOM_CODE_ALPHABET[Math.floor(random() * ROOM_CODE_ALPHABET.length)];
