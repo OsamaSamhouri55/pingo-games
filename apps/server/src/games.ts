@@ -71,6 +71,8 @@ export interface GameAdapter<I extends GameId> {
   playerView(game: GameOf<I>, playerId: string): unknown;
   hostView(game: GameOf<I>): unknown;
   isDone(game: GameOf<I>): boolean;
+  // When the running round's timer ends, if the game has a timed round the server must end (ARCH-020). Null otherwise.
+  deadline?(game: GameOf<I>): number | null;
   // Keys of the questions, words, cards, prompts, lists and items the game used (stored as seen per player).
   usedKeys(game: GameOf<I>): string[];
 }
@@ -160,6 +162,7 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
     playerView: (g, id) => fl.playerView(g.state, id),
     hostView: (g) => fl.hostView(g.state),
     isDone: (g) => g.state.stage === "done",
+    deadline: (g) => (g.state.config.mode === "turns" ? g.state.endsAt || null : null),
     usedKeys: (g) => g.state.listIds.map(fl.listKey),
   },
   secretHitler: {
@@ -184,6 +187,7 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
     playerView: (g, id) => bq.playerView(g.state, id),
     hostView: (g) => bq.hostView(g.state),
     isDone: (g) => !!g.state.done,
+    deadline: (g) => { const c = g.state.current; return c && c.stage === "answer" && c.winner === null && c.endsAt ? c.endsAt : null; },
     usedKeys: (g) => bq.questionsUsed(g.state),
   },
   charades: {
@@ -208,6 +212,7 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
     playerView: (g, id) => wai.playerView(g.state, id),
     hostView: (g) => wai.hostView(g.state),
     isDone: (g) => !!g.state.done,
+    deadline: (g) => g.state.guessEndsAt ?? null,
     usedKeys: (g) => g.state.used,
   },
   drawing: {
@@ -232,6 +237,7 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
     playerView: (g, id) => wc.playerView(g.state, id),
     hostView: (g) => wc.hostView(g.state),
     isDone: (g) => !!g.state.done,
+    deadline: (g) => g.state.endsAt || null,
     usedKeys: noKeys,
   },
   fiveRight: {
@@ -256,6 +262,7 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
     playerView: (g, id) => sc.playerView(g.state, id),
     hostView: (g) => sc.hostView(g.state),
     isDone: (g) => !!g.state.done,
+    deadline: (g) => { const r = g.state.rounds[g.state.round]; return r && r.stage === "guess" && r.endsAt ? r.endsAt : null; },
     usedKeys: noKeys,
   },
   oneHint: {
@@ -268,6 +275,7 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
     playerView: (g, id) => oh.playerView(g.state, id),
     hostView: (g) => oh.hostView(g.state),
     isDone: (g) => !!g.state.done,
+    deadline: (g) => { const r = g.state.rounds[g.state.round]; return r && r.stage === "guess" && r.endsAt ? r.endsAt : null; },
     usedKeys: (g) => oh.usedWordKeys(g.state),
   },
   auction: {
@@ -292,6 +300,7 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
     playerView: (g, id) => cp.playerView(g.state, id),
     hostView: (g) => cp.hostView(g.state),
     isDone: (g) => !!g.state.done,
+    deadline: (g) => g.state.endsAt || null,
     usedKeys: (g) => g.state.used,
   },
   letters: {
@@ -304,6 +313,7 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
     playerView: (g, id) => lt.playerView(g.state, id),
     hostView: (g) => lt.hostView(g.state),
     isDone: (g) => !!g.state.done,
+    deadline: (g) => g.state.endsAt || null,
     usedKeys: noKeys,
   },
 };
@@ -317,6 +327,12 @@ export const playerViewOf = (game: Game, id: string): unknown => adapterFor(game
 export const hostViewOf = (game: Game): unknown => adapterFor(game)?.hostView(game as never) ?? null;
 export const isDoneGame = (game: Game): boolean => adapterFor(game)?.isDone(game as never) ?? false;
 export const usedKeysOfGame = (game: Game): string[] => adapterFor(game)?.usedKeys(game as never) ?? [];
+
+// The time at which the server must run this game's timeout, or null when no timed round is running (ARCH-020).
+export const deadlineOfGame = (game: Game): number | null => {
+  if (isDoneGame(game)) return null;
+  return adapterFor(game)?.deadline?.(game as never) ?? null;
+};
 
 // Applies one player action to a running game. Null means the rules refused it (or the id has no adapter).
 export const actOn = (game: Game, input: ActInput): Game | null => {
