@@ -5,7 +5,15 @@ import { PROMPTS, type Prompt } from "./prompts";
 // Each new correct answer scores one point for the team; repeats and misses score nothing.
 
 // Key used to remember a prompt as seen.
-export const promptKey = (p: Prompt) => "prompt:" + p.en;
+// A game already running at deploy has prompts saved without an id: those fall back to the English text.
+export const promptKey = (p: Prompt) => "prompt:" + (p.id || p.en);
+// Before ARCH-007 a prompt was remembered by its English text. Those seen rows still count, so old history is kept.
+const legacyPromptKey = (p: Prompt) => "prompt:" + p.en;
+export function seenPromptKeys(avoid: ReadonlySet<string>): Set<string> {
+  const out = new Set(avoid);
+  for (const p of PROMPTS) if (avoid.has(legacyPromptKey(p))) out.add(promptKey(p));
+  return out;
+}
 
 // target: the number of correct answers that closes a prompt (the prompt ends as soon as the teams reach it; 5 or 7).
 // hint: halfway through a prompt's time, the first letter of an answer not yet found is shown.
@@ -39,7 +47,7 @@ export function setup(players: { id: string; name: string }[], config: FiveConfi
   if (players.length < 2) return { ok: false, error: "too_few_players" };
   const teams = makeTeams(players.map((p) => p.id), Math.min(config.teams, players.length), rng).map((t, i) => ({ id: t.id, name: `الفريق ${i + 1}`, members: t.members, colour: i, score: 0 }));
   if (teams.length < 2) return { ok: false, error: "too_few_players" };
-  const prompts = unseenFirst(PROMPTS, promptKey, avoid, rng).slice(0, config.prompts);
+  const prompts = unseenFirst(PROMPTS, promptKey, seenPromptKeys(avoid), rng).slice(0, config.prompts);
   return { ok: true, state: { config, players, teams, prompts, index: 0, found: {}, log: [], endsAt: now + config.seconds * 1000, stage: "playing" } };
 }
 

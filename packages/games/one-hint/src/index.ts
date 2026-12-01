@@ -49,7 +49,7 @@ export type SetupResult = { ok: true; state: HintState } | { ok: false; error: "
 export function setup(players: { id: string; name: string }[], config: HintConfig, rng: Rng, avoid: ReadonlySet<string> = new Set()): SetupResult {
   if (players.length < MIN_PLAYERS) return { ok: false, error: "too_few_players" };
   if (config.rounds > WORDS.length) return { ok: false, error: "too_many_rounds" };
-  const words = unseenFirst(WORDS, (w) => "hint:" + w.en, avoid, rng).slice(0, config.rounds);
+  const words = unseenFirst(WORDS, wordKey, seenWordKeys(avoid), rng).slice(0, config.rounds);
   let guesserFor: (i: number) => string;
   let teams: HintTeam[] | undefined;
   if (config.teams === 2) {
@@ -69,7 +69,15 @@ export function setup(players: { id: string; name: string }[], config: HintConfi
 }
 
 // The key a used word is remembered by (no-repeat across games).
-export const wordKey = (w: Word) => "hint:" + w.en;
+// A game already running at deploy has words saved without an id: those fall back to the English text.
+export const wordKey = (w: Word) => "hint:" + (w.id || w.en);
+// Before ARCH-007 a word was remembered by its English text. Those seen rows still count, so old history is kept.
+const legacyWordKey = (w: Word) => "hint:" + w.en;
+export function seenWordKeys(avoid: ReadonlySet<string>): Set<string> {
+  const out = new Set(avoid);
+  for (const w of WORDS) if (avoid.has(legacyWordKey(w))) out.add(wordKey(w));
+  return out;
+}
 export const usedWordKeys = (s: HintState): string[] => s.rounds.map((r) => wordKey(r.word));
 
 export interface Ctx { now: number }
