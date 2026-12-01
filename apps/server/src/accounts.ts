@@ -7,7 +7,18 @@ export interface AccountEnv { DB: D1Database; ROOM?: DurableObjectNamespace; ADM
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 
+// Removes a few expired sessions and stale failed-sign-in rows. It runs on each sign-in, at most 50 rows per table,
+// so the tables cannot grow without bound (ARCH-013).
+async function pruneStale(env: AccountEnv): Promise<void> {
+  const nowSec = Math.floor(Date.now() / 1000);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM sessions WHERE token_hash IN (SELECT token_hash FROM sessions WHERE expires_at < ? LIMIT 50)").bind(nowSec),
+    env.DB.prepare("DELETE FROM login_attempts WHERE key IN (SELECT key FROM login_attempts WHERE window_start < ? LIMIT 50)").bind(Date.now() - WINDOW_MS),
+  ]);
+}
+
 async function startSession(env: AccountEnv, userId: string): Promise<string> {
+  await pruneStale(env);
   const token = newSessionToken();
   const expires = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
   await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(await hashToken(token), userId, expires).run();
