@@ -46,7 +46,7 @@ const send = (room: Room, ws: FakeSocket, msg: object) => room.webSocketMessage(
 const TV = "bbbbbbb1-1111-4111-8111-111111111111";
 const forget = (room: Room, userId: string) =>
   room.fetch(new Request("https://room/forget", { method: "POST", body: JSON.stringify({ userId }) }));
-const lastLobby = (ws: FakeSocket) => [...ws.sent].reverse().find((m) => m.type === "lobby") as { players: { playerId: string }[]; hostId: string | null } | undefined;
+const lastLobby = (ws: FakeSocket) => [...ws.sent].reverse().find((m) => m.type === "lobby") as { players: { playerId: string; name: string }[]; hostId: string | null } | undefined;
 
 describe("account deletion reaches the room (OPS-008)", () => {
   beforeAll(() => {
@@ -64,8 +64,10 @@ describe("account deletion reaches the room (OPS-008)", () => {
 
     await forget(room, "gone-user");
 
-    expect(lastLobby(stays)!.players.map((p) => p.playerId)).not.toContain("gone-user");
-    expect(lastLobby(stays)!.players.map((p) => p.playerId)).toContain("stay-user");
+    // Seats are random per room (ARCH-017), so check by name.
+    const names = (lobby: { players: { name: string }[] }) => lobby.players.map((p) => p.name);
+    expect(names(lastLobby(stays)!)).not.toContain("Gone");
+    expect(names(lastLobby(stays)!)).toContain("Stays");
     expect(gone.closed).toBe(true);
     expect(stays.closed).toBe(false);
   });

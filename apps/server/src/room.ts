@@ -98,12 +98,15 @@ export class Room {
   // Removes an account's player and closes its sockets. The room keeps its game state; see the report for the open part.
   private async forget(userId: string) {
     const lobby = await this.load();
-    const next = forgetPlayer(lobby, userId);
+    const map = await this.seatMap();
+    const seat = map[userId];
+    const next = seat ? forgetPlayer(lobby, seat) : lobby;
+    if (seat) { delete map[userId]; await this.state.storage.put("seats", map); }
     const changed = next !== lobby;
     if (changed) await this.save(next);
     for (const peer of this.state.getWebSockets()) {
       const a = peer.deserializeAttachment() as Attachment;
-      if (a.userId !== userId && a.playerId !== userId) continue;
+      if (a.userId !== userId && (!seat || a.playerId !== seat)) continue;
       peer.serializeAttachment({ playerId: null, screen: a.screen, userId: null, screenToken: a.screenToken ?? null } satisfies Attachment);
       this.send(peer, { type: "kicked" });
       try { peer.close(1000, "account deleted"); } catch { /* already closing */ }
@@ -135,18 +138,26 @@ export class Room {
     // so the history row is never added twice. The game is marked finished only after all the writes (ARCH-005).
     let historyId = await this.state.storage.get<string>("finishId");
     if (!historyId) { historyId = crypto.randomUUID(); await this.state.storage.put("finishId", historyId); }
-    const marks = ids.map(() => "?").join(",");
-    const { results } = await this.env.DB.prepare(`SELECT id FROM users WHERE id IN (${marks})`).bind(...ids).all<{ id: string }>();
-    const loggedIn = new Set(results.map((r) => r.id));
+    // ARCH-017: the history is keyed by account. A seat resolves to its account here, on the server only.
+    const accountOf = new Map<string, string>();
+    for (const p of lobby.players) { const u = await this.userOf(p.playerId); if (u) accountOf.set(p.playerId, u); }
+    const accounts = [...new Set(accountOf.values())];
+    const loggedIn = new Set<string>();
+    for (let i = 0; i < accounts.length; i += 90) {
+      const part = accounts.slice(i, i + 90);
+      const { results } = await this.env.DB.prepare(`SELECT id FROM users WHERE id IN (${part.map(() => "?").join(",")})`).bind(...part).all<{ id: string }>();
+      for (const r of results) loggedIn.add(r.id);
+    }
+    const kept = (playerId: string) => { const u = accountOf.get(playerId); return u && loggedIn.has(u) ? u : null; };
     const rows = standings(this.viewFor(game, { playerId: null, screen: true }));
     await this.env.DB.prepare("INSERT INTO saved_games (id, game, room_code, players_json, ended_at, standings_json) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING")
       .bind(historyId, game.id, lobby.roomCode,
-        JSON.stringify(lobby.players.map((p) => ({ name: p.name, userId: loggedIn.has(p.playerId) ? p.playerId : null }))), Date.now(),
+        JSON.stringify(lobby.players.map((p) => ({ name: p.name, userId: kept(p.playerId) }))), Date.now(),
         rows ? JSON.stringify(rows) : null).run();
     // One row per seat (ARCH-006). Keyed by the history id, so a retry after a failed write adds nothing twice.
     const seats = lobby.players.map((p, seat) =>
       this.env.DB.prepare("INSERT OR IGNORE INTO saved_game_players (saved_game_id, seat, name, user_id) VALUES (?, ?, ?, ?)")
-        .bind(historyId, seat, p.name, loggedIn.has(p.playerId) ? p.playerId : null));
+        .bind(historyId, seat, p.name, kept(p.playerId)));
     if (seats.length > 0) await this.env.DB.batch(seats);
     const keys = loggedIn.size > 0 ? this.usedKeysOf(game) : [];
     // One row per player per game (ARCH-008): the keys are added to what that player has seen.
@@ -161,8 +172,26 @@ export class Room {
   }
 
   // Question ids this lobby's logged-in players have already seen.
+  // ARCH-017: a seat id is random per room and never an account id. The map from account to seat lives in storage.
+  private async seatMap(): Promise<Record<string, string>> {
+    return (await this.state.storage.get<Record<string, string>>("seats")) ?? {};
+  }
+  private async seatFor(userId: string): Promise<string> {
+    const map = await this.seatMap();
+    if (map[userId]) return map[userId];
+    map[userId] = crypto.randomUUID();
+    await this.state.storage.put("seats", map);
+    return map[userId];
+  }
+  // The account behind a seat, or null for a guest (or a seat from before this change).
+  private async userOf(playerId: string): Promise<string | null> {
+    const map = await this.seatMap();
+    return Object.keys(map).find((u) => map[u] === playerId) ?? null;
+  }
+
   private async seenFor(lobby: Lobby): Promise<Set<string>> {
-    return loadSeen(this.env.DB, lobby.players.map((p) => p.playerId));
+    const users = await Promise.all(lobby.players.map((p) => this.userOf(p.playerId)));
+    return loadSeen(this.env.DB, users.filter((u): u is string => !!u));
   }
 
   private async broadcast() {
@@ -201,7 +230,8 @@ export class Room {
 
     if (msg.type === "join") {
       // A logged-in player is identified by their account, so they keep their seat on any device.
-      const playerId = att.userId ?? msg.token ?? crypto.randomUUID();
+      // ARCH-017: an account gets a random seat id for this room (kept across reconnects); guests keep their token.
+      const playerId = att.userId ? await this.seatFor(att.userId) : (msg.token ?? crypto.randomUUID());
       const r = joinLobby(await this.load(), playerId, msg.name);
       if (!r.ok) return this.send(ws, { type: "error", message: r.error });
       await this.save(r.lobby);
@@ -223,7 +253,8 @@ export class Room {
         // A screen takes over when there is no host, the host screen is gone, or a phone held it.
         const hostGone = !lobby.hostId || hostIsPlayer || !this.isConnected(lobby.hostId, ws);
         // Only the account that held the host role may take it back. A host with no account can be taken by anyone once it has gone.
-        const owner = hostIsPlayer ? lobby.hostId : ((await this.state.storage.get<string | null>(HOST_USER_KEY)) ?? null);
+        const hostSeat = lobby.hostId;
+        const owner = hostIsPlayer && hostSeat ? ((await this.userOf(hostSeat)) ?? hostSeat) : ((await this.state.storage.get<string | null>(HOST_USER_KEY)) ?? null);
         if (hostGone && (!lobby.hostId || !owner || owner === att.userId)) {
           lobby = claimHost({ ...lobby, hostId: null }, msg.token);
           await this.save(lobby);
