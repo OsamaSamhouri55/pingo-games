@@ -1,4 +1,4 @@
-import { normaliseAnswer, unseenFirst, type Rng } from "@pingo/engine";
+import { normaliseAnswer, teamIndexOf, unseenFirst, type Rng } from "@pingo/engine";
 import { WORDS } from "./words";
 
 // شفرة (Cipher): an original word-grid team game (rules: design assets, content/shifra-rules.md).
@@ -101,7 +101,6 @@ export function checkClue(clue: string, board: string[]): ClueError | null {
 
 export const teamLeft = (s: CipherState, t: Team) => s.key.filter((k, i) => k === `t${t}` && !s.revealed[i]).length;
 export const teamTotal = (s: CipherState, t: Team) => s.key.filter((k) => k === `t${t}`).length;
-const teamOf = (s: CipherState, id: string): Team | null => (s.teams[0].members.includes(id) ? 0 : s.teams[1].members.includes(id) ? 1 : null);
 
 function endTurn(s: CipherState, now: number) {
   s.turn = s.turn === 0 ? 1 : 0;
@@ -125,7 +124,7 @@ export function act(state: CipherState, actor: string, isHost: boolean, action: 
   const s = JSON.parse(JSON.stringify(state)) as CipherState;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;
   const now = ctx.now ?? 0;
-  const myTeam = teamOf(s, actor);
+  const myTeam = teamIndexOf(s.teams, actor);
   const spymaster = myTeam !== null && s.teams[myTeam].spymaster === actor;
 
   switch (action) {
@@ -226,7 +225,8 @@ function base(s: CipherState): CipherHostView {
 export function hostView(s: CipherState): CipherHostView { return base(s); }
 
 export function playerView(s: CipherState, id: string): CipherPlayerView | CipherHostView {
-  const t = teamOf(s, id);
+  // Cipher has exactly two teams, so the index is 0 or 1.
+  const t = teamIndexOf(s.teams, id) as Team | null;
   if (t === null) return base(s);
   const spymaster = s.teams[t].spymaster === id;
   const onTurn = !s.done && s.turn === t;

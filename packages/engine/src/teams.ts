@@ -9,3 +9,14 @@ export function makeTeams(ids: string[], teamCount: number, rng: Rng): Team[] {
   rng.shuffle(ids).forEach((id, i) => teams[i % n].members.push(id));
   return teams;
 }
+
+// The team that holds a player, or null. Shared by every team game (ARCH-027).
+export function teamOf<T extends { members: string[] }>(teams: readonly T[], playerId: string): T | null {
+  return teams.find((t) => t.members.includes(playerId)) ?? null;
+}
+
+// The index of the team that holds a player, or null.
+export function teamIndexOf(teams: readonly { members: string[] }[], playerId: string): number | null {
+  const i = teams.findIndex((t) => t.members.includes(playerId));
+  return i < 0 ? null : i;
+}

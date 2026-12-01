@@ -1,4 +1,4 @@
-import { makeTeams, matchAnswer, unseenFirst, type Rng, type Team } from "@pingo/engine";
+import { makeTeams, matchAnswer, teamOf, unseenFirst, type Rng, type Team } from "@pingo/engine";
 import { LISTS, type ListDef, type Text } from "./lists";
 
 export { LISTS };
@@ -70,7 +70,6 @@ export function setup(players: { id: string; name: string }[], config: FLConfig,
 }
 
 const list = (s: FLState) => LIST_BY_ID.get(s.listIds[s.index])!;
-const teamOf = (s: FLState, id: string) => s.teams.find((t) => t.members.includes(id)) ?? null;
 const teamById = (s: FLState, id: string) => s.teams.find((t) => t.id === id)!;
 const allFound = (s: FLState) => Object.keys(s.found).length >= list(s).answers.length;
 
@@ -98,7 +97,7 @@ function passTurn(s: FLState, now: number) {
 }
 
 function guess(s: FLState, actor: string, raw: unknown, now: number): boolean {
-  const team = teamOf(s, actor);
+  const team = teamOf(s.teams, actor);
   if (s.stage !== "playing" || !team || typeof raw !== "string") return false;
   const text = raw.trim().slice(0, 60);
   if (!text || now > s.endsAt + GRACE_MS) return false;
@@ -249,7 +248,7 @@ export function hostView(s: FLState): FLHostView {
 
 export function playerView(s: FLState, id: string): FLPlayerView | FLHostView {
   const base = hostView(s);
-  const team = teamOf(s, id);
+  const team = teamOf(s.teams, id);
   if (!team) return base;
   const mine = [...s.log].reverse().find((g) => g.playerId === id) ?? null;
   return {
