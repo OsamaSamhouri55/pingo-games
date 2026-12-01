@@ -1,0 +1,116 @@
+import { placeOf, type Standing } from "@pingo/shared";
+import { useEffect, useState } from "react";
+import { generateRoomCode, RoomCode } from "@pingo/shared";
+import { Strings, TopBar, go } from "./chrome";
+
+// Delete my data: the player must type DELETE first. Finished games stay in the history without the account link.
+export function DeleteData({ t }: { t: Strings }) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [error, setError] = useState("");
+  const remove = async () => {
+    const res = await fetch("/api/account/delete", {
+      method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ confirm: typed }),
+    });
+    if (res.ok) location.reload();
+    else setError(t.errorGeneric);
+  };
+  if (!open) return <button className="ghost" onClick={() => setOpen(true)}>{t.deleteData}</button>;
+  return (
+    <div className="card stack">
+      <p className="muted" style={{ margin: 0 }}>{t.deleteDataHint}</p>
+      <label htmlFor="delete-confirm">{t.deleteDataType}</label>
+      <input id="delete-confirm" dir="ltr" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
+      <p className="error" role="alert">{error}</p>
+      <div className="row-gap">
+        <button className="danger" disabled={typed !== "DELETE"} onClick={remove}>{t.deleteDataConfirm}</button>
+        <button className="ghost" onClick={() => { setOpen(false); setTyped(""); }}>{t.deleteDataCancel}</button>
+      </div>
+    </div>
+  );
+}
+
+// ---------- home ----------
+export function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggle: () => void }) {
+  const [code, setCode] = useState("");
+  type SavedGame = { id: string; game: string; endedAt: number | null; standings: Standing[] | null };
+  const [saved, setSaved] = useState<SavedGame[] | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const removeGame = (id: string) => {
+    fetch("/api/account/games/remove", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) })
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        setSaved((list) => (list ?? []).filter((x) => x.id !== id));
+        setOpen(null);
+        setRemoving(null);
+      })
+      .catch(() => setRemoving(null));
+  };
+  const valid = RoomCode.safeParse(code.toUpperCase()).success;
+  useEffect(() => {
+    fetch("/api/account/games", { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list: SavedGame[]) => setSaved(list))
+      .catch(() => setSaved([]));
+  }, []);
+  const gameName = (id: string) => (t as unknown as Record<string, string>)[id] ?? id;
+  return (
+    <main className="shell">
+      <TopBar t={t} toggle={toggle} />
+      <div className="stack">
+        <h2 className="home-title">{t.homeTitle}</h2>
+        <button className="primary" onClick={() => go(`/host/${generateRoomCode()}`)}>{t.newRoom}</button>
+        <div className="card stack">
+          <label htmlFor="code">{t.enterCode}</label>
+          <input
+            id="code" dir="ltr" autoCapitalize="characters" autoComplete="off" maxLength={4}
+            value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+            style={{ letterSpacing: "0.3em", textAlign: "center", fontSize: 28 }}
+          />
+          <button className="ghost" disabled={!valid} onClick={() => go(`/join/${code.toUpperCase()}`)}>{t.goJoin}</button>
+        </div>
+        <div className="card stack">
+          <p className="section-title">{t.savedGames}</p>
+          {saved === null && <p className="muted">{t.loadingLabel}</p>}
+          {saved?.length === 0 && <p className="muted">{t.noSavedGames}</p>}
+          {saved?.map((g) => {
+            const isOpen = open === g.id;
+            const rows = g.standings ? [...g.standings].sort((a, b) => b.score - a.score) : null;
+            return (
+              <div key={g.id} className="saved-item">
+                <button className="saved-row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : g.id)}>
+                  <span>{gameName(g.game)}</span>
+                  <span className="muted">{g.endedAt ? new Date(g.endedAt).toLocaleDateString(lang === "ar" ? "ar" : "en") : ""}</span>
+                </button>
+                {isOpen && (
+                  <div className="saved-detail stack">
+                    {removing === g.id ? (
+                      <div className="stack">
+                        <p className="big" style={{ margin: 0 }}>{t.historyRemoveAsk}</p>
+                        <p className="muted small" style={{ margin: 0 }}>{t.historyRemoveNote}</p>
+                        <div className="row-gap two">
+                          <button className="ghost" onClick={() => setRemoving(null)}>{t.historyCancel}</button>
+                          <button className="primary" onClick={() => removeGame(g.id)}>{t.historyRemoveYes}</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button className="ghost" onClick={() => setRemoving(g.id)}>{t.historyRemove}</button>
+                    )}
+                    {rows ? rows.map((r) => (
+                      <div key={r.id} className="card-row">
+                        <span className="name">{placeOf(rows, r)}. {r.name}</span><strong>{r.score}</strong>
+                      </div>
+                    )) : <p className="muted">{t.historyNoScores}</p>}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <DeleteData t={t} />
+      </div>
+    </main>
+  );
+}

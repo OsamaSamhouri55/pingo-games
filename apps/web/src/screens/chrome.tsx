@@ -1,0 +1,83 @@
+import { createContext, useContext, useEffect, useState } from "react";
+import { type ServerMessage } from "@pingo/shared";
+import { STRINGS, type Lang } from "../lib/i18n";
+import { type Status } from "../lib/room-socket";
+import { currentTheme, toggleTheme, type Theme } from "../lib/theme";
+
+export type LobbyMsg = Extract<ServerMessage, { type: "lobby" }>;
+
+export type Strings = (typeof STRINGS)[Lang];
+
+// ---------- language ----------
+export function useLang(): [Lang, () => void] {
+  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("pingo.lang") as Lang) || "ar");
+  useEffect(() => {
+    localStorage.setItem("pingo.lang", lang);
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  }, [lang]);
+  return [lang, () => setLang((l) => (l === "ar" ? "en" : "ar"))];
+}
+
+// The signed-in user, shown on every screen (top bar) with a sign-out button.
+export type Session = { user: { displayName: string } | null; signOut: () => void };
+
+export const SessionContext = createContext<Session>({ user: null, signOut: () => {} });
+
+// The theme is an icon button: ☀ switches to light, ☾ switches to dark. The label says what it does.
+export function ThemeButton({ t }: { t: Strings }) {
+  const [theme, setTheme] = useState<Theme>(currentTheme);
+  return (
+    <button className="icon-btn ghost" onClick={() => setTheme(toggleTheme())} aria-label={t.themeToggle}
+      title={theme === "dark" ? t.themeLight : t.themeDark}>
+      <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
+    </button>
+  );
+}
+
+export function TopBar({ t, toggle, status }: { t: Strings; toggle: () => void; status?: Status }) {
+  const { user, signOut } = useContext(SessionContext);
+  return (
+    <header className="topbar">
+      <h1 className="brand">{t.appName}</h1>
+      <div className="topbar-controls">
+        {status && (
+          <span className="status">
+            <span className={`dot ${status === "open" ? "open" : ""}`} />
+            {status === "open" ? t.connected : t.reconnecting}
+          </span>
+        )}
+        {user && (
+          <span className="session">
+            <span className="session-name">{t.signedInAs.replace("{name}", user.displayName)}</span>
+            <button className="ghost session-out" onClick={signOut}>{t.signOut}</button>
+          </span>
+        )}
+        <ThemeButton t={t} />
+        {/* Language: a two-segment control; the active one is shown filled. */}
+        <div className="seg" role="group" aria-label={t.langLabel}>
+          <button className={`seg-btn ${t.appName === "Pingo" ? "on" : ""}`} aria-pressed={t.appName === "Pingo"}
+            onClick={() => t.appName !== "Pingo" && toggle()}>EN</button>
+          <button className={`seg-btn ${t.appName !== "Pingo" ? "on" : ""}`} aria-pressed={t.appName !== "Pingo"}
+            onClick={() => t.appName === "Pingo" && toggle()}>ع</button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+// ---------- tiny router ----------
+export function go(path: string) {
+  history.pushState(null, "", path);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+export function usePath() {
+  const [path, setPath] = useState(location.pathname);
+  useEffect(() => {
+    const on = () => setPath(location.pathname);
+    window.addEventListener("popstate", on);
+    return () => window.removeEventListener("popstate", on);
+  }, []);
+  return path;
+}
