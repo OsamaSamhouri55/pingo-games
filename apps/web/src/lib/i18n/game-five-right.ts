@@ -1,0 +1,31 @@
+// Strings for Five right, Arabic and English. Split from games.ts by game (ARCH-009).
+export const FIVE_RIGHT_STRINGS = {
+  ar: {
+    frChip: "خمسة صح · السؤال {i} من {n}",
+    frOver: "انتهت اللعبة",
+    frSeconds: "ثواني كل سؤال",
+    frTargetLabel: "الإجابات الصحيحة اللي تقفل السؤال",
+    frHintLabel: "تلميح في منتصف الوقت",
+    frHintShown: "التلميح: أول حرف «{letter}»",
+    frPrompts: "عدد الأسئلة",
+    frType: "اكتبوا الجواب",
+    frScore: "النقاط",
+    frNext: "السؤال التالي",
+    frOf: "سؤال {i} من {n}",
+    frFound: "{n} من {total}",
+  },
+  en: {
+    frChip: "Five right · prompt {i} of {n}",
+    frOver: "Game over",
+    frSeconds: "Seconds per prompt",
+    frTargetLabel: "Correct answers that close a prompt",
+    frHintLabel: "Hint at half time",
+    frHintShown: "Hint: first letter «{letter}»",
+    frPrompts: "Prompts",
+    frType: "Type an answer",
+    frScore: "Points",
+    frNext: "Next prompt",
+    frOf: "Prompt {i} of {n}",
+    frFound: "{n} of {total}",
+  },
+} as const;
