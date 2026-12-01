@@ -86,4 +86,21 @@ describe("seat takeover via watch then join (hidden role leak)", () => {
     expect(hello?.playerId === victim && hello?.rejoined === true).toBe(false);
     expect(leaked).toBe(false);
   });
+
+  it("a guest (no session) cannot join with a logged-in player's seat id as its token", async () => {
+    const { room, connect } = makeRoom();
+    const tv = connect("owner-user");
+    await send(room, tv, { type: "watch", token: TV, claimHost: true });
+    const players = ids.map((id) => ({ id, ws: connect(id) }));
+    for (const p of players) await send(room, p.ws, { type: "join", name: `P${ids.indexOf(p.id)}` });
+    await send(room, tv, { type: "start", game: "secretHitler", config: {} });
+    // The seat id is visible to every socket in the lobby broadcast, so a guest can learn it.
+    const seatOfVictim = (players[1].ws.sent.find((m) => m.type === "hello") as { playerId: string }).playerId;
+    const guest = connect(null);
+    await send(room, guest, { type: "join", name: "Guest", token: seatOfVictim });
+    const leaked = guest.sent.some((m) => m.type === "game" && (m as { view: { me?: { role?: string } } }).view?.me?.role);
+    const tookSeat = guest.sent.some((m) => m.type === "hello" && (m as { playerId?: string }).playerId === seatOfVictim);
+    expect(tookSeat).toBe(false);
+    expect(leaked).toBe(false);
+  });
 });
