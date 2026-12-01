@@ -2,7 +2,7 @@
 import { Choice, Stepper } from "../ui";
 import { SPECIAL_ROLES, type AppRules, type MafiaRole, type RoleCounts } from "@pingo/game-mafia";
 import { STRINGS, type Lang } from "../lib/i18n";
-import hostSettings from "../lib/host-settings.json";
+import { settingsFor } from "../lib/host-settings-lookup";
 
 export type SetupProps = { t: Strings; lang: Lang; players: LobbyPlayer[]; send: Send; error: string };
 
@@ -20,19 +20,19 @@ export type CategoryId = (typeof CATEGORY_IDS)[number];
 
 export type DrCategory = "all" | "food" | "house" | "animals" | "actions";
 
-export const DR_CFG = (hostSettings.games as { slug: string; iconFolder: string; categories: { value: string; icon: string }[] }[]).find((g) => g.slug === "drawing")!;
+export const DR_CFG = settingsFor<{ slug: string; iconFolder: string; categories: { value: string; icon: string }[] }>("drawing");
 
 export const drCatName = (t: Strings, v: string) => (v === "food" ? t.catFood : v === "house" ? t.catHouse : v === "animals" ? t.catAnimals : v === "actions" ? t.catActions : t.catAll);
 
 export type WaCategory = "all" | "people" | "things" | "places" | "animals";
 
-export const WA_CFG = (hostSettings.games as { slug: string; iconFolder: string; categories: { value: string; icon: string }[]; modes: { value: string; icon: string }[] }[]).find((g) => g.slug === "who-am-i")!;
+export const WA_CFG = settingsFor<{ slug: string; iconFolder: string; categories: { value: string; icon: string }[]; modes: { value: string; icon: string }[] }>("who-am-i");
 
 export const waCatName = (t: Strings, v: string) => (v === "people" ? t.catPeople : v === "things" ? t.catThings : v === "places" ? t.catPlaces : v === "animals" ? t.catAnimals : t.catAll);
 
-export const FL_CFG = (hostSettings.games as { slug: string; iconFolder: string; modes: { value: string; icon: string; sub: string; sub_en: string }[]; teamCounts: { value: string; icon: string }[] }[]).find((g) => g.slug === "fill-list")!;
+export const FL_CFG = settingsFor<{ slug: string; iconFolder: string; modes: { value: string; icon: string; sub: string; sub_en: string }[]; teamCounts: { value: string; icon: string }[] }>("fill-list");
 
-export const DK_CFG = (hostSettings.games as { slug: string; categories: { value: string; icon: string; sub: string; sub_en: string }[]; iconFolder: string }[]).find((g) => g.slug === "al-dakheel")!;
+export const DK_CFG = settingsFor<{ slug: string; categories: { value: string; icon: string; sub: string; sub_en: string }[]; iconFolder: string }>("al-dakheel");
 
 export const MAFIA_TEAM = new Set<MafiaRole>(["mafia", "secretMafia", "mafiaJack"]);
 
@@ -40,7 +40,7 @@ export const OPTIONAL_ROLES = ["sheikh", "queen", "sniper", "mafiaJack", "citize
 
 export type MafiaRoleCfg = { key: string; engine: keyof RoleCounts; name: string; name_en: string; effect: string; effect_en: string; icon: string; default: boolean };
 
-export const MAFIA = (hostSettings.games as { slug: string; roles?: MafiaRoleCfg[] }[]).find((g) => g.slug === "mafia")!;
+export const MAFIA = settingsFor<{ slug: string; roles?: MafiaRoleCfg[] }>("mafia");
 
 export const MAFIA_ROLES: MafiaRoleCfg[] = MAFIA.roles ?? [];
 
