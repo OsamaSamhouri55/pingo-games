@@ -2,22 +2,6 @@ import { ClientMessage, standings, type ServerMessage } from "@pingo/shared";
 import {
   canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
-import * as mafia from "@pingo/game-mafia";
-import * as dakheel from "@pingo/game-dakheel";
-import * as sj from "@pingo/game-seen-jeem";
-import * as fl from "@pingo/game-fill-the-list";
-import * as sh from "@pingo/game-secret-hitler";
-import * as bq from "@pingo/game-board-quiz";
-import * as ch from "@pingo/game-charades";
-import * as wai from "@pingo/game-who-am-i";
-import * as dr from "@pingo/game-drawing";
-import * as wc from "@pingo/game-word-chain";
-import * as fr from "@pingo/game-five-right";
-import * as sc from "@pingo/game-scale";
-import * as oh from "@pingo/game-one-hint";
-import * as au from "@pingo/game-auction";
-import * as cp from "@pingo/game-cipher";
-import * as lt from "@pingo/game-letters";
 import { actOn, hostViewOf, isDoneGame, playerViewOf, REGISTRY, usedKeysOfGame, type Game } from "./games";
 
 // One Durable Object per room (WebSocket Hibernation API). The server is the referee:
@@ -34,12 +18,6 @@ const HOST_USER_KEY = "hostUserId";
 function seed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0];
 }
-
-function int(v: unknown, min: number, max: number, fallback: number): number {
-  const n = typeof v === "number" ? Math.floor(v) : Number.NaN;
-  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
-}
-
 
 export class Room {
   private roomCode = "";
