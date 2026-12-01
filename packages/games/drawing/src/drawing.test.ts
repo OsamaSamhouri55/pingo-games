@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act, hostView, parseConfig, playerView, setup, type DrawState } from "./index";
+import { act, hostView, MAX_POINTS_PER_ROUND, parseConfig, playerView, setup, type DrawState } from "./index";
 
 const ctx = { now: 1000 };
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
@@ -128,5 +128,16 @@ describe("hint at half time (design: setups, Drawing)", () => {
     expect((playerView(open, guesser) as { hint: string | null }).hint).toBe(open.word!.ar.charAt(0));
     const off = begin({ hint: false });
     expect(act(off, "tv", true, "hint", {}, { now: 1000 + 40_000 })).toBeNull();
+  });
+});
+
+// ARCH-029: a round stores at most MAX_POINTS_PER_ROUND points, so one saved game snapshot stays small.
+describe("stroke budget (ARCH-029)", () => {
+  it("refuses a stroke that would take the round past the point budget", () => {
+    let s = start();
+    const d = s.order[0];
+    const line: [number, number][] = Array.from({ length: 500 }, (_, i) => [i / 1000, 0.5]);
+    for (let i = 0; i < MAX_POINTS_PER_ROUND / 500; i++) s = go(s, d, false, "stroke", { points: line });
+    expect(act(s, d, false, "stroke", { points: line }, ctx)).toBeNull();
   });
 });

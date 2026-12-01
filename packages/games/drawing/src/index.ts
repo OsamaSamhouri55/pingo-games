@@ -23,6 +23,9 @@ export type Point = [number, number];
 export type StrokeColor = "ink" | "red" | "green" | "gold" | "erase";
 export const STROKE_COLORS: StrokeColor[] = ["ink", "red", "green", "gold", "erase"];
 export interface Stroke { points: Point[]; color?: StrokeColor }
+// ARCH-029: the most points one round may store. The whole game is saved after every action, so this bounds that write
+// (about 140 KB of JSON at most). A round of 180 s of drawing is well under this.
+export const MAX_POINTS_PER_ROUND = 8000;
 export interface Guess { playerId: string; text: string; correct: boolean }
 
 export interface DrawState {
@@ -95,7 +98,7 @@ export function act(state: DrawState, actor: string, isHost: boolean, action: st
       if (actor !== drawer(s) || !s.word || ctx.now > s.endsAt) break;
       const pts = Array.isArray(p.points) ? p.points.filter((x): x is Point => Array.isArray(x) && x.length === 2 && x.every((n) => typeof n === "number" && n >= 0 && n <= 1)) : [];
       if (pts.length < 2 || pts.length > 500) break;
-      if (s.strokes.reduce((n, st) => n + st.points.length, 0) > 20000) break;
+      if (s.strokes.reduce((n, st) => n + st.points.length, 0) + pts.length > MAX_POINTS_PER_ROUND) break;
       const color = STROKE_COLORS.includes(p.color as StrokeColor) ? (p.color as StrokeColor) : "ink";
       s.strokes.push({ points: pts.slice(0, 500), color });
       ok = true;
