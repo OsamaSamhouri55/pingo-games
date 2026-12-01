@@ -790,9 +790,9 @@ export const STRINGS = {
     },
     categories: { places: "أماكن", food: "أكلات ومشروبات", people: "أشخاص ومهن", things: "أغراض وأشياء" },
     plural: {
-      coin: { locale: "ar", one: "{n} عملة", two: "عملتان", few: "{n} عملات", many: "{n} عملة", other: "{n} عملة" },
-      point: { locale: "ar", one: "{n} نقطة", two: "نقطتان", few: "{n} نقاط", many: "{n} نقطة", other: "{n} نقطة" },
-      life: { locale: "ar", one: "روح واحدة", two: "روحان", few: "{n} أرواح", many: "{n} روحاً", other: "{n} روح" },
+      coin: { locale: "ar", one: "{n} عملة", two: "عملتين", few: "{n} عملات", many: "{n} عملة", other: "{n} عملة" },
+      point: { locale: "ar", one: "{n} نقطة", two: "نقطتين", few: "{n} نقاط", many: "{n} نقطة", other: "{n} نقطة" },
+      life: { locale: "ar", one: "روح واحدة", two: "روحين", few: "{n} أرواح", many: "{n} روحاً", other: "{n} روح" },
       player: { locale: "ar", one: "لاعب واحد", two: "لاعبين", few: "{n} لاعبين", many: "{n} لاعباً", other: "{n} لاعب" },
     },
   },
