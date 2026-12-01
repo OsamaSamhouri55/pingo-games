@@ -102,7 +102,7 @@ export class Room {
     await this.state.storage.put({ [LOBBY_KEY]: lobby, [LAST_ACTIVE_KEY]: Date.now() });
   }
   private async saveGame(game: Game | null) {
-    if (game) await this.state.storage.delete("finished"); // a new game may be saved when it ends
+    if (game) { await this.state.storage.delete("finished"); await this.state.storage.delete("finishId"); } // a new game may be saved when it ends
     this.game = game;
     if (game) await this.state.storage.put({ [GAME_KEY]: game, [LAST_ACTIVE_KEY]: Date.now() });
     else await this.state.storage.delete(GAME_KEY);
@@ -206,15 +206,18 @@ export class Room {
   private async maybeFinish(lobby: Lobby, game: Game | null) {
     if (!game || !gameDone(game)) return;
     if (await this.state.storage.get<boolean>("finished")) return;
-    await this.state.storage.put("finished", true);
     const ids = lobby.players.map((p) => p.playerId);
-    if (ids.length === 0) return;
+    if (ids.length === 0) { await this.state.storage.put("finished", true); return; }
+    // One history id per finished game, kept until every write has succeeded. A retry after a failed write reuses it,
+    // so the history row is never added twice. The game is marked finished only after all the writes (ARCH-005).
+    let historyId = await this.state.storage.get<string>("finishId");
+    if (!historyId) { historyId = crypto.randomUUID(); await this.state.storage.put("finishId", historyId); }
     const marks = ids.map(() => "?").join(",");
     const { results } = await this.env.DB.prepare(`SELECT id FROM users WHERE id IN (${marks})`).bind(...ids).all<{ id: string }>();
     const loggedIn = new Set(results.map((r) => r.id));
     const rows = standings(this.viewFor(game, { playerId: null, screen: true }));
-    await this.env.DB.prepare("INSERT INTO saved_games (id, game, room_code, players_json, ended_at, standings_json) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(crypto.randomUUID(), game.id, lobby.roomCode,
+    await this.env.DB.prepare("INSERT INTO saved_games (id, game, room_code, players_json, ended_at, standings_json) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING")
+      .bind(historyId, game.id, lobby.roomCode,
         JSON.stringify(lobby.players.map((p) => ({ name: p.name, userId: loggedIn.has(p.playerId) ? p.playerId : null }))), Date.now(),
         rows ? JSON.stringify(rows) : null).run();
     const keys = loggedIn.size > 0 ? this.usedKeysOf(game) : [];
@@ -222,6 +225,8 @@ export class Room {
       const stmts = [...loggedIn].flatMap((uid) => keys.map((q) => this.env.DB.prepare("INSERT OR IGNORE INTO seen_questions (user_id, question_id) VALUES (?, ?)").bind(uid, q)));
       for (let i = 0; i < stmts.length; i += 90) await this.env.DB.batch(stmts.slice(i, i + 90));
     }
+    await this.state.storage.put("finished", true);
+    await this.state.storage.delete("finishId");
   }
 
   // Keys of the questions, words, cards, prompts, lists and items a finished game used (stored as "seen" per player).
@@ -254,7 +259,12 @@ export class Room {
   private async broadcast() {
     const lobby = await this.load();
     const game = await this.loadGame();
-    await this.maybeFinish(lobby, game);
+    try {
+      await this.maybeFinish(lobby, game);
+    } catch (e) {
+      // Not marked finished, so the next change retries the writes (ARCH-005). The game carries on meanwhile.
+      console.error("saving the finished game failed; will retry", e);
+    }
     // A TV's host token is a secret: only the TV that holds it sees it. Everyone else gets the host's player id, if any.
     const playerHost = lobby.players.some((p) => p.playerId === lobby.hostId) ? lobby.hostId : null;
     for (const peer of this.state.getWebSockets()) {

@@ -79,3 +79,21 @@ describe("ARCH-003: a game with no view fails closed", () => {
     expect(view).toBeNull();
   });
 });
+
+describe("ARCH-005: a finished game is written once, even after a failed write", () => {
+  it("retries after a failed write and writes the history row exactly once", async () => {
+    const store = new Map<string, unknown>([["lobby", lobbyWithOnePlayer()], ["game", finishedCharades()]]);
+    const { room, writes, store: s } = makeRoom({ store, failFirstSavedGame: true });
+    // The view is not under test here; the history write is.
+    (room as unknown as { viewFor: () => unknown }).viewFor = () => ({});
+    const broadcast = () => (room as unknown as { broadcast: () => Promise<void> }).broadcast();
+
+    await broadcast().catch(() => {});
+    expect(s.get("finished")).not.toBe(true);
+
+    await broadcast();
+    expect(s.get("finished")).toBe(true);
+    const saved = writes.filter((w) => w.sql.startsWith("INSERT INTO saved_games"));
+    expect(saved.length).toBe(1); // exactly one history row
+  });
+});
