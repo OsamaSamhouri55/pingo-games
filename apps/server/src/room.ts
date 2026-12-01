@@ -267,6 +267,10 @@ export class Room {
     if (msg.type === "join") {
       // A logged-in player is identified by their account, so they keep their seat on any device.
       // ARCH-017: an account gets a random seat id for this room (kept across reconnects); guests keep their token.
+      // A guest may not claim a seat that belongs to an account: the seat id is public in lobby broadcasts (SEC-012).
+      if (!att.userId && msg.token && Object.values(await this.seatMap()).includes(msg.token)) {
+        return this.send(ws, { type: "error", message: "not_allowed" });
+      }
       const playerId = att.userId ? await this.seatFor(att.userId) : (msg.token ?? crypto.randomUUID());
       const r = joinLobby(await this.load(), playerId, msg.name);
       if (!r.ok) return this.send(ws, { type: "error", message: r.error });
