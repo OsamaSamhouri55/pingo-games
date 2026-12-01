@@ -1,4 +1,5 @@
-# CI (OPS-001): runs the repo's own `pnpm ci` script on every pull request and on pushes to main.
+# CI (OPS-001): runs the repo's own `ci` script with `pnpm run ci` on every pull request and on pushes to main.
+# Plain `pnpm ci` is pnpm's own command (clean install), so it never runs the script.
 # The lockfile is version 9.0, so pnpm 9 is pinned. Actions are pinned to major versions; pin them to commit SHAs
 # once the owner has reviewed the versions (pinning by SHA needs network access to look them up).
 name: ci
@@ -32,4 +33,4 @@ jobs:
       - name: Install Chromium for the browser tests
         run: pnpm exec playwright install --with-deps chromium
       - name: Design checks, typecheck, unit tests and browser tests
-        run: pnpm ci
+        run: pnpm run ci
