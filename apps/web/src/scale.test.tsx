@@ -15,6 +15,18 @@ describe("The Scale: markers follow the page direction (A11Y-001)", () => {
     expect(html).not.toMatch(/left:\s*\d/);
   });
 
+  // A11Y-012 follow-up: a marker with no label must not be an unnamed image (axe role-img-alt).
+  it("a marker without a label is not given role=img", () => {
+    const html = renderToStaticMarkup(<ScaleLine left="a" right="b" marks={[{ at: 10, colour: "red" }]} />);
+    expect(html).not.toContain("role=\"img\"");
+  });
+
+  it("every phone reveal marker is labelled with its team", () => {
+    const src = readFileSync(new URL("./scale.tsx", import.meta.url), "utf8");
+    const phone = src.slice(src.indexOf("export function ScalePhone"));
+    expect(phone).toMatch(/reveal\.marks\.map\(\(m\) => \(\{ at: m\.position, colour: [^}]+label: /);
+  });
+
   it("the stylesheet positions .scale-mark from the inline start edge", () => {
     const css = readFileSync(new URL("./index.css", import.meta.url), "utf8");
     const rule = css.match(/\.scale-mark\s*\{[^}]*\}/)?.[0] ?? "";

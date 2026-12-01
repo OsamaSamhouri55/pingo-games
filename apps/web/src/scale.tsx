@@ -19,7 +19,7 @@ export function ScaleLine({ left, right, marks }: { left: string; right: string;
       <div className="scale-words"><span>{left}</span><span>{right}</span></div>
       <div className="scale-track">
         {marks.map((m, i) => (
-          <span key={i} className="scale-mark" role="img" aria-label={m.label} style={{ "--at": `${m.at}%`, background: m.colour } as CSSProperties} title={m.label} />
+          <span key={i} className="scale-mark" role={m.label ? "img" : undefined} aria-label={m.label} style={{ "--at": `${m.at}%`, background: m.colour } as CSSProperties} title={m.label} />
         ))}
       </div>
     </div>
@@ -109,7 +109,7 @@ export function ScalePhone({ view: v, t, lang, send }: { view: ScalePlayerView; 
       {me && <p className="big" style={{ margin: 0, color: TEXT_COLOURS[me.colour] }}>{me.name} · {me.score}</p>}
       {v.spectrum && <ScaleLine left={words[0]} right={words[1]} marks={[
         ...(v.me.target !== null ? [{ at: v.me.target, colour: "var(--color-paper)", label: t.scTarget }] : []),
-        ...(reveal ? reveal.marks.map((m) => ({ at: m.position, colour: COLOURS[v.teams.find((x) => x.id === m.teamId)?.colour ?? 0] })) : []),
+        ...(reveal ? reveal.marks.map((m) => ({ at: m.position, colour: COLOURS[v.teams.find((x) => x.id === m.teamId)?.colour ?? 0], label: v.teams.find((x) => x.id === m.teamId)?.name ?? "" })) : []),
       ]} />}
       {v.me.isGiver && v.stage !== "scored" && <p className="card">{t.scYouGive}</p>}
       {v.hint && !v.me.isGiver && <p className="card big" style={{ margin: 0, textAlign: "center" }}>{fmt(t.scHintShown, { third: thirdName(t, v.hint) })}</p>}
