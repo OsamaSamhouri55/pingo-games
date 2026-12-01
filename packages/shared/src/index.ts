@@ -54,3 +54,4 @@ export function generateRoomCode(random: () => number = Math.random): string {
 }
 export * from "./standings";
 export * from "./errors";
+export * from "./manifest";
