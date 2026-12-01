@@ -1,6 +1,8 @@
 import { makeTeams, teamOf, type Rng, type Team } from "@pingo/engine";
-import { QUESTION_BY_ID, QUESTIONS, SJ_CATEGORIES, type Question, type SJCategoryId, type Text } from "./questions";
-import { letterPattern, toDotless } from "./kit";
+import { QUESTION_BY_ID, QUESTIONS } from "@pingo/content/seen-jeem/questions";
+import { SJ_CATEGORIES, type SJCategoryId } from "@pingo/content/seen-jeem/categories";
+import type { Question, Text } from "@pingo/content/seen-jeem/kit";
+import { letterPattern, toDotless } from "@pingo/content/seen-jeem/kit";
 
 export { QUESTIONS, SJ_CATEGORIES };
 export type { Question, SJCategoryId, Text };
@@ -497,8 +499,8 @@ export function playerView(s: SJState, id: string): SJPlayerView | SJHostView {
 }
 
 // Shared with the board game (جاوب بالرقم): the same bank, the same answer-hint formats.
-export { QUESTION_BY_ID } from "./questions";
-export { letterPattern, toDotless } from "./kit";
+export { QUESTION_BY_ID } from "@pingo/content/seen-jeem/questions";
+export { letterPattern, toDotless } from "@pingo/content/seen-jeem/kit";
 
 // Every question this game used, so a logged-in player's history can be saved and never repeated.
 export function questionsUsed(s: SJState): string[] {

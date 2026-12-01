@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
 import { act, DEFAULT_CONFIG, hostView, parseConfig, playerView, QUESTIONS, setup, SJ_CATEGORIES, type SJConfig, type SJPlayerView, type SJState } from "./index";
-import { QUESTION_BY_ID } from "./questions";
-import { clues, order, t } from "./kit";
+import { QUESTION_BY_ID } from "@pingo/content/seen-jeem/questions";
+import { clues, order, t } from "@pingo/content/seen-jeem/kit";
 
 const ctx = { now: 1_000, rng: createRng(1) };
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));

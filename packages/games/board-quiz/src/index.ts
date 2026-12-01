@@ -1,5 +1,7 @@
 import { makeTeams, teamOf, type Rng } from "@pingo/engine";
-import { QUESTION_BY_ID, QUESTIONS, SJ_CATEGORIES, letterPattern, toDotless, type Question, type Text } from "@pingo/game-seen-jeem";
+import { QUESTION_BY_ID, QUESTIONS } from "@pingo/content/seen-jeem/questions";
+import { SJ_CATEGORIES } from "@pingo/content/seen-jeem/categories";
+import { letterPattern, toDotless, type Question, type Text } from "@pingo/content/seen-jeem/kit";
 
 // جاوب بالرقم (answer by number): a board of 6 categories × 3 values (200 / 400 / 600), two teams.
 // The team on turn picks a number; the spoken answer is marked by the host, same as Answer Right.

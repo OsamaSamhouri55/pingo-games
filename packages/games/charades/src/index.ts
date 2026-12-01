@@ -1,5 +1,5 @@
 import { makeTeams, matchAnswer, unseenFirst, type Rng } from "@pingo/engine";
-import { levelOf, WORDS, type Word, type WordCategory } from "./words";
+import { levelOf, WORDS, wordKey, type Word, type WordCategory } from "@pingo/content/charades/words";
 
 export { WORDS };
 export type { Word, WordCategory };
@@ -22,7 +22,6 @@ export const parseConfig = (raw: unknown): CharadesConfig => {
 
 export interface CTeam { id: string; name: string; members: string[]; colour: number; score: number }
 // Key used to remember a word as seen (shared with drawing, so one word is not used in both games for a player).
-export const wordKey = (w: Word) => "word:" + w.en;
 
 export interface CharadesState {
   config: CharadesConfig;

@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@pingo/content": "workspace:*",
     "@pingo/engine": "workspace:*"
   },
   "devDependencies": {

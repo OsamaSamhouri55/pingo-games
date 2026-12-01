@@ -1,5 +1,5 @@
 import { makeTeams, matchAnswer, type Rng } from "@pingo/engine";
-import { WORDS, wordKey, type Word, type WordCategory } from "@pingo/game-charades";
+import { WORDS, wordKey, type Word, type WordCategory } from "@pingo/content/charades/words";
 import { unseenFirst } from "@pingo/engine";
 
 // ارسم وخمّن (draw and guess). One player draws a secret word on their phone; everyone else sees the drawing and

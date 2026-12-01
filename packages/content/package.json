@@ -1,0 +1,13 @@
+{
+  "name": "@pingo/content",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Question and word banks shared by the game rule packages (ARCH-032). Data and text helpers only; no game rules.",
+  "exports": {
+    "./seen-jeem/*": "./src/seen-jeem/*.ts",
+    "./charades/*": "./src/charades/*.ts"
+  },
+  "scripts": { "test": "vitest run", "typecheck": "tsc --noEmit" },
+  "devDependencies": { "typescript": "^5.6.0", "vitest": "^2.1.0" }
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
 import { act, hostView, parseConfig, playerView, setup, type CharadesState } from "./index";
-import { levelOf, WORDS } from "./words";
+import { levelOf, WORDS } from "@pingo/content/charades/words";
 
 const ctx = { now: 1000 };
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
