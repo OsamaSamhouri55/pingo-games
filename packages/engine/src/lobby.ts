@@ -11,16 +11,25 @@ export interface Player {
 
 export interface Lobby {
   roomCode: string;
-  hostId: string | null;  // who may run host commands (PLAN 9.1: ownerId vs hostId can differ later)
+  hostId: string | null;  // who may run host commands now (the operator; it moves with makeHost and claimHost)
   players: Player[];      // ordered by seat
+  // ARCH-025: the room's owner and settings, for public rooms and moderation later. Optional so a room saved before
+  // these existed still loads: readers use the defaults below.
+  ownerId?: string | null;        // the first host; it does not move when the host role is handed on
+  visibility?: RoomVisibility;    // 'private' until public rooms exist
+  maxPlayers?: number;            // seats in this room (defaults to MAX_PLAYERS)
 }
 
+export type RoomVisibility = "private" | "public";
+
 export const MAX_PLAYERS = 20;
+
+export const roomMaxPlayers = (lobby: Lobby): number => lobby.maxPlayers ?? MAX_PLAYERS;
 export const NAME_MIN = 2;
 export const NAME_MAX = 16;
 
 export function createLobby(roomCode: string): Lobby {
-  return { roomCode, hostId: null, players: [] };
+  return { roomCode, hostId: null, players: [], ownerId: null, visibility: "private", maxPlayers: MAX_PLAYERS };
 }
 
 // Name must be 2–16 characters after trimming. Arabic, Latin, emoji allowed.
@@ -51,11 +60,11 @@ export function joinLobby(lobby: Lobby, playerId: string, rawName: string, remot
   if (existing) {
     const updated = lobby.players.map((p) => (p.playerId === playerId ? { ...p, connected: true } : p));
     const player = updated.find((p) => p.playerId === playerId)!;
-    return { ok: true, lobby: { ...lobby, hostId: lobby.hostId ?? playerId, players: updated }, player, rejoined: true };
+    return { ok: true, lobby: { ...lobby, hostId: lobby.hostId ?? playerId, ownerId: lobby.ownerId ?? lobby.hostId ?? playerId, players: updated }, player, rejoined: true };
   }
   const name = normaliseName(rawName);
   if (!name) return { ok: false, error: "invalid_name" };
-  if (lobby.players.length >= MAX_PLAYERS) return { ok: false, error: "room_full" };
+  if (lobby.players.length >= roomMaxPlayers(lobby)) return { ok: false, error: "room_full" };
 
   const player: Player = {
     playerId,
@@ -64,7 +73,7 @@ export function joinLobby(lobby: Lobby, playerId: string, rawName: string, remot
     connected: true,
     remote,
   };
-  const next: Lobby = { ...lobby, hostId: lobby.hostId ?? playerId, players: [...lobby.players, player] };
+  const next: Lobby = { ...lobby, hostId: lobby.hostId ?? playerId, ownerId: lobby.ownerId ?? lobby.hostId ?? playerId, players: [...lobby.players, player] };
   return { ok: true, lobby: next, player, rejoined: false };
 }
 
@@ -110,7 +119,7 @@ export function makeHost(lobby: Lobby, actorId: string, targetId: string): Lobby
 
 // The screen that created the room becomes host if nobody is host yet.
 export function claimHost(lobby: Lobby, id: string): Lobby {
-  return lobby.hostId ? lobby : { ...lobby, hostId: id };
+  return lobby.hostId ? lobby : { ...lobby, hostId: id, ownerId: lobby.ownerId ?? id };
 }
 
 // An account was deleted: its player leaves the room, seats are renumbered, and the host role is cleared if they held it (OPS-008).
