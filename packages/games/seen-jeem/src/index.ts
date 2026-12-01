@@ -1,4 +1,4 @@
-import { makeTeams, type Rng, type Team } from "@pingo/engine";
+import { makeTeams, teamOf, type Rng, type Team } from "@pingo/engine";
 import { QUESTION_BY_ID, QUESTIONS, SJ_CATEGORIES, type Question, type SJCategoryId, type Text } from "./questions";
 import { letterPattern, toDotless } from "./kit";
 
@@ -178,7 +178,6 @@ function enterRound(s: SJState, from: number, now: number) {
   s.round = "done";
 }
 
-const teamOf = (s: SJState, playerId: string) => s.teams.find((t) => t.members.includes(playerId)) ?? null;
 const teamById = (s: SJState, id: string) => s.teams.find((t) => t.id === id)!;
 
 // The host (or the judge) marks the answer: a right answer scores; a wrong one opens the buzzers to the others.
@@ -210,7 +209,7 @@ export function act(state: SJState, actor: string, isHost: boolean, action: stri
 
   switch (action) {
     case "buzz": {
-      const team = teamOf(s, actor);
+      const team = teamOf(s.teams, actor);
       if (!c || c.stage !== "buzz" || !team || c.locked.includes(team.id)) break;
       c.stage = "answer";
       c.answering = { teamId: team.id, playerId: actor };
@@ -261,7 +260,7 @@ export function act(state: SJState, actor: string, isHost: boolean, action: stri
       ok = true;
       break;
     case "wager": { // final: each team wagers in secret on its phone
-      const team = teamOf(s, actor);
+      const team = teamOf(s.teams, actor);
       const f = s.final;
       if (s.round !== "final" || !f || f.stage !== "wager" || !team || typeof p.amount !== "number" || !Number.isFinite(p.amount)) break;
       f.wagers[team.id] = Math.min(Math.max(0, team.score), Math.max(0, Math.round(p.amount)));
@@ -477,7 +476,7 @@ export function hostView(s: SJState): SJHostView {
 export function playerView(s: SJState, id: string): SJPlayerView | SJHostView {
   const base = hostView(s);
   const isJudge = s.config.judgeId === id;
-  const team = teamOf(s, id);
+  const team = teamOf(s.teams, id);
   if (!team && !isJudge) return base; // joined late: watch only
   const c = s.current;
   const f = s.final;

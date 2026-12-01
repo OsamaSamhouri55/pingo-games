@@ -1,4 +1,4 @@
-import { makeTeams, type Rng } from "@pingo/engine";
+import { makeTeams, teamOf, type Rng } from "@pingo/engine";
 import { QUESTION_BY_ID, QUESTIONS, SJ_CATEGORIES, letterPattern, toDotless, type Question, type Text } from "@pingo/game-seen-jeem";
 
 // جاوب بالرقم (answer by number): a board of 6 categories × 3 values (200 / 400 / 600), two teams.
@@ -90,7 +90,6 @@ export function setup(players: { id: string; name: string }[], config: BQConfig,
   return { ok: true, state: { players, teams, categories: cats, cells, turn: 0, current: null, done: false, lifelines, answerSeconds: config.answerSeconds } };
 }
 
-const teamOf = (s: BQState, playerId: string) => s.teams.find((t) => t.members.includes(playerId)) ?? null;
 const otherTeam = (s: BQState, teamId: string) => s.teams.find((t) => t.id !== teamId)!;
 
 export interface Ctx { now: number }
@@ -251,7 +250,7 @@ export function hostView(s: BQState): BQHostView {
 
 export function playerView(s: BQState, id: string): BQPlayerView | BQHostView {
   const base = hostView(s);
-  const team = teamOf(s, id);
+  const team = teamOf(s.teams, id);
   if (!team) return base;
   return {
     ...base,
