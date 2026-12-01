@@ -8,6 +8,10 @@ const enc = new TextEncoder();
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 const fromHex = (h: string) => Uint8Array.from(h.match(/.{2}/g)!.map((x) => parseInt(x, 16)));
 
+// One way to read a username for sign-in, the rate limit and the account delete. Letter case is compared by the database
+// (NOCASE, migration 0010), so this only trims and lower-cases the key (ARCH-012).
+export const normaliseUsername = (u: string): string => u.trim().toLowerCase();
+
 // English letters, digits and underscores, 3 to 20 characters (the register form shows the same rule).
 export function validUsername(u: string): boolean {
   return /^[A-Za-z0-9_]{3,20}$/.test(u);

@@ -1,4 +1,4 @@
-import { clearCookie, hashPassword, hashToken, newSessionToken, sessionCookie, SESSION_DAYS, tokenFromCookie, validPassword, validUsername, verifyPassword } from "./auth";
+import { clearCookie, hashPassword, hashToken, newSessionToken, normaliseUsername, sessionCookie, SESSION_DAYS, tokenFromCookie, validPassword, validUsername, verifyPassword } from "./auth";
 
 // Account routes: /api/auth/*. Passwords are hashed; sessions are HTTP-only cookies whose tokens are stored hashed.
 
@@ -101,12 +101,12 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
 
   if (path === "/api/auth/login" && request.method === "POST") {
     const body = (await request.json().catch(() => null)) as { username?: string; password?: string } | null;
-    const username = (body?.username ?? "").trim().toLowerCase();
+    const username = normaliseUsername(body?.username ?? "");
     const keys = [`u:${username}`, `ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`];
     // Reserve this attempt before checking the password, so parallel guesses share one counter (SEC-003).
     if (!(await reserveAttempt(env, keys))) return json({ error: "too_many_attempts" }, 429);
-    const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE username = ?")
-      .bind(body?.username ?? "").first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null }>();
+    const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE username = ? COLLATE NOCASE")
+      .bind(username).first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null }>();
     // same answer whether the username or the password is wrong
     if (!user || !user.hash || !user.salt || !(await verifyPassword(body?.password ?? "", user.hash, user.salt))) {
       return json({ error: "wrong_credentials" }, 401);
@@ -226,7 +226,7 @@ async function deleteAccount(env: AccountEnv, userId: string, username: string |
     } catch { /* unreachable room: see the comment above */ }
   }
   // The failed sign-in counter for this username is personal data too: remove it with the account (BIZ-004).
-  const loginKeys = username ? [env.DB.prepare("DELETE FROM login_attempts WHERE key = ?").bind(`u:${username.trim().toLowerCase()}`)] : [];
+  const loginKeys = username ? [env.DB.prepare("DELETE FROM login_attempts WHERE key = ?").bind(`u:${normaliseUsername(username)}`)] : [];
   await env.DB.batch([
     ...loginKeys,
     // Seats keep the game but lose the link, before the user row goes (foreign key).
