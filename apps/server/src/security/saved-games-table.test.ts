@@ -53,6 +53,7 @@ beforeEach(async () => {
   // g2: invalid JSON from an old row. It must not stop the migration.
   db.prepare(`INSERT INTO saved_games (id, game, room_code, players_json, ended_at) VALUES (?, ?, ?, ?, ?)`).run("g2", "charades", "WXYZ", "not json", 900);
   db.exec(migration("0007_saved_game_players.sql"));
+  db.exec(migration("0008_seen_games.sql"));
   env = { DB: d1(db) };
 });
 

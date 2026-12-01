@@ -232,6 +232,7 @@ async function deleteAccount(env: AccountEnv, userId: string, username: string |
     // Seats keep the game but lose the link, before the user row goes (foreign key).
     env.DB.prepare("UPDATE saved_game_players SET user_id = NULL WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM room_members WHERE user_id = ?").bind(userId),
+    env.DB.prepare("DELETE FROM seen_games WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM seen_questions WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId),

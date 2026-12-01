@@ -3,6 +3,7 @@ import {
   canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
 import { actOn, hostViewOf, isDoneGame, playerViewOf, REGISTRY, usedKeysOfGame, type Game } from "./games";
+import { loadSeen, recordSeen } from "./seen";
 
 // One Durable Object per room (WebSocket Hibernation API). The server is the referee:
 // lobby and game state are saved after every change, and every socket gets only its own view.
@@ -148,10 +149,8 @@ export class Room {
         .bind(historyId, seat, p.name, loggedIn.has(p.playerId) ? p.playerId : null));
     if (seats.length > 0) await this.env.DB.batch(seats);
     const keys = loggedIn.size > 0 ? this.usedKeysOf(game) : [];
-    if (keys.length > 0) {
-      const stmts = [...loggedIn].flatMap((uid) => keys.map((q) => this.env.DB.prepare("INSERT OR IGNORE INTO seen_questions (user_id, question_id) VALUES (?, ?)").bind(uid, q)));
-      for (let i = 0; i < stmts.length; i += 90) await this.env.DB.batch(stmts.slice(i, i + 90));
-    }
+    // One row per player per game (ARCH-008): the keys are added to what that player has seen.
+    await recordSeen(this.env.DB, [...loggedIn], game.id, keys);
     await this.state.storage.put("finished", true);
     await this.state.storage.delete("finishId");
   }
@@ -163,11 +162,7 @@ export class Room {
 
   // Question ids this lobby's logged-in players have already seen.
   private async seenFor(lobby: Lobby): Promise<Set<string>> {
-    const ids = lobby.players.map((p) => p.playerId);
-    if (ids.length === 0) return new Set();
-    const marks = ids.map(() => "?").join(",");
-    const { results } = await this.env.DB.prepare(`SELECT question_id AS q FROM seen_questions WHERE user_id IN (${marks})`).bind(...ids).all<{ q: string }>();
-    return new Set(results.map((r) => r.q));
+    return loadSeen(this.env.DB, lobby.players.map((p) => p.playerId));
   }
 
   private async broadcast() {
