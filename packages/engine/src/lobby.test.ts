@@ -114,3 +114,42 @@ describe("make host", () => {
     expect(makeHost(l, "a", "a")).toBeNull();
   });
 });
+
+// ARCH-025: owner, visibility and capacity on the room
+import { claimHost as claimHostFn, createLobby as createLobbyFn, joinLobby as joinLobbyFn, makeHost as makeHostFn, roomMaxPlayers } from "./lobby";
+describe("room owner and settings (ARCH-025)", () => {
+  it("a new room is private with the default capacity and no owner yet", () => {
+    const l = createLobbyFn("ABCD");
+    expect(l.visibility).toBe("private");
+    expect(roomMaxPlayers(l)).toBe(20);
+    expect(l.ownerId).toBeNull();
+  });
+  it("the owner is the first host and stays the owner when the host role is handed on", () => {
+    let l = createLobbyFn("ABCD");
+    const a = joinLobbyFn(l, "p-a", "Alice");
+    if (!a.ok) throw new Error("join");
+    l = a.lobby;
+    const b = joinLobbyFn(l, "p-b", "Bob");
+    if (!b.ok) throw new Error("join");
+    l = b.lobby;
+    expect(l.ownerId).toBe("p-a");
+    const moved = makeHostFn(l, "p-a", "p-b");
+    expect(moved?.hostId).toBe("p-b");
+    expect(moved?.ownerId).toBe("p-a");
+  });
+  it("a screen that claims an empty room becomes its owner too", () => {
+    expect(claimHostFn(createLobbyFn("ABCD"), "tv-1").ownerId).toBe("tv-1");
+  });
+  it("the room's own capacity is enforced", () => {
+    const l = { ...createLobbyFn("ABCD"), maxPlayers: 2 };
+    const a = joinLobbyFn(l, "p-a", "Alice"); if (!a.ok) throw new Error();
+    const b = joinLobbyFn(a.lobby, "p-b", "Bob"); if (!b.ok) throw new Error();
+    expect(joinLobbyFn(b.lobby, "p-c", "Cy")).toEqual({ ok: false, error: "room_full" });
+  });
+  it("a room saved before these fields existed still takes players, with the defaults", () => {
+    const old = { roomCode: "ABCD", hostId: null, players: [] };
+    const r = joinLobbyFn(old, "p-a", "Alice");
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.lobby.ownerId).toBe("p-a");
+  });
+});
