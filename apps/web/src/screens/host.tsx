@@ -1,0 +1,144 @@
+import { errorText } from "../lib/errors";
+import { asHostGameView, type HostGameView } from "../lib/game-view";
+import { useEffect, useMemo, useRef, useState } from "react";
+import QRCode from "qrcode";
+import { type Lang } from "../lib/i18n";
+import { connectRoom, wsBase, type RoomConnection, type Status } from "../lib/room-socket";
+import { GameSetup, GameTable } from "../games";
+import { fmt } from "../ui";
+import { LobbyMsg, Strings, TopBar } from "./chrome";
+
+// Switches light and dark. Shows the mode it will switch to.
+// Share the join link: the system share sheet when there is one, otherwise copy it to the clipboard.
+export async function shareLink(url: string, t: Strings, note: (s: string) => void) {
+  try {
+    if (navigator.share) { await navigator.share({ url, title: "Pingo" }); return; }
+  } catch { return; }   // the share sheet was closed
+  try {
+    await navigator.clipboard.writeText(url);
+    note(t.linkCopied);
+  } catch {
+    note(url);
+  }
+}
+
+// ---------- shared player list ----------
+export const COLOURS = ["var(--color-team-1)", "var(--color-team-2)", "var(--color-team-3)", "var(--color-team-4)", "var(--color-team-5)", "var(--color-team-6)", "var(--color-team-7)", "var(--color-team-8)", "var(--color-team-9)", "var(--color-team-10)"];
+
+export function PlayerList({ lobby, t, meId, canKick, onKick }: {
+  lobby: LobbyMsg | null; t: Strings; meId?: string; canKick?: boolean; onKick?: (id: string) => void;
+}) {
+  if (!lobby || lobby.players.length === 0) return <p className="muted">{t.noPlayers}</p>;
+  return (
+    <div>
+      {lobby.players.map((p) => (
+        <div key={p.playerId} className={`player ${p.connected ? "" : "offline"}`}>
+          <span className="avatar" style={{ background: COLOURS[p.seat % COLOURS.length] }}>{[...p.name][0]}</span>
+          <span className="name">{p.name}</span>
+          {p.playerId === meId && <span className="tag">{t.you}</span>}
+          {!p.connected && <span className="tag">{t.offline}</span>}
+          {canKick && p.playerId !== meId && (
+            <button className="danger" onClick={() => onKick?.(p.playerId)}>{t.kick}</button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ---------- TV / host screen ----------
+export const LOBBY_MAX = 20; // players per room: MAX_PLAYERS in packages/engine/src/lobby.ts
+
+export function screenId(): string {
+  let id = localStorage.getItem("pingo.screenId");
+  if (!id) { id = crypto.randomUUID(); localStorage.setItem("pingo.screenId", id); }
+  return id;
+}
+
+export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang: Lang; toggle: () => void }) {
+  const [lobby, setLobby] = useState<LobbyMsg | null>(null);
+  const [status, setStatus] = useState<Status>("connecting");
+  const [qr, setQr] = useState("");
+  const [shareNote, setShareNote] = useState("");
+  const [game, setGame] = useState<HostGameView | null>(null);
+  const [error, setError] = useState("");
+  const conn = useRef<RoomConnection | null>(null);
+  const me = useMemo(screenId, []);
+  const joinUrl = `${location.origin}/join/${code}`;
+
+  useEffect(() => { QRCode.toDataURL(joinUrl, { margin: 0, width: 640 }).then(setQr); }, [joinUrl]);
+  // The big screen is dark by default; a light/dark choice made on this device still wins.
+  useEffect(() => {
+    if (localStorage.getItem("pingo.theme")) return;
+    document.documentElement.dataset.theme = "dark";
+    return () => { if (!localStorage.getItem("pingo.theme")) delete document.documentElement.dataset.theme; };
+  }, []);
+  useEffect(() => {
+    const c = connectRoom(wsBase(), code, (m) => {
+      if (m.type === "lobby") setLobby(m);
+      if (m.type === "game") { setGame(asHostGameView(m.view)); setError(""); }
+      if (m.type === "error") setError(m.message);
+    }, setStatus, () => c.send({ type: "watch", token: me, claimHost: true }));
+    conn.current = c;
+    return () => c.close();
+  }, [code, me]);
+
+  const send = (msg: object) => { setError(""); conn.current?.send(msg); };
+
+  if (game) {
+    return (
+      <main className="tv tv-game">
+        <TopBar t={t} toggle={toggle} status={status} />
+        <div className="stack">
+          {error && <p className="error card" role="alert">{errorText(t, error)}</p>}
+          <GameTable view={game} t={t} lang={lang} send={send} />
+        </div>
+        <section className="card tv-players">
+          <h2>{t.roomCode}: <span dir="ltr">{code}</span></h2>
+          {qr && <img className="qr" src={qr} alt={joinUrl} style={{ width: 180 }} />}
+        </section>
+      </main>
+    );
+  }
+
+  const players = lobby?.players ?? [];
+  return (
+    <main className="tv tv-lobby">
+      <TopBar t={t} toggle={toggle} status={status} />
+      <section className="tv-hero">
+        <div className="tv-copy">
+          <span className="tv-chip">{fmt(t.playersOf, { n: players.length, max: LOBBY_MAX })}</span>
+          <h2 className="tv-headline">{t.lobbyHeadline}</h2>
+          <p className="tv-sub">{t.lobbySub}</p>
+          <div className="tv-code-tiles" dir="ltr" aria-label={t.roomCode}>
+            {[...code].map((c, i) => <span key={i} className="tv-tile">{c}</span>)}
+          </div>
+        </div>
+        {qr && (
+          <figure className="qr-card">
+            <img className="qr" src={qr} alt={joinUrl} />
+            <figcaption>{t.qrCaption}</figcaption>
+            <button className="ghost share-btn" onClick={() => shareLink(joinUrl, t, setShareNote)}>{t.share}</button>
+            {shareNote && <p className="share-note" role="status">{shareNote}</p>}
+          </figure>
+        )}
+      </section>
+      <section className="tv-players-row" aria-label={t.players}>
+        {players.length === 0 && <p className="muted">{t.noPlayers}</p>}
+        {players.map((p) => (
+          <div key={p.playerId} className={`tv-player ${p.connected ? "" : "offline"}`}>
+            <span className="avatar" style={{ background: COLOURS[p.seat % COLOURS.length] }}>{[...p.name][0]}</span>
+            <span className="name">{p.name}</span>
+            {p.playerId === lobby?.hostId && <span className="tag">{t.hostBadge}</span>}
+            {!p.connected && <span className="tag">{t.offline}</span>}
+            <button className="ghost small-btn" onClick={() => conn.current?.send({ type: "host", command: "kick", playerId: p.playerId })}>{t.kick}</button>
+          </div>
+        ))}
+      </section>
+      <section id="game-picker" className="card tv-players">
+        <h2>{t.games}</h2>
+        <GameSetup t={t} lang={lang} players={players} send={send} error={error ? errorText(t, error) : ""} />
+      </section>
+    </main>
+  );
+}
