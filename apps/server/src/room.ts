@@ -18,7 +18,7 @@ import * as oh from "@pingo/game-one-hint";
 import * as au from "@pingo/game-auction";
 import * as cp from "@pingo/game-cipher";
 import * as lt from "@pingo/game-letters";
-import { hostViewOf, isDoneGame, playerViewOf, usedKeysOfGame, type Game } from "./games";
+import { actOn, hostViewOf, isDoneGame, playerViewOf, usedKeysOfGame, type Game } from "./games";
 
 // One Durable Object per room (WebSocket Hibernation API). The server is the referee:
 // lobby and game state are saved after every change, and every socket gets only its own view.
@@ -371,75 +371,9 @@ export class Room {
     if (msg.type === "action") {
       const game = await this.loadGame();
       if (!game) return this.send(ws, { type: "error", message: "no_game" });
-      if (game.id === "mafia") {
-        const next = mafia.act(game.state, actorId, msg.action, msg.payload);
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "mafia", state: next });
-      } else if (game.id === "letters") {
-        const next = lt.act(game.state, actorId, msg.action, msg.payload, { dictionary: lt.DICTIONARY, now: Date.now(), isHost, rng: createRng(seed()) });
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "letters", state: next });
-      } else if (game.id === "cipher") {
-        const next = cp.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "cipher", state: next });
-      } else if (game.id === "auction") {
-        const next = au.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "auction", state: next });
-      } else if (game.id === "oneHint") {
-        const next = oh.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "oneHint", state: next });
-      } else if (game.id === "scale") {
-        const next = sc.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "scale", state: next });
-      } else if (game.id === "fiveRight") {
-        const next = fr.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "fiveRight", state: next });
-      } else if (game.id === "wordChain") {
-        const next = wc.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "wordChain", state: next });
-      } else if (game.id === "drawing") {
-        const next = dr.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "drawing", state: next });
-      } else if (game.id === "whoAmI") {
-        const next = wai.act(game.state, actorId, isHost, msg.action, msg.payload, { rng: createRng(seed()), now: Date.now() });
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "whoAmI", state: next });
-      } else if (game.id === "charades") {
-        const next = ch.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "charades", state: next });
-      } else if (game.id === "boardQuiz") {
-        const next = bq.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now() });
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "boardQuiz", state: next });
-      } else if (game.id === "secretHitler") {
-        const next = sh.act(game.state, actorId, isHost, msg.action, msg.payload, { rng: createRng(seed()) });
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "secretHitler", state: next });
-      } else if (game.id === "fillList") {
-        const next = fl.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now(), rng: createRng(seed()) });
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "fillList", state: next });
-      } else if (game.id === "seenJeem") {
-        const next = sj.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now(), rng: createRng(seed()) });
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "seenJeem", state: next });
-      } else if (game.id === "mafiaApp") {
-        const next = mafia.auto.act(game.state, actorId, isHost, msg.action, msg.payload, { now: Date.now(), rng: createRng(seed()) });
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "mafiaApp", state: next });
-      } else {
-        const next = dakheel.act(game.state, actorId, isHost, msg.action, msg.payload);
-        if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-        await this.saveGame({ id: "dakheel", state: next });
-      }
+      const next = actOn(game, { actorId, isHost, action: msg.action, payload: msg.payload, now: Date.now(), rng: () => createRng(seed()) });
+      if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
+      await this.saveGame(next);
       return this.broadcast();
     }
   }

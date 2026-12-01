@@ -317,3 +317,9 @@ export const playerViewOf = (game: Game, id: string): unknown => adapterFor(game
 export const hostViewOf = (game: Game): unknown => adapterFor(game)?.hostView(game as never) ?? null;
 export const isDoneGame = (game: Game): boolean => adapterFor(game)?.isDone(game as never) ?? false;
 export const usedKeysOfGame = (game: Game): string[] => adapterFor(game)?.usedKeys(game as never) ?? [];
+
+// Applies one player action to a running game. Null means the rules refused it (or the id has no adapter).
+export const actOn = (game: Game, input: ActInput): Game | null => {
+  const adapter = adapterFor(game);
+  return adapter ? (adapter.act(game as never, input) as Game | null) : null;
+};
