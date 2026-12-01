@@ -9,6 +9,30 @@ export const STARTER_WORDS: string[] = [
   "ملعب", "كرة", "لعب", "سفر", "قطار", "طائرة", "مركب", "عجلة", "مفتاح", "نافذة", "سقف", "جدار", "أرض", "سماء", "نجم", "غيم",
   "ثلج", "برد", "حر", "ريح", "موج", "صخر", "وادي", "صحراء", "واحة", "غابة", "زهرة", "ورقة", "غصن", "جذر", "ثمرة", "بذرة",
 ];
-// The combined open-source list (see NOTICE.md). Loaded once when the game server starts.
+// The combined open-source list (see NOTICE.md): one word per line, sorted in code-unit order, no duplicates (tested).
+// It is searched in place, by bisection over the text, so nothing is built at start-up (PERF-007).
 import { ARABIC_WORDS_RAW } from "./arabic-words-data";
-export const DICTIONARY = new Set([...STARTER_WORDS, ...ARABIC_WORDS_RAW.split("\n").filter(Boolean)]);
+
+const STARTER = new Set(STARTER_WORDS);
+
+// Is `word` on the list? Each step reads the line at the middle of the remaining text and compares it with `word`.
+export function inWordList(word: string, text: string = ARABIC_WORDS_RAW): boolean {
+  let lo = 0;
+  let hi = text.length;
+  while (lo < hi) {
+    const mid = lo + ((hi - lo) >> 1);
+    const start = Math.max(lo, text.lastIndexOf("\n", mid) + 1);
+    let end = text.indexOf("\n", start);
+    if (end === -1) end = text.length;
+    const line = text.slice(start, end);
+    if (line === word) return true;
+    if (line < word) lo = end + 1;
+    else hi = start;
+  }
+  return false;
+}
+
+// What the game checks a word against: the starter list, then the full list.
+export const DICTIONARY: { has(word: string): boolean } = {
+  has: (word) => STARTER.has(word) || inWordList(word),
+};

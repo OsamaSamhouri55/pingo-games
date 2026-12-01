@@ -83,7 +83,7 @@ function run(board: Board, row: number, col: number, dr: number, dc: number) {
   return cells;
 }
 
-export interface Ctx { dictionary: Set<string>; now?: number; isHost?: boolean; rng?: Rng }
+export interface Ctx { dictionary: { has(word: string): boolean }; now?: number; isHost?: boolean; rng?: Rng }
 
 const settings = (s: LettersState): LettersConfig => s.config ?? DEFAULT_CONFIG;
 function nextTurn(s: LettersState, now: number) {
