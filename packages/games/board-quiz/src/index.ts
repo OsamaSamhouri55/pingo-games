@@ -5,14 +5,14 @@ import { QUESTION_BY_ID, QUESTIONS, SJ_CATEGORIES, letterPattern, toDotless, typ
 // The team on turn picks a number; the spoken answer is marked by the host, same as Answer Right.
 
 // Each category has two cells per value, so each team can answer one of each: 200, 200, 400, 400, 600, 600.
-export const ROW_VALUES = [200, 200, 400, 400, 600, 600] as const;
+const ROW_VALUES = [200, 200, 400, 400, 600, 600] as const;
 const ROW_LEVEL: number[] = [1, 1, 3, 3, 5, 5]; // 200 → easy, 400 → medium, 600 → hard
 const LEVELS = [1, 3, 5];
-export const CATEGORY_COUNT = 6;
-export const TEAM_COUNT = 2;
+const CATEGORY_COUNT = 6;
+const TEAM_COUNT = 2;
 
 // answerSeconds: how long the team on turn has to answer out loud (15, 30 or 45). Running out reveals nobody.
-export const ANSWER_SECONDS = [15, 30, 45] as const;
+const ANSWER_SECONDS = [15, 30, 45] as const;
 export interface BQConfig { categories: string[]; names: string[]; answerSeconds: number }
 
 const askable = (q: Question) => q.type !== "clues";

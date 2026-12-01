@@ -5,12 +5,12 @@ import { SPECTRA, type Spectrum } from "./spectra";
 // between two opposite words, and says a clue out loud. Both teams place a marker on the line from their phones.
 // The closer a team's marker is to the target, the more points it scores. The target is shown only to the giver until the reveal.
 
-export const MIN_PLAYERS = 3;
-export const MAX_ROUNDS = 10;
+const MIN_PLAYERS = 3;
+const MAX_ROUNDS = 10;
 // teams: 0 = every player plays alone (the design default); 2 = two teams.
 // seconds: the time to place the markers (30, 45 or 60). hint: after a third of the time, the third the target is in.
 export interface ScaleConfig { rounds: number; seconds: number; hint: boolean; teams: 0 | 2 }
-export const SCALE_SECONDS = [30, 45, 60] as const;
+const SCALE_SECONDS = [30, 45, 60] as const;
 export const parseConfig = (raw: unknown): ScaleConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const n = typeof r.rounds === "number" && Number.isFinite(r.rounds) ? Math.round(r.rounds) : 4;

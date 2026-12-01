@@ -5,9 +5,9 @@ import { PRIZE_NAMES, PRIZE_VALUES, type Text } from "./prizes";
 // with their coins; when time is up the top bid wins the card and pays. Score = total value of the cards won;
 // unspent coins count for nothing. A card's value is shown to its winner, and to everyone at the end of the game.
 
-export const MIN_PLAYERS = 2;
+const MIN_PLAYERS = 2;
 export interface AuctionConfig { rounds: number; coins: number; bidSeconds: number }
-export const DEFAULT_CONFIG: AuctionConfig = { rounds: 6, coins: 100, bidSeconds: 20 };
+const DEFAULT_CONFIG: AuctionConfig = { rounds: 6, coins: 100, bidSeconds: 20 };
 export const parseConfig = (raw: unknown): AuctionConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const clamp = (v: unknown, min: number, max: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d);

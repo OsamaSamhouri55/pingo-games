@@ -9,8 +9,8 @@ import { WORDS } from "./words";
 export const SIZE = 25;
 export type Key = "t0" | "t1" | "n" | "x";
 export type Team = 0 | 1;
-export const MIN_PLAYERS = 4;
-export const MAX_PLAYERS = 10;
+const MIN_PLAYERS = 4;
+const MAX_PLAYERS = 10;
 
 // clueSeconds / guessSeconds: the time for the spymaster's clue and for the guesses. 0 = no limit (design default).
 export interface CipherConfig {
@@ -99,8 +99,8 @@ export function checkClue(clue: string, board: string[]): ClueError | null {
   return null;
 }
 
-export const teamLeft = (s: CipherState, t: Team) => s.key.filter((k, i) => k === `t${t}` && !s.revealed[i]).length;
-export const teamTotal = (s: CipherState, t: Team) => s.key.filter((k) => k === `t${t}`).length;
+const teamLeft = (s: CipherState, t: Team) => s.key.filter((k, i) => k === `t${t}` && !s.revealed[i]).length;
+const teamTotal = (s: CipherState, t: Team) => s.key.filter((k) => k === `t${t}`).length;
 
 function endTurn(s: CipherState, now: number) {
   s.turn = s.turn === 0 ? 1 : 0;
