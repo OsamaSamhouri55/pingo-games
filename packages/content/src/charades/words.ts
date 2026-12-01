@@ -67,3 +67,5 @@ const EASY = new Set(["طيارة", "سمكة", "قطة", "فيل", "قرد", "�
 export type WordLevel = "easy" | "mixed" | "hard";
 export const levelOf = (w: Word): WordLevel => (EASY.has(w.ar) ? "easy" : w.category === "actions" || w.ar.includes(" ") ? "hard" : "mixed");
 
+// The key a word is remembered by in the seen list (used by charades and drawing).
+export const wordKey = (w: Word) => "word:" + w.en;

@@ -170,6 +170,15 @@ importers:
         specifier: ^2.1.0
         version: 2.1.9(@types/node@26.6.11)
 
+  packages/content:
+    devDependencies:
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.0
+        version: 2.1.9(@types/node@26.6.11)
+
   packages/engine:
     devDependencies:
       typescript:
@@ -194,6 +203,9 @@ importers:
 
   packages/games/board-quiz:
     dependencies:
+      '@pingo/content':
+        specifier: workspace:*
+        version: link:../../content
       '@pingo/engine':
         specifier: workspace:*
         version: link:../../engine
@@ -210,6 +222,9 @@ importers:
 
   packages/games/charades:
     dependencies:
+      '@pingo/content':
+        specifier: workspace:*
+        version: link:../../content
       '@pingo/engine':
         specifier: workspace:*
         version: link:../../engine
@@ -249,6 +264,9 @@ importers:
 
   packages/games/drawing:
     dependencies:
+      '@pingo/content':
+        specifier: workspace:*
+        version: link:../../content
       '@pingo/engine':
         specifier: workspace:*
         version: link:../../engine
@@ -356,6 +374,9 @@ importers:
 
   packages/games/seen-jeem:
     dependencies:
+      '@pingo/content':
+        specifier: workspace:*
+        version: link:../../content
       '@pingo/engine':
         specifier: workspace:*
         version: link:../../engine
