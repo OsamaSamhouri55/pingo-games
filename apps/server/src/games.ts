@@ -1,0 +1,318 @@
+// The game registry (ARCH-002). Each game is one adapter: how it starts, acts, shows views, ends and records the
+// questions it used. The room looks a game up here instead of branching on the game id in several places.
+//
+// The registry is typed as a mapped type over GameId, so a game with no adapter is a compile error. Each adapter
+// copies its game's existing config parsing and call arguments exactly; the game packages are unchanged.
+import type { GameId } from "@pingo/shared";
+import type { Rng } from "@pingo/engine";
+import * as mafia from "@pingo/game-mafia";
+import * as dakheel from "@pingo/game-dakheel";
+import * as sj from "@pingo/game-seen-jeem";
+import * as fl from "@pingo/game-fill-the-list";
+import * as sh from "@pingo/game-secret-hitler";
+import * as bq from "@pingo/game-board-quiz";
+import * as ch from "@pingo/game-charades";
+import * as wai from "@pingo/game-who-am-i";
+import * as dr from "@pingo/game-drawing";
+import * as wc from "@pingo/game-word-chain";
+import * as fr from "@pingo/game-five-right";
+import * as sc from "@pingo/game-scale";
+import * as oh from "@pingo/game-one-hint";
+import * as au from "@pingo/game-auction";
+import * as cp from "@pingo/game-cipher";
+import * as lt from "@pingo/game-letters";
+
+// A running game: its id and its state. mafia is the human-narrated Mafia; mafiaApp is the app-narrated one.
+export type Game =
+  | { id: "mafia"; state: mafia.MafiaState }
+  | { id: "mafiaApp"; state: mafia.auto.AppState }
+  | { id: "dakheel"; state: dakheel.DakheelState }
+  | { id: "seenJeem"; state: sj.SJState }
+  | { id: "fillList"; state: fl.FLState }
+  | { id: "secretHitler"; state: sh.SHState }
+  | { id: "boardQuiz"; state: bq.BQState }
+  | { id: "charades"; state: ch.CharadesState }
+  | { id: "whoAmI"; state: wai.WAIState }
+  | { id: "drawing"; state: dr.DrawState }
+  | { id: "wordChain"; state: wc.WordChainState }
+  | { id: "fiveRight"; state: fr.FiveState }
+  | { id: "scale"; state: sc.ScaleState }
+  | { id: "oneHint"; state: oh.HintState }
+  | { id: "auction"; state: au.AuctionState }
+  | { id: "cipher"; state: cp.CipherState }
+  | { id: "letters"; state: lt.LettersState };
+
+export type GameOf<I extends GameId> = Extract<Game, { id: I }>;
+export type Player = { id: string; name: string };
+export type SetupResult = { ok: true; game: Game } | { ok: false; error: string };
+
+export interface SetupInput {
+  players: Player[];
+  config: Record<string, unknown>;
+  rng: Rng;
+  now: number;
+  // Questions and words this lobby's logged-in players have already seen. Only read when usesSeen is true.
+  seen: Set<string>;
+}
+export interface ActInput {
+  actorId: string;
+  isHost: boolean;
+  action: string;
+  payload: unknown;
+  now: number;
+  rng: () => Rng;
+}
+
+export interface GameAdapter<I extends GameId> {
+  // Does this game's setup use the seen set? If so the room loads it before the start (no D1 read otherwise).
+  readonly usesSeen: boolean;
+  setup(input: SetupInput): SetupResult;
+  act(game: GameOf<I>, input: ActInput): GameOf<I> | null;
+  playerView(game: GameOf<I>, playerId: string): unknown;
+  hostView(game: GameOf<I>): unknown;
+  isDone(game: GameOf<I>): boolean;
+  // Keys of the questions, words, cards, prompts, lists and items the game used (stored as seen per player).
+  usedKeys(game: GameOf<I>): string[];
+}
+
+const fromResult = <I extends GameId>(id: I, r: { ok: true; state: unknown } | { ok: false; error: string }): SetupResult =>
+  r.ok ? { ok: true, game: { id, state: r.state } as Game } : { ok: false, error: r.error };
+
+// Config integer with a range and a default (the same clamp the room used before).
+function int(v: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof v === "number" ? Math.floor(v) : Number.NaN;
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+}
+
+const noKeys = () => [] as string[];
+
+export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
+  mafia: {
+    usesSeen: false,
+    setup({ players, config: c, rng }) {
+      const counts = mafia.normaliseCounts(c.counts);
+      if (c.mode === "app") {
+        const r = mafia.auto.setup(players, counts, mafia.auto.parseRules(c.rules), rng);
+        return r.ok ? { ok: true, game: { id: "mafiaApp", state: r.state } } : { ok: false, error: r.error };
+      }
+      const r = mafia.setup(players, { counts, narratorId: String(c.narratorId ?? "") }, rng);
+      return r.ok ? { ok: true, game: { id: "mafia", state: r.state } } : { ok: false, error: r.error };
+    },
+    act: (g, { actorId, action, payload }) => {
+      const next = mafia.act(g.state, actorId, action, payload);
+      return next ? { id: "mafia", state: next } : null;
+    },
+    playerView: (g, id) => mafia.playerView(g.state, id),
+    hostView: (g) => mafia.hostView(g.state),
+    isDone: (g) => !!g.state.ended,
+    usedKeys: noKeys,
+  },
+  mafiaApp: {
+    usesSeen: false,
+    // Started as "mafia" with mode "app"; never started directly.
+    setup: () => ({ ok: false, error: "not_allowed" }),
+    act: (g, { actorId, isHost, action, payload, now, rng }) => {
+      const next = mafia.auto.act(g.state, actorId, isHost, action, payload, { now, rng: rng() });
+      return next ? { id: "mafiaApp", state: next } : null;
+    },
+    playerView: (g, id) => mafia.auto.playerView(g.state, id),
+    hostView: (g) => mafia.auto.hostView(g.state),
+    isDone: (g) => g.state.phase === "ended",
+    usedKeys: noKeys,
+  },
+  dakheel: {
+    usesSeen: true,
+    setup({ players, config: c, rng, now, seen }) {
+      return fromResult("dakheel", dakheel.setup(players, {
+        categoryId: typeof c.categoryId === "string" ? c.categoryId : undefined,
+        spies: int(c.spies, 1, 20, 1),
+        seconds: int(c.seconds, 60, 900, 120),
+      }, rng, now, seen));
+    },
+    act: (g, { actorId, isHost, action, payload }) => {
+      const next = dakheel.act(g.state, actorId, isHost, action, payload);
+      return next ? { id: "dakheel", state: next } : null;
+    },
+    playerView: (g, id) => dakheel.playerView(g.state, id),
+    hostView: (g) => dakheel.hostView(g.state),
+    isDone: (g) => !!g.state.revealed,
+    usedKeys: (g) => { const k = dakheel.usedItemKey(g.state); return k ? [k] : []; },
+  },
+  seenJeem: {
+    usesSeen: true,
+    setup: ({ players, config, rng, now, seen }) => fromResult("seenJeem", sj.setup(players, sj.parseConfig(config), rng, now, seen)),
+    act: (g, { actorId, isHost, action, payload, now, rng }) => {
+      const next = sj.act(g.state, actorId, isHost, action, payload, { now, rng: rng() });
+      return next ? { id: "seenJeem", state: next } : null;
+    },
+    playerView: (g, id) => sj.playerView(g.state, id),
+    hostView: (g) => sj.hostView(g.state),
+    isDone: (g) => g.state.round === "done",
+    usedKeys: (g) => sj.questionsUsed(g.state),
+  },
+  fillList: {
+    usesSeen: true,
+    setup: ({ players, config, rng, now, seen }) => fromResult("fillList", fl.setup(players, fl.parseConfig(config), rng, now, seen)),
+    act: (g, { actorId, isHost, action, payload, now, rng }) => {
+      const next = fl.act(g.state, actorId, isHost, action, payload, { now, rng: rng() });
+      return next ? { id: "fillList", state: next } : null;
+    },
+    playerView: (g, id) => fl.playerView(g.state, id),
+    hostView: (g) => fl.hostView(g.state),
+    isDone: (g) => g.state.stage === "done",
+    usedKeys: (g) => g.state.listIds.map(fl.listKey),
+  },
+  secretHitler: {
+    usesSeen: false,
+    setup: ({ players, config, rng }) => fromResult("secretHitler", sh.setup(players, sh.parseConfig(config), rng)),
+    act: (g, { actorId, isHost, action, payload, rng }) => {
+      const next = sh.act(g.state, actorId, isHost, action, payload, { rng: rng() });
+      return next ? { id: "secretHitler", state: next } : null;
+    },
+    playerView: (g, id) => sh.playerView(g.state, id),
+    hostView: (g) => sh.hostView(g.state),
+    isDone: (g) => g.state.phase === "ended",
+    usedKeys: noKeys,
+  },
+  boardQuiz: {
+    usesSeen: true,
+    setup: ({ players, config, rng, seen }) => fromResult("boardQuiz", bq.setup(players, bq.parseConfig(config), rng, seen)),
+    act: (g, { actorId, isHost, action, payload, now }) => {
+      const next = bq.act(g.state, actorId, isHost, action, payload, { now });
+      return next ? { id: "boardQuiz", state: next } : null;
+    },
+    playerView: (g, id) => bq.playerView(g.state, id),
+    hostView: (g) => bq.hostView(g.state),
+    isDone: (g) => !!g.state.done,
+    usedKeys: (g) => bq.questionsUsed(g.state),
+  },
+  charades: {
+    usesSeen: true,
+    setup: ({ players, config, rng, seen }) => fromResult("charades", ch.setup(players, ch.parseConfig(config), rng, seen)),
+    act: (g, { actorId, isHost, action, payload, now }) => {
+      const next = ch.act(g.state, actorId, isHost, action, payload, { now });
+      return next ? { id: "charades", state: next } : null;
+    },
+    playerView: (g, id) => ch.playerView(g.state, id),
+    hostView: (g) => ch.hostView(g.state),
+    isDone: (g) => !!g.state.done,
+    usedKeys: (g) => g.state.used,
+  },
+  whoAmI: {
+    usesSeen: true,
+    setup: ({ players, config, rng, seen }) => fromResult("whoAmI", wai.setup(players, wai.parseConfig(config), rng, seen)),
+    act: (g, { actorId, isHost, action, payload, now, rng }) => {
+      const next = wai.act(g.state, actorId, isHost, action, payload, { rng: rng(), now });
+      return next ? { id: "whoAmI", state: next } : null;
+    },
+    playerView: (g, id) => wai.playerView(g.state, id),
+    hostView: (g) => wai.hostView(g.state),
+    isDone: (g) => !!g.state.done,
+    usedKeys: (g) => g.state.used,
+  },
+  drawing: {
+    usesSeen: true,
+    setup: ({ players, config, rng, now, seen }) => fromResult("drawing", dr.setup(players, dr.parseConfig(config), rng, now, seen)),
+    act: (g, { actorId, isHost, action, payload, now }) => {
+      const next = dr.act(g.state, actorId, isHost, action, payload, { now });
+      return next ? { id: "drawing", state: next } : null;
+    },
+    playerView: (g, id) => dr.playerView(g.state, id),
+    hostView: (g) => dr.hostView(g.state),
+    isDone: (g) => !!g.state.done,
+    usedKeys: (g) => g.state.used,
+  },
+  wordChain: {
+    usesSeen: false,
+    setup: ({ players, config, now }) => fromResult("wordChain", wc.setup(players, wc.parseConfig(config), now)),
+    act: (g, { actorId, isHost, action, payload, now }) => {
+      const next = wc.act(g.state, actorId, isHost, action, payload, { now });
+      return next ? { id: "wordChain", state: next } : null;
+    },
+    playerView: (g, id) => wc.playerView(g.state, id),
+    hostView: (g) => wc.hostView(g.state),
+    isDone: (g) => !!g.state.done,
+    usedKeys: noKeys,
+  },
+  fiveRight: {
+    usesSeen: true,
+    setup: ({ players, config, rng, now, seen }) => fromResult("fiveRight", fr.setup(players, fr.parseConfig(config), rng, now, seen)),
+    act: (g, { actorId, isHost, action, payload, now }) => {
+      const next = fr.act(g.state, actorId, isHost, action, payload, { now });
+      return next ? { id: "fiveRight", state: next } : null;
+    },
+    playerView: (g, id) => fr.playerView(g.state, id),
+    hostView: (g) => fr.hostView(g.state),
+    isDone: (g) => g.state.stage === "done",
+    usedKeys: (g) => g.state.prompts.map(fr.promptKey),
+  },
+  scale: {
+    usesSeen: false,
+    setup: ({ players, config, rng }) => fromResult("scale", sc.setup(players, sc.parseConfig(config), rng)),
+    act: (g, { actorId, isHost, action, payload, now }) => {
+      const next = sc.act(g.state, actorId, isHost, action, payload, { now });
+      return next ? { id: "scale", state: next } : null;
+    },
+    playerView: (g, id) => sc.playerView(g.state, id),
+    hostView: (g) => sc.hostView(g.state),
+    isDone: (g) => !!g.state.done,
+    usedKeys: noKeys,
+  },
+  oneHint: {
+    usesSeen: true,
+    setup: ({ players, config, rng, seen }) => fromResult("oneHint", oh.setup(players, oh.parseConfig(config), rng, seen)),
+    act: (g, { actorId, isHost, action, payload, now }) => {
+      const next = oh.act(g.state, actorId, isHost, action, payload, { now });
+      return next ? { id: "oneHint", state: next } : null;
+    },
+    playerView: (g, id) => oh.playerView(g.state, id),
+    hostView: (g) => oh.hostView(g.state),
+    isDone: (g) => !!g.state.done,
+    usedKeys: (g) => oh.usedWordKeys(g.state),
+  },
+  auction: {
+    usesSeen: false,
+    setup: ({ players, config, rng, now }) => fromResult("auction", au.setup(players, au.parseConfig(config), rng, now)),
+    act: (g, { actorId, isHost, action, payload, now }) => {
+      const next = au.act(g.state, actorId, isHost, action, payload, { now });
+      return next ? { id: "auction", state: next } : null;
+    },
+    playerView: (g, id) => au.playerView(g.state, id),
+    hostView: (g) => au.hostView(g.state),
+    isDone: (g) => g.state.stage === "done",
+    usedKeys: noKeys,
+  },
+  cipher: {
+    usesSeen: true,
+    setup: ({ players, config, rng, now, seen }) => fromResult("cipher", cp.setup(players, cp.parseConfig(config), rng, now, seen)),
+    act: (g, { actorId, isHost, action, payload, now }) => {
+      const next = cp.act(g.state, actorId, isHost, action, payload, { now });
+      return next ? { id: "cipher", state: next } : null;
+    },
+    playerView: (g, id) => cp.playerView(g.state, id),
+    hostView: (g) => cp.hostView(g.state),
+    isDone: (g) => !!g.state.done,
+    usedKeys: (g) => g.state.used,
+  },
+  letters: {
+    usesSeen: false,
+    setup: ({ players, config, rng, now }) => fromResult("letters", lt.setup(players, rng, lt.parseConfig(config), now)),
+    act: (g, { actorId, isHost, action, payload, now, rng }) => {
+      const next = lt.act(g.state, actorId, action, payload, { dictionary: lt.DICTIONARY, now, isHost, rng: rng() });
+      return next ? { id: "letters", state: next } : null;
+    },
+    playerView: (g, id) => lt.playerView(g.state, id),
+    hostView: (g) => lt.hostView(g.state),
+    isDone: (g) => !!g.state.done,
+    usedKeys: noKeys,
+  },
+};
+
+// Used by the room. The adapter for a game's id is the one whose state type is that game's, so the casts at this
+// boundary only undo TypeScript's loss of that link; REGISTRY itself is fully typed.
+type AnyAdapter = GameAdapter<GameId>;
+export const adapterFor = (game: Game): AnyAdapter => REGISTRY[game.id] as unknown as AnyAdapter;
+export const playerViewOf = (game: Game, id: string): unknown => adapterFor(game).playerView(game as never, id);
+export const hostViewOf = (game: Game): unknown => adapterFor(game).hostView(game as never);
+export const isDoneGame = (game: Game): boolean => adapterFor(game).isDone(game as never);
+export const usedKeysOfGame = (game: Game): string[] => adapterFor(game).usedKeys(game as never);
