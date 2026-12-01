@@ -11,14 +11,14 @@ export type Phase = "nominate" | "vote" | "president" | "chancellor" | "veto" | 
 
 // Classic names only (owner decision). The veto power can be switched off (design: setups, Secret Hitler).
 export interface SHConfig { theme: "classic"; veto?: boolean } // veto missing = on (older saved games)
-export const DEFAULT_CONFIG: SHConfig = { theme: "classic", veto: true };
+const DEFAULT_CONFIG: SHConfig = { theme: "classic", veto: true };
 export const parseConfig = (raw: unknown): SHConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   return { theme: "classic", veto: typeof r.veto === "boolean" ? r.veto : true };
 };
 
-export const MIN_PLAYERS = 5;
-export const MAX_PLAYERS = 10;
+const MIN_PLAYERS = 5;
+const MAX_PLAYERS = 10;
 
 // Liberals / Fascists (+ Hitler) by player count.
 const ROLE_COUNTS: Record<number, [number, number]> = { 5: [3, 1], 6: [4, 1], 7: [4, 2], 8: [5, 2], 9: [5, 3], 10: [6, 3] };
@@ -32,7 +32,7 @@ export function powerFor(playerCount: number, fascistPolicies: number): Power | 
   return board[fascistPolicies - 1] ?? null;
 }
 
-export const partyOf = (role: Role): Party => (role === "liberal" ? "liberal" : "fascist");
+const partyOf = (role: Role): Party => (role === "liberal" ? "liberal" : "fascist");
 
 export interface SHState {
   config: SHConfig;

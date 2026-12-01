@@ -4,10 +4,10 @@ import { normaliseAnswer } from "@pingo/engine";
 // last letter of the word before it, and no word may repeat. A wrong or repeated word costs a life. The last player
 // with lives left wins. Words are checked by rule only. Each turn has a time limit; running out costs a life.
 
-export const LIVES = 3;
+const LIVES = 3;
 // Settings (design: setups, Word chain): lives, turn time, and the loose last-letter rule.
 export interface WCConfig { lives: number; turnSeconds: number; loose: boolean }
-export const DEFAULT_CONFIG: WCConfig = { lives: LIVES, turnSeconds: 12, loose: true };
+const DEFAULT_CONFIG: WCConfig = { lives: LIVES, turnSeconds: 12, loose: true };
 export const parseConfig = (raw: unknown): WCConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const clamp = (v: unknown, min: number, max: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d);

@@ -8,7 +8,7 @@ import { unseenFirst } from "@pingo/engine";
 
 // category: "all" = every word; otherwise only words of that category (design: setups, Drawing).
 export type DrawCategory = "all" | WordCategory;
-export const CATEGORIES: DrawCategory[] = ["all", "food", "house", "animals", "actions"];
+const CATEGORIES: DrawCategory[] = ["all", "food", "house", "animals", "actions"];
 // hint: at half time, the guessers see the first letter of the word (design: default on).
 export interface DrawConfig { rounds: number; seconds: number; category?: DrawCategory; hint?: boolean }
 export const parseConfig = (raw: unknown): DrawConfig => {
@@ -21,7 +21,7 @@ export const parseConfig = (raw: unknown): DrawConfig => {
 export type Point = [number, number];
 // Pen colours (design: drawing): ink, red, green, gold, and the eraser (paper colour). Missing = ink.
 export type StrokeColor = "ink" | "red" | "green" | "gold" | "erase";
-export const STROKE_COLORS: StrokeColor[] = ["ink", "red", "green", "gold", "erase"];
+const STROKE_COLORS: StrokeColor[] = ["ink", "red", "green", "gold", "erase"];
 export interface Stroke { points: Point[]; color?: StrokeColor }
 // ARCH-029: the most points one round may store. The whole game is saved after every action, so this bounds that write
 // (about 140 KB of JSON at most). A round of 180 s of drawing is well under this.

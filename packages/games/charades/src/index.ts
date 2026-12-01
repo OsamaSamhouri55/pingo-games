@@ -7,7 +7,7 @@ export type { Word, WordCategory };
 // مثّل (charades): two teams. On its turn, one player of the team sees a secret word on their phone and acts it out
 // without speaking. The team guesses aloud; the host marks a correct guess (one point). Everyone else never sees the word.
 
-export const TEAM_COUNT = 2;
+const TEAM_COUNT = 2;
 // guessMode: "aloud" = the team shouts guesses and the host marks them; "typed" = the team types guesses on their
 // phones and a right one scores at once (the host can still mark or skip).
 export type GuessMode = "aloud" | "typed";

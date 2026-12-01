@@ -29,11 +29,11 @@ export type Stage = "talking" | "vote" | "revealed";
 // Discussion time: `seconds` (design: setups, Al-Dakheel; default 120). `minutes` is still read for older callers.
 export interface DakheelConfig { categoryId?: string; spies?: number; seconds?: number; minutes?: number }
 
-export const MIN_PLAYERS = 3;
-export const MAX_PLAYERS = 20;
+const MIN_PLAYERS = 3;
+const MAX_PLAYERS = 20;
 
 // Key used to remember a word as seen.
-export const itemKey = (w: Word) => "dakheel:" + w.en;
+const itemKey = (w: Word) => "dakheel:" + w.en;
 // The key of the word this saved round used (null if the category is unknown).
 export const usedItemKey = (s: DakheelState): string | null => {
   const c = CATEGORIES.find((x) => x.id === s.categoryId);
@@ -66,7 +66,7 @@ export function setup(players: DakheelPlayer[], config: DakheelConfig, rng: Rng,
 // The host (the TV) reveals the spy and the word at the end of the round.
 // The vote: a player is eliminated only with more than half of the votes cast. If that player is a spy, the citizens win;
 // otherwise (wrong person, a tie, or no majority) the spies win.
-export function tally(s: DakheelState): { accusedId: string | null; counts: Record<string, number> } {
+function tally(s: DakheelState): { accusedId: string | null; counts: Record<string, number> } {
   const counts: Record<string, number> = {};
   for (const target of Object.values(s.votes ?? {})) counts[target] = (counts[target] ?? 0) + 1;
   const cast = Object.values(s.votes ?? {}).length;
@@ -179,4 +179,4 @@ export function playerView(s: DakheelState, id: string): DakheelPlayerView | Dak
   return spy ? base : { ...base, word: category(s).items[s.itemIndex] };
 }
 
-export const maxSpies = (playerCount: number) => Math.max(1, playerCount - 2);
+const maxSpies = (playerCount: number) => Math.max(1, playerCount - 2);

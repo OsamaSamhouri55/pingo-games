@@ -6,13 +6,13 @@ import { WORDS, type Word } from "./words";
 // any two clues that match, and any clue that is the word itself, are removed. The guesser then guesses.
 // Score: one point for each correct guess.
 
-export const MIN_PLAYERS = 3;
-export const MAX_ROUNDS = 10;
+const MIN_PLAYERS = 3;
+const MAX_ROUNDS = 10;
 // hints: one-word clues each non-guesser gives per round (1 to 3). guessSeconds: the time to guess (30, 45 or 60).
 // teams: 0 = everyone plays together (the design default); 2 = two teams take turns guessing and score separately;
 // everyone else still gives clues, whichever team they are on.
 export interface HintConfig { rounds: number; hints: number; guessSeconds: number; teams: 0 | 2 }
-export const GUESS_SECONDS = [30, 45, 60] as const;
+const GUESS_SECONDS = [30, 45, 60] as const;
 export const parseConfig = (raw: unknown): HintConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const n = typeof r.rounds === "number" && Number.isFinite(r.rounds) ? Math.round(r.rounds) : 5;

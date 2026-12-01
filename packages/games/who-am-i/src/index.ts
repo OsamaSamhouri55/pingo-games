@@ -8,7 +8,7 @@ import { CARDS, type Card, type CardCategory } from "./cards";
 // Settings (design: setups, Who am I): rounds, a card category ("all" = every card), and the guess time: how long a
 // player has to say their answer after pressing "I know". Running out counts as a wrong guess.
 export type WAICategory = "all" | CardCategory;
-export const CATEGORIES: WAICategory[] = ["all", "people", "things", "places", "animals"];
+const CATEGORIES: WAICategory[] = ["all", "people", "things", "places", "animals"];
 // askMode: "aloud" = questions and guesses out loud, the host judges; "typed" = questions are sent to a player who
 // answers Yes or No on their phone, and the guess is typed and checked against the card (the host can still judge).
 export type AskMode = "aloud" | "typed";
@@ -49,7 +49,7 @@ export interface WAIState {
 
 export type SetupResult = { ok: true; state: WAIState } | { ok: false; error: "too_few_players" };
 
-export const cardKey = (c: Card) => "card:" + c.en;
+const cardKey = (c: Card) => "card:" + c.en;
 
 function deal(players: { id: string }[], rng: Rng, avoid: ReadonlySet<string>, pool: Card[]): Record<string, Card> {
   // a small category is topped up from every card, so each player still gets a different card

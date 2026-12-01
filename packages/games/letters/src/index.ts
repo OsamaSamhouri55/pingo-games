@@ -6,17 +6,17 @@ import { TILES, POINTS } from "./tiles";
 // first word, and using all seven tiles earns 10 extra points. The game ends when a player has used all tiles and
 // the bag is empty, or after everyone has passed twice.
 
-export const SIZE = 15;
+const SIZE = 15;
 export const CENTER = 7;
-export const RACK = 7;
-export const BINGO = 10;
+const RACK = 7;
+const BINGO = 10;
 
 export type Board = (string | null)[][];
 export interface Placement { row: number; col: number; ch: string }
 // Settings (design: setups, Letters): turn time and the dictionary check. 2 to 4 players.
-export const MAX_PLAYERS = 4;
+const MAX_PLAYERS = 4;
 export interface LettersConfig { turnSeconds: number; dictionary: boolean }
-export const DEFAULT_CONFIG: LettersConfig = { turnSeconds: 90, dictionary: true };
+const DEFAULT_CONFIG: LettersConfig = { turnSeconds: 90, dictionary: true };
 export const parseConfig = (raw: unknown): LettersConfig => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const n = typeof r.turnSeconds === "number" && Number.isFinite(r.turnSeconds) ? Math.round(r.turnSeconds) : 90;
@@ -41,7 +41,7 @@ export interface LettersState {
 
 export type SetupResult = { ok: true; state: LettersState } | { ok: false; error: "too_few_players" | "too_many_players" };
 
-export function freshBag(rng: Rng): string[] {
+function freshBag(rng: Rng): string[] {
   return rng.shuffle(TILES.flatMap((t) => Array.from({ length: t.count }, () => t.ch)));
 }
 
