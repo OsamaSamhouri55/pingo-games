@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STRINGS } from "./i18n";
+import { START_GAME_IDS } from "@pingo/shared";
 import { GAMES } from "./games-catalog";
 
 describe("games catalog", () => {
@@ -12,5 +13,8 @@ describe("games catalog", () => {
       expect(STRINGS.ar[g.id], g.id).toBe(g.name.ar);
       expect(STRINGS.en[g.id], g.id).toBe(g.name.en);
     }
+  });
+  it("covers exactly the games a host can start (one list, ARCH-001)", () => {
+    expect(new Set(GAMES.map((g) => g.id))).toEqual(new Set(START_GAME_IDS));
   });
 });

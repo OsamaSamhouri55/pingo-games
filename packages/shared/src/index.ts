@@ -9,6 +9,17 @@ export const RoomCode = z
   .length(ROOM_CODE_LENGTH)
   .regex(new RegExp(`^[${ROOM_CODE_ALPHABET}]+$`));
 
+// The games a host can start, in the order the picker shows them. This is the one list: the start message, the
+// web catalog and the tests all use it (ARCH-001). Changing it changes the wire protocol.
+export const START_GAME_IDS = [
+  "mafia", "dakheel", "seenJeem", "fillList", "secretHitler", "boardQuiz", "charades", "whoAmI", "drawing", "wordChain",
+  "fiveRight", "letters", "scale", "oneHint", "auction", "cipher",
+] as const;
+export type StartGameId = (typeof START_GAME_IDS)[number];
+// Every game the server runs: the start list plus mafiaApp (the app-narrated Mafia, started as "mafia" with mode "app").
+export const GAME_IDS = [...START_GAME_IDS, "mafiaApp"] as const;
+export type GameId = (typeof GAME_IDS)[number];
+
 // Client -> server messages (PLAN.md section 3).
 export const ClientMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("join"), name: z.string().min(1).max(16), token: z.string().uuid().optional() }),
@@ -17,7 +28,7 @@ export const ClientMessage = z.discriminatedUnion("type", [
   // The TV/laptop screen: watches the room without a seat; the creator's screen claims host.
   z.object({ type: z.literal("watch"), token: z.string().uuid(), claimHost: z.boolean().optional() }),
   // Host starts a game with its settings; the game module validates the config.
-  z.object({ type: z.literal("start"), game: z.enum(["mafia", "dakheel", "seenJeem", "fillList", "secretHitler", "boardQuiz", "charades", "whoAmI", "drawing", "wordChain", "fiveRight", "letters", "scale", "oneHint", "auction", "cipher"]), config: z.record(z.unknown()).default({}) }),
+  z.object({ type: z.literal("start"), game: z.enum(START_GAME_IDS), config: z.record(z.unknown()).default({}) }),
   z.object({ type: z.literal("endGame") }),
   z.object({ type: z.literal("ping") }),
 ]);
