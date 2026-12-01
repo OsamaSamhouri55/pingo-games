@@ -18,7 +18,7 @@ import * as oh from "@pingo/game-one-hint";
 import * as au from "@pingo/game-auction";
 import * as cp from "@pingo/game-cipher";
 import * as lt from "@pingo/game-letters";
-import { actOn, hostViewOf, isDoneGame, playerViewOf, usedKeysOfGame, type Game } from "./games";
+import { actOn, hostViewOf, isDoneGame, playerViewOf, REGISTRY, usedKeysOfGame, type Game } from "./games";
 
 // One Durable Object per room (WebSocket Hibernation API). The server is the referee:
 // lobby and game state are saved after every change, and every socket gets only its own view.
@@ -280,85 +280,12 @@ export class Room {
     if (msg.type === "start") {
       if (!isHost) return this.send(ws, { type: "error", message: "not_allowed" });
       const players = lobby.players.map((p) => ({ id: p.playerId, name: p.name }));
-      const rng = createRng(seed());
-      if (msg.game === "mafia") {
-        const c = msg.config as Record<string, unknown>;
-        const counts = mafia.normaliseCounts(c.counts);
-        if (c.mode === "app") {
-          const r = mafia.auto.setup(players, counts, mafia.auto.parseRules(c.rules), rng);
-          if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-          await this.saveGame({ id: "mafiaApp", state: r.state });
-        } else {
-          const r = mafia.setup(players, { counts, narratorId: String(c.narratorId ?? "") }, rng);
-          if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-          await this.saveGame({ id: "mafia", state: r.state });
-        }
-      } else if (msg.game === "letters") {
-        const r = lt.setup(players, rng, lt.parseConfig(msg.config), Date.now());
-        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-        await this.saveGame({ id: "letters", state: r.state });
-      } else if (msg.game === "cipher") {
-        const r = cp.setup(players, cp.parseConfig(msg.config), rng, Date.now(), await this.seenFor(lobby));
-        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-        await this.saveGame({ id: "cipher", state: r.state });
-      } else if (msg.game === "auction") {
-        const r = au.setup(players, au.parseConfig(msg.config), rng, Date.now());
-        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-        await this.saveGame({ id: "auction", state: r.state });
-      } else if (msg.game === "oneHint") {
-        const r = oh.setup(players, oh.parseConfig(msg.config), rng, await this.seenFor(lobby));
-        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-        await this.saveGame({ id: "oneHint", state: r.state });
-      } else if (msg.game === "scale") {
-        const r = sc.setup(players, sc.parseConfig(msg.config), rng);
-        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-        await this.saveGame({ id: "scale", state: r.state });
-      } else if (msg.game === "fiveRight") {
-        const r = fr.setup(players, fr.parseConfig(msg.config), rng, Date.now(), await this.seenFor(lobby));
-        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-        await this.saveGame({ id: "fiveRight", state: r.state });
-      } else if (msg.game === "wordChain") {
-        const r = wc.setup(players, wc.parseConfig(msg.config), Date.now());
-        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-        await this.saveGame({ id: "wordChain", state: r.state });
-      } else if (msg.game === "drawing") {
-        const r = dr.setup(players, dr.parseConfig(msg.config), rng, Date.now(), await this.seenFor(lobby));
-        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-        await this.saveGame({ id: "drawing", state: r.state });
-      } else if (msg.game === "whoAmI") {
-        const r = wai.setup(players, wai.parseConfig(msg.config), rng, await this.seenFor(lobby));
-        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-        await this.saveGame({ id: "whoAmI", state: r.state });
-      } else if (msg.game === "charades") {
-        const r = ch.setup(players, ch.parseConfig(msg.config), rng, await this.seenFor(lobby));
-        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-        await this.saveGame({ id: "charades", state: r.state });
-      } else if (msg.game === "boardQuiz") {
-        const r = bq.setup(players, bq.parseConfig(msg.config), rng, await this.seenFor(lobby));
-        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-        await this.saveGame({ id: "boardQuiz", state: r.state });
-      } else if (msg.game === "secretHitler") {
-        const r = sh.setup(players, sh.parseConfig(msg.config), rng);
-        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-        await this.saveGame({ id: "secretHitler", state: r.state });
-      } else if (msg.game === "fillList") {
-        const r = fl.setup(players, fl.parseConfig(msg.config), rng, Date.now(), await this.seenFor(lobby));
-        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-        await this.saveGame({ id: "fillList", state: r.state });
-      } else if (msg.game === "seenJeem") {
-        const r = sj.setup(players, sj.parseConfig(msg.config), rng, Date.now(), await this.seenFor(lobby));
-        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-        await this.saveGame({ id: "seenJeem", state: r.state });
-      } else if (msg.game === "dakheel") {
-        const c = msg.config as Record<string, unknown>;
-        const r = dakheel.setup(players, {
-          categoryId: typeof c.categoryId === "string" ? c.categoryId : undefined,
-          spies: int(c.spies, 1, 20, 1),
-          seconds: int(c.seconds, 60, 900, 120),
-        }, rng, Date.now(), await this.seenFor(lobby));
-        if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-        await this.saveGame({ id: "dakheel", state: r.state });
-      }
+      const adapter = REGISTRY[msg.game];
+      // Only games whose setup reads the seen set load it (no D1 read for the others).
+      const seen = adapter.usesSeen ? await this.seenFor(lobby) : new Set<string>();
+      const r = adapter.setup({ players, config: msg.config, rng: createRng(seed()), now: Date.now(), seen });
+      if (!r.ok) return this.send(ws, { type: "error", message: r.error });
+      await this.saveGame(r.game);
       return this.broadcast();
     }
 
