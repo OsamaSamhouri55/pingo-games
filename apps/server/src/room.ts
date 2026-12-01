@@ -142,6 +142,11 @@ export class Room {
       .bind(historyId, game.id, lobby.roomCode,
         JSON.stringify(lobby.players.map((p) => ({ name: p.name, userId: loggedIn.has(p.playerId) ? p.playerId : null }))), Date.now(),
         rows ? JSON.stringify(rows) : null).run();
+    // One row per seat (ARCH-006). Keyed by the history id, so a retry after a failed write adds nothing twice.
+    const seats = lobby.players.map((p, seat) =>
+      this.env.DB.prepare("INSERT OR IGNORE INTO saved_game_players (saved_game_id, seat, name, user_id) VALUES (?, ?, ?, ?)")
+        .bind(historyId, seat, p.name, loggedIn.has(p.playerId) ? p.playerId : null));
+    if (seats.length > 0) await this.env.DB.batch(seats);
     const keys = loggedIn.size > 0 ? this.usedKeysOf(game) : [];
     if (keys.length > 0) {
       const stmts = [...loggedIn].flatMap((uid) => keys.map((q) => this.env.DB.prepare("INSERT OR IGNORE INTO seen_questions (user_id, question_id) VALUES (?, ?)").bind(uid, q)));
