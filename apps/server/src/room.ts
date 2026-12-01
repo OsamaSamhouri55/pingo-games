@@ -2,7 +2,7 @@ import { ClientMessage, standings, type ServerMessage } from "@pingo/shared";
 import {
   canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
-import { actOn, hostViewOf, isDoneGame, playerViewOf, REGISTRY, usedKeysOfGame, type Game } from "./games";
+import { actOn, deadlineOfGame, hostViewOf, isDoneGame, playerViewOf, REGISTRY, usedKeysOfGame, type Game } from "./games";
 import { loadSeen, recordSeen } from "./seen";
 
 // One Durable Object per room (WebSocket Hibernation API). The server is the referee:
@@ -47,6 +47,29 @@ export class Room {
     this.game = game;
     if (game) await this.state.storage.put({ [GAME_KEY]: game, [LAST_ACTIVE_KEY]: Date.now() });
     else await this.state.storage.delete(GAME_KEY);
+    await this.scheduleTimer(game);
+  }
+
+  // One alarm per room, at the running round's deadline (ARCH-020). No timed round, no alarm.
+  private async scheduleTimer(game: Game | null): Promise<void> {
+    const at = game ? deadlineOfGame(game) : null;
+    if (at !== null) await this.state.storage.setAlarm(at);
+    else await this.state.storage.deleteAlarm();
+  }
+
+  // The deadline passed: the server ends the round, as the host would, without waiting for a client's timeout report.
+  // The game's own clock check decides whether the timeout is valid; a refused timeout starts no new timer.
+  async alarm(): Promise<void> {
+    const game = await this.loadGame();
+    if (!game) return;
+    const at = deadlineOfGame(game);
+    if (at === null) return;
+    if (Date.now() < at) { await this.state.storage.setAlarm(at); return; }
+    const lobby = await this.load();
+    const next = actOn(game, { actorId: lobby.hostId ?? "", isHost: true, action: "timeout", payload: undefined, now: Date.now(), rng: () => createRng(seed()) });
+    if (!next) { await this.state.storage.deleteAlarm(); return; }
+    await this.saveGame(next);
+    await this.broadcast();
   }
 
   // A room nobody has used for 12 hours starts fresh, so old codes never block a new room.
