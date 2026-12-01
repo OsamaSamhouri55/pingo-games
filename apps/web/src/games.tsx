@@ -40,7 +40,6 @@ import { STRINGS, type Lang } from "./lib/i18n";
 // The host picker (plan: docs/plans/host-picker.md). State A: a grid of game cards with covers. State B: only the
 // chosen game's settings, the start button and "Change game".
 import { GAMES, type GameId } from "./lib/games-catalog";
-import hostSettings from "./lib/host-settings.json";
 import { BQ_ICONS } from "./lib/board-quiz-icons";
 import { SetupFor } from "./setup";
 import { Strings, LobbyPlayer, Send, Name, MAFIA_TEAM } from "./setup/shared";

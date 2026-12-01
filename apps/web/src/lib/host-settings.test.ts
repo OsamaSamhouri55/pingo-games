@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import settings from "./host-settings.json";
 import { GAMES } from "./games-catalog";
+import { settingsFor } from "./host-settings-lookup";
 
 const iconDir = join(__dirname, "../../public/host/icons");
 
@@ -19,6 +20,12 @@ describe("host game settings", () => {
   it("uses only icons that exist in the host icon folder", () => {
     for (const g of settings.games) for (const grp of g.groups) for (const o of (grp as { options?: { icon?: string }[] }).options ?? []) {
       if (o.icon) expect(existsSync(join(iconDir, `${o.icon}.svg`)), o.icon).toBe(true);
+    }
+  });
+  // ARCH-028: the setup screens read these entries by slug. A renamed or missing slug fails here, not on app load.
+  it("has the entry each setup screen reads", () => {
+    for (const slug of ["mafia", "drawing", "who-am-i", "fill-list", "al-dakheel"]) {
+      expect(() => settingsFor(slug), slug).not.toThrow();
     }
   });
 });
