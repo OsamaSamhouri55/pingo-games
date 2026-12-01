@@ -18,7 +18,7 @@ import * as oh from "@pingo/game-one-hint";
 import * as au from "@pingo/game-auction";
 import * as cp from "@pingo/game-cipher";
 import * as lt from "@pingo/game-letters";
-import { hostViewOf, playerViewOf, type Game } from "./games";
+import { hostViewOf, isDoneGame, playerViewOf, usedKeysOfGame, type Game } from "./games";
 
 // One Durable Object per room (WebSocket Hibernation API). The server is the referee:
 // lobby and game state are saved after every change, and every socket gets only its own view.
@@ -40,27 +40,6 @@ function int(v: unknown, min: number, max: number, fallback: number): number {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 }
 
-// Has this game reached its end? (each game keeps its finished flag in a different field)
-function gameDone(g: Game): boolean {
-  const s = g.state as unknown as Record<string, unknown>;
-  switch (g.id) {
-    case "seenJeem": return s.round === "done";
-    case "fillList": return s.stage === "done";
-    case "fiveRight": return s.stage === "done";
-    case "auction": return s.stage === "done";
-    case "secretHitler": case "mafiaApp": return s.phase === "ended";
-    // Human-narrated Mafia and Al-Dakheel were never saved: they had no done check (QA-009, ARCH-003).
-    case "mafia": return !!s.ended;
-    case "dakheel": return !!s.revealed;
-    case "boardQuiz": case "charades": case "whoAmI": case "drawing": case "wordChain": case "letters": case "scale": case "oneHint": case "cipher": return !!s.done;
-    default: {
-      // Unreachable while every id above is listed. The type checker flags a new id here, and the game is not saved.
-      const unhandled: never = g;
-      void unhandled;
-      return false;
-    }
-  }
-}
 
 export class Room {
   private roomCode = "";
@@ -167,7 +146,7 @@ export class Room {
   // Saves a finished game once: for each logged-in player, the game is recorded and (for Answer Right) the
   // questions used are marked as seen, so they never repeat for that player.
   private async maybeFinish(lobby: Lobby, game: Game | null) {
-    if (!game || !gameDone(game)) return;
+    if (!game || !isDoneGame(game)) return;
     if (await this.state.storage.get<boolean>("finished")) return;
     const ids = lobby.players.map((p) => p.playerId);
     if (ids.length === 0) { await this.state.storage.put("finished", true); return; }
@@ -194,20 +173,7 @@ export class Room {
 
   // Keys of the questions, words, cards, prompts, lists and items a finished game used (stored as "seen" per player).
   private usedKeysOf(game: Game): string[] {
-    switch (game.id) {
-      case "seenJeem": return sj.questionsUsed(game.state);
-      case "boardQuiz": return bq.questionsUsed(game.state);
-      case "charades": return game.state.used;
-      case "cipher": return game.state.used;
-      case "drawing": return game.state.used;
-      case "whoAmI": return game.state.used;
-      case "fiveRight": return game.state.prompts.map(fr.promptKey);
-      case "oneHint": return oh.usedWordKeys(game.state);
-      case "fillList": return game.state.listIds.map(fl.listKey);
-      case "dakheel": { const k = dakheel.usedItemKey(game.state); return k ? [k] : []; }
-      case "mafia": case "mafiaApp": case "secretHitler": case "wordChain": case "letters": case "scale": case "auction": return [];
-      default: { const unhandled: never = game; void unhandled; return []; }
-    }
+    return usedKeysOfGame(game);
   }
 
   // Question ids this lobby's logged-in players have already seen.
