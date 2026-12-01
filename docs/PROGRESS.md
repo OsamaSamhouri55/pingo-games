@@ -1,6 +1,6 @@
 # Pingo progress
 
-Last updated: 29 Nov 2026 (later the same day)
+Last updated: 1 Dec 2026 (accessibility fixes, see below)
 
 ## Live (pingoapp.me)
 - Web: Cloudflare Pages project `pingo-web`, production branch `production`.
@@ -50,6 +50,16 @@ Last updated: 29 Nov 2026 (later the same day)
 ## Tests
 - All packages pass: engine 22, shared 6, games (mafia 50, board quiz 13, secret Hitler 22, seen Jeem 22, Scale 7, One Hint 7, and the rest), server 9.
 - End-to-end socket scripts in `tests/e2e` (7 scripts) pass against a local server, with each simulated player signed in as its own test account. They run locally only; live checks need Playwright.
+
+## Accessibility and Arabic (1 Dec 2026, app-assurance run 20261201-0145)
+- Fixes on branch assurance-fixes/20261201-0145 (not merged to main): The Scale markers follow RTL; team and accent text and control
+  borders pass contrast (new tokens in design-tokens.json: controlBorder, accentText, team-N-text); Arabic count nouns use the plural form
+  for each count (countOf, six CLDR forms); phone controls at 48 px; TV chips and labels at 20 px; judge and wager buttons, game inputs,
+  cipher cards and Letters squares have names; drawing has a keyboard route; settings groups and the podium read in order.
+- Still open: 10 items in App.tsx (language switch names, sign-in labels, page titles, skip link, seat menu live regions, lobby kick names)
+  wait for an unrelated uncommitted change in App.tsx; 4 items need an owner decision (landing copy outside the string table, digit
+  policy, Arabic register, typography).
+- Not verified: screen readers on real devices; Letters board at 390 px in RTL (needs a running game); design-owner sign-off on the token change.
 
 ## Known issues
 - The top bar may crowd on narrow phones (name, sign-out, status, language toggle).
