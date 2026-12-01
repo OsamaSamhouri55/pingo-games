@@ -1,19 +1,22 @@
 # Pingo progress
 
-Last updated: 29 Nov 2026 (later the same day)
+Last updated: 1 Dec 2026
 
 ## Live (pingoapp.me)
 - Web: Cloudflare Pages project `pingo-web`, production branch `production`.
 - Server: Worker `pingo-server` with the `Room` Durable Object and D1 `pingo-db`. Routes `pingoapp.me/api/*` and `/ws/*` go to the Worker.
 - Google sign-in is configured (client ID and secret set as Worker secrets; `PUBLIC_ORIGIN` = https://pingoapp.me).
-- Login rate limit is live (5 failed attempts per username or IP in 15 minutes).
+- Live versions (1 Dec): Worker `d6f12a0b` (from main `38846f4`); Pages `9b0870ce` (from main `1077605`).
+- Login rate limit is live (5 failed attempts per username or IP in 15 minutes, counted before the password is checked).
+  The owner can unlock a locked username with the admin PIN (`POST /api/admin/unlock`; the `ADMIN_PIN` Worker secret is set).
 
 ## Milestones
 - Milestone −1 (domain): done. pingoapp.me is active; www still needs redirecting to the root.
 - Milestone 0 (setup): accepted. Not done: Playwright, lint and format config.
 - Milestone 1 (platform): partly done. Done: TV host screen with code and QR, phone join, seats kept on reconnect, reconnect and heartbeat,
   kick, Arabic and English, rooms expire after 12 hours idle, accounts and sign-in, saved games per player, signed-in user shown in the top bar.
-  Not done: admin PIN, phones-only and pass-and-play modes, saved setups, remote-friends TV view, Playwright tests.
+  Not done: phones-only and pass-and-play modes, saved setups, remote-friends TV view.
+- Playwright browser suite: 32 tests, all pass (run `pnpm test:browser`; local only).
 
 ## Design plan (M0–M8, from the Pingo App Game Assets folder)
 - M0–M4 done. M5 (game screens): Mafia, Al-Dakheel, Fill the list, Charades, Who am I, Drawing, Word chain, Five right, Letters and
@@ -31,6 +34,22 @@ Last updated: 29 Nov 2026 (later the same day)
 - Not built: browser tests for Call and the Board quiz phone lifelines (kept for later), M7 content review (owner), M8 release checks.
 - Deployed: server 05dd9ecd (lifelines); web 95088c5e (role toggles). The history and podium changes were deployed earlier.
 - Letters premium squares from the design (green corners, red diagonals): owner decided 29 Nov to leave them out. Only the centre double stays.
+
+## Security and architecture review (1 Dec)
+- An app-assurance review ran across the eight areas (security, QA, business, performance, accessibility and i18n, API and data
+  operations, architecture, scanner). Its findings are kept in the local run folder, not in this repo.
+- Fixed and deployed: the TV host role and the seat-takeover path; guests joining by QR or link; the login rate limit (counted
+  before the password is checked); the owner's unlock; deleting an account now clears its sign-in counter and removes it from the
+  rooms it joined; the game registry (one adapter per game; room.ts from 531 to 299 lines); finished games are written once and
+  marked finished only after the write; Al-Dakheel and human-narrated Mafia games are now saved; the Letters word check uses a
+  sorted list searched in place (local cold start from 1.4–1.9 s to 5–108 ms; live Worker startup 14–35 ms).
+- Fixed on `main`, not yet deployed: none.
+- Partly done: account ids still appear in the lobby and in game views; a game in progress keeps a deleted player's id until it
+  ends; the landing copy about deleting data needs updating; the entry bundle is 253 KB gzipped against a 170 KB target.
+- Open: the hidden-information routing for unseated sockets (the host view is still sent); saved-game ownership stored as JSON;
+  seen-question keys that use display text; the web screen split; several hygiene items. The CI workflow is added but has not run
+  (the repository has no git remote).
+- Operations still missing: a staging environment, a rollback drill, backups and restore, and monitoring and alerts.
 
 ## Games
 - Answer Right (جاوب صح), board quiz (جاوب بالرقم), Letters (حروف), Five right, Fill the list, Al-Dakheel, Charades, Who am I, Drawing,
@@ -56,9 +75,10 @@ Last updated: 29 Nov 2026 (later the same day)
 - Repeat rules are "seen by any logged-in player in the room" (stricter than per-phone tracking).
 
 ## Next
-- Playwright (`pnpm test:browser`, local only): sign-in name and sign-out; One Hint happy path (host + 3 phones); The Scale happy path. All pass. More games to add.
+- Playwright (`pnpm test:browser`, local only): 32 tests pass. Add more games as they are built.
 - Phone join bug (since sign-in): phones could not see themselves in the lobby. Fixed and deployed 28 Nov.
 - Owner playtests on real phones (The Scale, One Hint, no-repeat rules, Letters, board quiz, Answer Right).
 - Owner review of flagged facts; Secret Hitler and board game rule notes; flags licence; logo approach.
 - Remaining games (auction, Codenames-style, Telestrations-style, Jackbox-style), admin PIN, phones-only and pass-and-play modes, saved setups,
-  www redirect, first git commit (repository initialised, nothing committed).
+  www redirect.
+- Security and architecture follow-ups (see the section above), starting with the hidden-information routing and the account ids.
