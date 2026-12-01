@@ -1,4 +1,4 @@
-import { ClientMessage, standings, type ServerMessage } from "@pingo/shared";
+import { ClientMessage, GAME_MANIFEST, standings, type ServerMessage } from "@pingo/shared";
 import {
   canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
@@ -326,6 +326,8 @@ export class Room {
 
     if (msg.type === "start") {
       if (!isHost) return this.send(ws, { type: "error", message: "not_allowed" });
+      // A public room only offers games whose licence allows it (ARCH-026). Private rooms are not checked.
+      if (lobby.visibility === "public" && !GAME_MANIFEST[msg.game].publicAllowed) return this.send(ws, { type: "error", message: "game_not_public" });
       const players = lobby.players.map((p) => ({ id: p.playerId, name: p.name }));
       const adapter = REGISTRY[msg.game];
       // Only games whose setup reads the seen set load it (no D1 read for the others).
