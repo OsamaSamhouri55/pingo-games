@@ -1,4 +1,5 @@
-import { PLAYABLE_CATEGORIES, type BQHostView, type BQPlayerView } from "@pingo/game-board-quiz";
+import type { BQHostView, BQPlayerView } from "@pingo/game-board-quiz";
+import { PLAYABLE_CATEGORY_IDS } from "@pingo/game-board-quiz/playable";
 import { type Text } from "@pingo/game-seen-jeem";
 import { SJ_CATEGORIES } from "@pingo/game-seen-jeem/categories";
 import type { Lang, STRINGS } from "./lib/i18n";
@@ -13,7 +14,7 @@ type Send = (msg: object) => void;
 type View = BQHostView | BQPlayerView;
 const COLOURS = ["var(--color-team-1)", "var(--color-team-2)"];
 const tx = (x: Text | null | undefined, lang: Lang) => (x ? x[lang] : "");
-export const bqPlayableCategories = () => PLAYABLE_CATEGORIES.map((id) => SJ_CATEGORIES.find((c) => c.id === id)!);
+export const bqPlayableCategories = () => PLAYABLE_CATEGORY_IDS.map((id) => SJ_CATEGORIES.find((c) => c.id === id)!);
 
 // onAdjust (the big screen only): the host corrects a team's score by 100.
 function Scoreboard({ v, t, highlight, onAdjust }: { v: View; t: Strings; highlight?: string | null; onAdjust?: (teamId: string, delta: number) => void }) {
