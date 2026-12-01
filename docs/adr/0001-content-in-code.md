@@ -11,14 +11,13 @@ never used: the remote database has no rows in them.
 ## Decision
 - Question and word banks are TypeScript modules in the game packages. The owner reviews them through the repository.
 - A bank entry has a stable id, assigned once (ARCH-007). Seen history is keyed by that id.
-- The D1 content tables (packs, questions, lists, locations, presets, custom_games, game_history, admin_attempts) stay unused
-  until a decision to move content to D1 is recorded in a new ADR. features is seeded and not read.
+- The D1 content tables were unused and were dropped in migration 0009 (packs, questions, lists, locations, presets,
+  custom_games, game_history, admin_attempts, features). Bringing content back to D1 needs a new ADR.
 
 ## Consequences
 - Adding or changing content is a code change and a deploy. There is no admin editor.
 - A bank change does not touch the database. Seen history follows the stable ids.
-- The unused tables are a known gap between PLAN.md and the code. They are recorded here so they are not mistaken for
-  live storage. Dropping them is a separate decision, to be made with the owner.
+- PLAN.md section 4 describes these tables as planned. The code does not use them, so PLAN.md is out of date on this point.
 
 ## Revisit when
 The owner wants to edit content without a deploy, or to share packs between players (PLAN section 9.1, content ownership).
