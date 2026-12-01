@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { ARABIC_WORDS_RAW } from "./arabic-words-data";
-import { DICTIONARY, inWordList, STARTER_WORDS } from "./dictionary";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dictionaryOf, inWordList, STARTER_WORDS } from "./dictionary";
 
-const words = ARABIC_WORDS_RAW.split("\n").filter(Boolean);
+// The full list is the public file (ARCH-024), read here as the server reads it.
+const TEXT = readFileSync(fileURLToPath(new URL("../../../../apps/web/public/dictionary.txt", import.meta.url)), "utf8");
+const words = TEXT.split("\n").filter(Boolean);
+const has = (word: string, text: string = TEXT) => inWordList(word, text);
+const DICTIONARY = dictionaryOf(TEXT);
 
 describe("the word list (PERF-007)", () => {
   it("is sorted in code-unit order with no duplicates, which the bisection depends on", () => {
@@ -11,17 +16,17 @@ describe("the word list (PERF-007)", () => {
 
   it("finds every sampled word, and only those", () => {
     const set = new Set(words);
-    for (let i = 0; i < words.length; i += 97) expect(inWordList(words[i])).toBe(true);
-    for (const w of ["ززز", "ا", "ييييي", "بيتبيت", "x"]) expect(inWordList(w)).toBe(set.has(w));
+    for (let i = 0; i < words.length; i += 97) expect(has(words[i])).toBe(true);
+    for (const w of ["ززز", "ا", "ييييي", "بيتبيت", "x"]) expect(has(w)).toBe(set.has(w));
   });
 
   it("handles one-character lines, where the middle of the text is a newline (a hang before the fix)", () => {
     const text = "a\nb\nc\n";
-    for (const w of ["a", "b", "c"]) expect(inWordList(w, text)).toBe(true);
-    for (const w of ["0", "d", "aa", ""]) expect(inWordList(w, text)).toBe(false);
+    for (const w of ["a", "b", "c"]) expect(has(w, text)).toBe(true);
+    for (const w of ["0", "d", "aa", ""]) expect(has(w, text)).toBe(false);
     const short = "a\nb\n";
-    expect(inWordList("a", short)).toBe(true);
-    expect(inWordList("b", short)).toBe(true);
+    expect(has("a", short)).toBe(true);
+    expect(has("b", short)).toBe(true);
   });
 
   it("agrees with a Set on many random small lists, including one-character words", () => {
@@ -42,13 +47,13 @@ describe("the word list (PERF-007)", () => {
       for (let i = 0; i < count; i++) set.add(probes[1 + rand(probes.length - 1)]);
       const sorted = [...set].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
       const text = sorted.join("\n") + "\n";
-      for (const p of probes) expect(inWordList(p, text)).toBe(set.has(p));
+      for (const p of probes) expect(has(p, text)).toBe(set.has(p));
     }
   });
 
   it("finds the first and last word", () => {
-    expect(inWordList(words[0])).toBe(true);
-    expect(inWordList(words[words.length - 1])).toBe(true);
+    expect(has(words[0])).toBe(true);
+    expect(has(words[words.length - 1])).toBe(true);
   });
 
   it("the game's dictionary knows the starter words and the full list", () => {

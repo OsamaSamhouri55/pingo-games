@@ -2,7 +2,20 @@ import { ClientMessage, standings, type ServerMessage } from "@pingo/shared";
 import {
   canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
-import { actOn, deadlineOfGame, hostViewOf, isDoneGame, playerViewOf, REGISTRY, usedKeysOfGame, type Game } from "./games";
+import { actOn, deadlineOfGame, hostViewOf, isDoneGame, letterWordsFrom, playerViewOf, REGISTRY, usedKeysOfGame, type Game } from "./games";
+
+// Letters checks words against the full list, a public file on the site (apps/web/public/dictionary.txt). It is fetched
+// once per isolate and kept (ARCH-024); it is not part of the Worker bundle. Other games check no words.
+const NO_WORDS = { has: (_word: string) => false };
+let wordText: Promise<string> | null = null;
+function loadWordText(origin: string): Promise<string> {
+  if (!wordText) {
+    wordText = fetch(new URL("/dictionary.txt", origin))
+      .then((r) => { if (!r.ok) throw new Error(`dictionary ${r.status}`); return r.text(); })
+      .catch((e) => { wordText = null; throw e; });
+  }
+  return wordText;
+}
 import { loadSeen, recordSeen } from "./seen";
 
 // One Durable Object per room (WebSocket Hibernation API). The server is the referee:
@@ -25,7 +38,7 @@ export class Room {
   private lobby: Lobby | null = null;
   private game: Game | null | undefined = undefined;
 
-  constructor(private state: DurableObjectState, private env: { DB: D1Database }) {
+  constructor(private state: DurableObjectState, private env: { DB: D1Database; PUBLIC_ORIGIN?: string }) {
     // Heartbeats are answered by the runtime without waking the room (keeps idle rooms free).
     this.state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"ping"}', '{"type":"pong"}'));
   }
@@ -66,7 +79,7 @@ export class Room {
     if (at === null) return;
     if (Date.now() < at) { await this.state.storage.setAlarm(at); return; }
     const lobby = await this.load();
-    const next = actOn(game, { actorId: lobby.hostId ?? "", isHost: true, action: "timeout", payload: undefined, now: Date.now(), rng: () => createRng(seed()) });
+    const next = actOn(game, { dictionary: NO_WORDS, actorId: lobby.hostId ?? "", isHost: true, action: "timeout", payload: undefined, now: Date.now(), rng: () => createRng(seed()) });
     if (!next) { await this.state.storage.deleteAlarm(); return; }
     await this.saveGame(next);
     await this.broadcast();
@@ -332,7 +345,12 @@ export class Room {
     if (msg.type === "action") {
       const game = await this.loadGame();
       if (!game) return this.send(ws, { type: "error", message: "no_game" });
-      const next = actOn(game, { actorId, isHost, action: msg.action, payload: msg.payload, now: Date.now(), rng: () => createRng(seed()) });
+      let dictionary = NO_WORDS;
+      if (game.id === "letters") {
+        try { dictionary = letterWordsFrom(await loadWordText(this.env.PUBLIC_ORIGIN ?? "https://pingoapp.me")); }
+        catch { return this.send(ws, { type: "error", message: "dictionary_unavailable" }); }
+      }
+      const next = actOn(game, { dictionary, actorId, isHost, action: msg.action, payload: msg.payload, now: Date.now(), rng: () => createRng(seed()) });
       if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
       await this.saveGame(next);
       return this.broadcast();

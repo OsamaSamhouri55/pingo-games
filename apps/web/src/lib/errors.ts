@@ -8,6 +8,7 @@ type MessageKey = "needMore" | "tooManyRoles" | "noMafia" | "pickNarrator" | "to
 
 const KEY: Record<ErrorCode, MessageKey> = {
   admin_not_configured: "errorGeneric", bad_categories: "errorGeneric", bad_category: "errorGeneric", bad_json: "errorGeneric",
+  dictionary_unavailable: "errorGeneric",
   bad_narrator: "pickNarrator", bad_password: "errorGeneric", bad_request: "errorGeneric", bad_state: "errorGeneric",
   bad_username: "errorGeneric", confirm_required: "errorGeneric", google_exchange_failed: "errorGeneric",
   google_not_configured: "errorGeneric", invalid_message: "errorGeneric", invalid_name: "errorGeneric", login_required: "errorGeneric",
