@@ -36,7 +36,14 @@ need hunspell affix expansion. Some of those are not words (for example "ترت�
 AyaSpell part needs review before public release. The build can't reproduce the current list exactly until the affix
 expansion and the original filter are known.
 
-## Decision needed (owner)
+## Decision (owner, 3 Dec): keep the current list
+
+`apps/web/public/dictionary.txt` (276,214 words) is the source of truth for the letters game. Its AyaSpell part is kept as it
+is. This build does not reproduce that list, so it is a reference tool only: it writes candidates and never replaces the
+live file. The remaining gaps are recorded here: the AyaSpell affix expansion is not built, and the non-words in that part
+are not reviewed (NOTICE.md says to review before public release). Changing the list needs a new decision.
+
+## Options considered (not chosen)
 
 1. Keep the current list as the source of truth, documented as above (its AyaSpell part is not reproducible here).
 2. Switch to the candidate (about 33,000 words). Players would have far fewer accepted words, a gameplay change.
