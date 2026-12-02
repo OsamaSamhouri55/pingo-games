@@ -23,3 +23,8 @@ binding = "DB"
 database_name = "pingo-db"
 database_id = "64666dbf-345e-4194-bca1-a6e4350bfee8"
 migrations_dir = "migrations"
+
+# Workers Logs (OPS-011): a record of each request and each unhandled error. Free plan: 200,000 events a day, kept 7 days.
+# The Worker logs only the route, status and error name (no cookies, emails or usernames; see index.ts).
+[observability]
+enabled = true
