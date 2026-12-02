@@ -25,6 +25,8 @@ function makeRoom() {
       },
       delete: async (k: string) => store.delete(k),
       deleteAll: async () => store.clear(),
+      setAlarm: async () => {},
+      deleteAlarm: async () => {},
     },
     getWebSockets: () => sockets,
     acceptWebSocket: () => {},
@@ -38,7 +40,7 @@ function makeRoom() {
     sockets.push(ws);
     return ws;
   };
-  return { room, connect };
+  return { room, connect, store };
 }
 
 
@@ -93,5 +95,22 @@ describe("account deletion reaches the room (OPS-008)", () => {
     await forget(room, "nobody-user");
     expect(p.sent.length).toBe(before);
     expect(p.closed).toBe(false);
+  });
+
+  // A game in progress keeps no part of a deleted player: it ends (OPS-008, option chosen 3 Dec).
+  it("ends a game in progress when a seated player deletes their account", async () => {
+    const { room, connect, store } = makeRoom();
+    const tv = connect("owner-user");
+    await send(room, tv, { type: "watch", token: TV, claimHost: true });
+    for (let i = 1; i <= 5; i++) {
+      const ws = connect(`p${i}-user`);
+      await send(room, ws, { type: "join", name: `P${i}` });
+    }
+    await send(room, tv, { type: "start", game: "secretHitler", config: {} });
+    expect(store.has("game")).toBe(true);
+
+    await forget(room, "p3-user");
+
+    expect(store.has("game")).toBe(false);
   });
 });
