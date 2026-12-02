@@ -15,6 +15,7 @@ class FakeSocket {
 
 function makeRoom(opts: { store?: Map<string, unknown>; failFirstSavedGame?: boolean } = {}) {
   const store = opts.store ?? new Map<string, unknown>();
+  const alarms: (number | null)[] = []; // every setAlarm (a time) and deleteAlarm (null), in order
   const sockets: FakeSocket[] = [];
   const writes: { sql: string }[] = [];
   let failures = opts.failFirstSavedGame ? 1 : 0;
@@ -27,6 +28,8 @@ function makeRoom(opts: { store?: Map<string, unknown>; failFirstSavedGame?: boo
       },
       delete: async (k: string) => store.delete(k),
       deleteAll: async () => store.clear(),
+      setAlarm: async (t: number) => { alarms.push(t); },
+      deleteAlarm: async () => { alarms.push(null); },
     },
     getWebSockets: () => sockets,
     acceptWebSocket: () => {},
@@ -55,7 +58,7 @@ function makeRoom(opts: { store?: Map<string, unknown>; failFirstSavedGame?: boo
   };
   const room = new Room(state as never, { DB: DB as never });
   (room as unknown as { roomCode: string }).roomCode = "ABCD";
-  return { room, store, sockets, writes };
+  return { room, store, sockets, writes, alarms };
 }
 
 const finishedCharades = () => ({
@@ -80,20 +83,33 @@ describe("ARCH-003: a game with no view fails closed", () => {
   });
 });
 
-describe("ARCH-005: a finished game is written once, even after a failed write", () => {
-  it("retries after a failed write and writes the history row exactly once", async () => {
+describe("ARCH-019: the finished game is written on the state change, not on a read", () => {
+  it("a broadcast does not write the finished game to D1", async () => {
     const store = new Map<string, unknown>([["lobby", lobbyWithOnePlayer()], ["game", finishedCharades()]]);
-    const { room, writes, store: s } = makeRoom({ store, failFirstSavedGame: true });
-    // The view is not under test here; the history write is.
-    (room as unknown as { viewFor: () => unknown }).viewFor = () => ({});
-    const broadcast = () => (room as unknown as { broadcast: () => Promise<void> }).broadcast();
-
-    await broadcast().catch(() => {});
+    const { room, writes, store: s } = makeRoom({ store });
+    (room as unknown as { viewFor: () => unknown }).viewFor = () => ({}); // the view is not under test
+    await (room as unknown as { broadcast: () => Promise<void> }).broadcast();
+    expect(writes.filter((w) => w.sql.startsWith("INSERT INTO saved_games")).length).toBe(0);
     expect(s.get("finished")).not.toBe(true);
+  });
+});
 
-    await broadcast();
+describe("ARCH-005 + ARCH-019: a failed finish write is retried by the room's alarm, written once", () => {
+  it("the failed write leaves a pending flag and a retry alarm; the alarm writes the row exactly once", async () => {
+    const store = new Map<string, unknown>([["lobby", lobbyWithOnePlayer()]]);
+    const { room, writes, store: s, alarms } = makeRoom({ store, failFirstSavedGame: true });
+    (room as unknown as { viewFor: () => unknown }).viewFor = () => ({});
+    const saveGame = (g: unknown) => (room as unknown as { saveGame: (g: unknown) => Promise<void> }).saveGame(g);
+    const alarm = () => (room as unknown as { alarm: () => Promise<void> }).alarm();
+
+    await saveGame(finishedCharades()); // the state change that ends the game
+    expect(s.get("finished")).not.toBe(true);
+    expect(s.get("finishPending")).toBe(true);
+    expect(alarms[alarms.length - 1]).toBeGreaterThan(Date.now() - 1000); // a retry is scheduled
+
+    await alarm(); // the retry: the write now succeeds
     expect(s.get("finished")).toBe(true);
-    const saved = writes.filter((w) => w.sql.startsWith("INSERT INTO saved_games"));
-    expect(saved.length).toBe(1); // exactly one history row
+    expect(s.get("finishPending")).toBeUndefined();
+    expect(writes.filter((w) => w.sql.startsWith("INSERT INTO saved_games")).length).toBe(1);
   });
 });
