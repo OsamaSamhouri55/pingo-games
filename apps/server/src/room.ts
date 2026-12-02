@@ -1,4 +1,5 @@
 import { ClientMessage, GAME_MANIFEST, standings, type ServerMessage } from "@pingo/shared";
+import type { GameView } from "@pingo/shared";
 import {
   canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
@@ -178,7 +179,7 @@ export class Room {
   }
 
   // Built per connection: hidden information only goes to sockets allowed to see it.
-  private viewFor(game: Game | null, att: Attachment): unknown {
+  private viewFor(game: Game | null, att: Attachment): GameView | null {
     if (!game) return null;
     // A socket that has not joined and is not a screen gets no game view: the same as no game (ARCH-004).
     if (!att.screen && !att.playerId) return null;

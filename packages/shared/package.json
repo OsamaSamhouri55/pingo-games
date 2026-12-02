@@ -9,6 +9,27 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": { "zod": "^3.23.8" },
-  "devDependencies": { "typescript": "^5.6.0", "vitest": "^2.1.0" }
+  "dependencies": {
+    "zod": "^3.23.8",
+    "@pingo/game-auction": "workspace:*",
+    "@pingo/game-board-quiz": "workspace:*",
+    "@pingo/game-charades": "workspace:*",
+    "@pingo/game-cipher": "workspace:*",
+    "@pingo/game-dakheel": "workspace:*",
+    "@pingo/game-drawing": "workspace:*",
+    "@pingo/game-fill-the-list": "workspace:*",
+    "@pingo/game-five-right": "workspace:*",
+    "@pingo/game-letters": "workspace:*",
+    "@pingo/game-mafia": "workspace:*",
+    "@pingo/game-one-hint": "workspace:*",
+    "@pingo/game-scale": "workspace:*",
+    "@pingo/game-secret-hitler": "workspace:*",
+    "@pingo/game-seen-jeem": "workspace:*",
+    "@pingo/game-who-am-i": "workspace:*",
+    "@pingo/game-word-chain": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
 }

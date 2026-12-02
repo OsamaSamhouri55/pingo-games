@@ -39,7 +39,7 @@ export type ServerMessage =
   | { type: "hello"; roomCode: string; playerId: string; rejoined: boolean }
   | { type: "lobby"; roomCode: string; hostId: string | null; players: { playerId: string; name: string; seat: number; connected: boolean; remote: boolean }[] }
   | { type: "kicked" }
-  | { type: "game"; view: unknown }
+  | { type: "game"; view: GameView | null }
   | { type: "pong" }
   | { type: "error"; message: string };
 
@@ -59,5 +59,7 @@ export function generateRoomCode(random: () => number = cryptoRandom): string {
   return out;
 }
 export * from "./standings";
+export * from "./game-views";
+import type { GameView } from "./game-views";
 export * from "./errors";
 export * from "./manifest";

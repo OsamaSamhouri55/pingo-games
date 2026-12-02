@@ -416,6 +416,54 @@ importers:
 
   packages/shared:
     dependencies:
+      '@pingo/game-auction':
+        specifier: workspace:*
+        version: link:../games/auction
+      '@pingo/game-board-quiz':
+        specifier: workspace:*
+        version: link:../games/board-quiz
+      '@pingo/game-charades':
+        specifier: workspace:*
+        version: link:../games/charades
+      '@pingo/game-cipher':
+        specifier: workspace:*
+        version: link:../games/cipher
+      '@pingo/game-dakheel':
+        specifier: workspace:*
+        version: link:../games/dakheel
+      '@pingo/game-drawing':
+        specifier: workspace:*
+        version: link:../games/drawing
+      '@pingo/game-fill-the-list':
+        specifier: workspace:*
+        version: link:../games/fill-the-list
+      '@pingo/game-five-right':
+        specifier: workspace:*
+        version: link:../games/five-right
+      '@pingo/game-letters':
+        specifier: workspace:*
+        version: link:../games/letters
+      '@pingo/game-mafia':
+        specifier: workspace:*
+        version: link:../games/mafia
+      '@pingo/game-one-hint':
+        specifier: workspace:*
+        version: link:../games/one-hint
+      '@pingo/game-scale':
+        specifier: workspace:*
+        version: link:../games/scale
+      '@pingo/game-secret-hitler':
+        specifier: workspace:*
+        version: link:../games/secret-hitler
+      '@pingo/game-seen-jeem':
+        specifier: workspace:*
+        version: link:../games/seen-jeem
+      '@pingo/game-who-am-i':
+        specifier: workspace:*
+        version: link:../games/who-am-i
+      '@pingo/game-word-chain':
+        specifier: workspace:*
+        version: link:../games/word-chain
       zod:
         specifier: ^3.23.8
         version: 3.25.76
