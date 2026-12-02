@@ -91,9 +91,9 @@ const QUICK_VALUE = 100;
 
 export type SetupResult = { ok: true; state: SJState } | { ok: false; error: "too_few_players" | "no_rounds" | "not_enough_questions" };
 
-// `exclude`: question ids this game must not use (questions a logged-in player has already seen).
+// `avoid`: question ids this game must not use (questions a logged-in player has already seen).
 // If the bank runs out, the exclusion is dropped for this game so the game can still start.
-export function setup(players: { id: string; name: string }[], config: SJConfig, rng: Rng, now: number, exclude: ReadonlySet<string> = new Set()): SetupResult {
+export function setup(players: { id: string; name: string }[], config: SJConfig, rng: Rng, now: number, avoid: ReadonlySet<string> = new Set()): SetupResult {
   const contestants = players.filter((p) => p.id !== config.judgeId);
   if (contestants.length < 2) return { ok: false, error: "too_few_players" };
   if (!config.quick && !config.board && !config.final) return { ok: false, error: "no_rounds" };
@@ -102,7 +102,7 @@ export function setup(players: { id: string; name: string }[], config: SJConfig,
 
   const used = new Set<string>();
   const take = (keep: (q: Question) => boolean): Question | null => {
-    let pool = QUESTIONS.filter((x) => !used.has(x.id) && !exclude.has(x.id) && keep(x));
+    let pool = QUESTIONS.filter((x) => !used.has(x.id) && !avoid.has(x.id) && keep(x));
     if (pool.length === 0) pool = QUESTIONS.filter((x) => !used.has(x.id) && keep(x)); // bank exhausted for this player
     const q = rng.shuffle(pool)[0] ?? null;
     if (q) used.add(q.id);

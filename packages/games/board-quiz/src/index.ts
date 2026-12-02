@@ -64,9 +64,9 @@ export interface BQState {
 
 export type SetupResult = { ok: true; state: BQState } | { ok: false; error: "too_few_players" | "bad_categories" | "not_enough_questions" };
 
-// `exclude`: question ids this board must not use (a logged-in player's already-seen questions). If the bank runs
+// `avoid`: question ids this board must not use (a logged-in player's already-seen questions). If the bank runs
 // out for a cell, the exclusion is dropped for that cell so the board can still be filled.
-export function setup(players: { id: string; name: string }[], config: BQConfig, rng: Rng, exclude: ReadonlySet<string> = new Set()): SetupResult {
+export function setup(players: { id: string; name: string }[], config: BQConfig, rng: Rng, avoid: ReadonlySet<string> = new Set()): SetupResult {
   if (players.length < TEAM_COUNT) return { ok: false, error: "too_few_players" };
   const cats = config.categories;
   if (cats.length !== CATEGORY_COUNT || new Set(cats).size !== CATEGORY_COUNT || !cats.every((c) => PLAYABLE_CATEGORIES.includes(c))) {
@@ -77,7 +77,7 @@ export function setup(players: { id: string; name: string }[], config: BQConfig,
   for (const c of cats) {
     const column: Cell[] = [];
     for (let row = 0; row < ROW_VALUES.length; row++) {
-      let pool = QUESTIONS.filter((q) => q.category === c && q.difficulty === ROW_LEVEL[row] && askable(q) && !used.has(q.id) && !exclude.has(q.id));
+      let pool = QUESTIONS.filter((q) => q.category === c && q.difficulty === ROW_LEVEL[row] && askable(q) && !used.has(q.id) && !avoid.has(q.id));
       if (pool.length === 0) pool = QUESTIONS.filter((q) => q.category === c && q.difficulty === ROW_LEVEL[row] && askable(q) && !used.has(q.id));
       pool = rng.shuffle(pool);
       if (!pool.length) return { ok: false, error: "not_enough_questions" };
