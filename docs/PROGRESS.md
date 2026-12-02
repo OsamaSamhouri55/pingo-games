@@ -86,3 +86,10 @@ Last updated: 1 Dec 2026 (later the same day)
 - Remaining games (auction, Codenames-style, Telestrations-style, Jackbox-style), admin PIN, phones-only and pass-and-play modes, saved setups,
   www redirect.
 - Security and architecture follow-ups (see the section above), starting with the hidden-information routing and the account ids.
+
+## Known-good versions (OPS-002)
+
+Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026:
+
+- Worker `pingo-server`: version `27ada243-e793-4245-8a2d-87f034f30952` (migration 0012 applied before it).
+- Pages `pingo-web` (production): deployment `743ec4c5` (ARCH-022).

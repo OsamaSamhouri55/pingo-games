@@ -48,3 +48,4 @@ Socket scripts: see [tests/e2e/README.md](tests/e2e/README.md).
    `cd apps/web && npx wrangler pages deploy dist --project-name pingo-web --branch production`.
    The production branch is `production`; deploying to any other branch only creates a preview.
 4. Check: `https://pingoapp.me/api/health` returns `{"ok":true,...}`.
+   If something goes wrong, see [docs/runbook.md](docs/runbook.md) for the rollback steps.
