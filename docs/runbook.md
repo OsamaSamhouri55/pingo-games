@@ -48,3 +48,39 @@ Keep the export out of git (it contains personal data).
 
 Not yet done. The finding asks for a staging Worker with its own D1 database and a rehearsal within 90 days. Creating
 those resources is an owner decision.
+
+## Backup and restore (OPS-004)
+
+Two ways back, and they cover different damage:
+
+- **Time Travel (D1, last 7 days on the Free plan).** Restores the whole database to a moment. It undoes a bad migration
+  or a bad bulk change, but it also undoes everything written after that moment, so it's for whole-database damage only.
+- **Export (a SQL file).** A copy you keep yourself. Use it when Time Travel is too old, or to move data elsewhere.
+
+**Before every migration**, record a bookmark and write it down in `docs/PROGRESS.md`:
+
+```
+cd apps/server
+npx wrangler d1 time-travel info pingo-db --remote
+```
+
+**Restore to a moment** (replaces the live database; check the bookmark first):
+
+```
+npx wrangler d1 time-travel restore pingo-db --remote --bookmark <bookmark>
+# or: --timestamp 2026-12-03T09:00:00Z
+```
+
+**Export** (contains personal data: keep it out of git and in owner-controlled storage):
+
+```
+npx wrangler d1 export pingo-db --remote --output backup-$(date +%Y%m%d).sql
+```
+
+**Restore from an export** goes to a fresh database, never the live one. Test it against staging first.
+
+**Targets.** RPO and RTO are not set yet; the owner sets them (for example RPO 24 hours, RTO 2 hours).
+
+**Still open.** Scheduled exports need owner-controlled storage and a place to run them (a Cloudflare cron or a GitHub
+schedule with a stored credential); that is an owner decision. The restore drill needs a staging database and a recorded
+duration, so it waits for the same decision as OPS-002.
