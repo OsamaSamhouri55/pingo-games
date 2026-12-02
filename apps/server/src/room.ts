@@ -22,6 +22,9 @@ import { loadSeen, recordSeen } from "./seen";
 // lobby and game state are saved after every change, and every socket gets only its own view.
 const LOBBY_KEY = "lobby";
 const GAME_KEY = "game";
+// ARCH-019: a finished game whose history write failed is retried by the alarm after this many milliseconds.
+const FINISH_PENDING_KEY = "finishPending";
+const FINISH_RETRY_MS = 5000;
 const LAST_ACTIVE_KEY = "lastActive";
 const OPEN = 1; // WebSocket.readyState OPEN
 
@@ -55,12 +58,30 @@ export class Room {
     this.lobby = lobby;
     await this.state.storage.put({ [LOBBY_KEY]: lobby, [LAST_ACTIVE_KEY]: Date.now() });
   }
+  // Every change to the game goes through here, so the finish write happens on the change that ends the game (ARCH-019).
   private async saveGame(game: Game | null) {
     if (game) { await this.state.storage.delete("finished"); await this.state.storage.delete("finishId"); } // a new game may be saved when it ends
+    // A retry for the previous game cannot be written once that game is replaced or ended (its state is gone).
+    await this.state.storage.delete(FINISH_PENDING_KEY);
     this.game = game;
     if (game) await this.state.storage.put({ [GAME_KEY]: game, [LAST_ACTIVE_KEY]: Date.now() });
     else await this.state.storage.delete(GAME_KEY);
     await this.scheduleTimer(game);
+    await this.finishGame();
+  }
+
+  // Writes the finished game's history (once). A failed write is kept and retried by the alarm (ARCH-005, ARCH-019).
+  private async finishGame(): Promise<void> {
+    const game = await this.loadGame();
+    if (!game || !isDoneGame(game)) return;
+    try {
+      await this.maybeFinish(await this.load(), game);
+      await this.state.storage.delete(FINISH_PENDING_KEY);
+    } catch (e) {
+      console.error("saving the finished game failed; will retry", e);
+      await this.state.storage.put(FINISH_PENDING_KEY, true);
+      await this.state.storage.setAlarm(Date.now() + FINISH_RETRY_MS);
+    }
   }
 
   // One alarm per room, at the running round's deadline (ARCH-020). No timed round, no alarm.
@@ -73,6 +94,8 @@ export class Room {
   // The deadline passed: the server ends the round, as the host would, without waiting for a client's timeout report.
   // The game's own clock check decides whether the timeout is valid; a refused timeout starts no new timer.
   async alarm(): Promise<void> {
+    // A finished game's history write failed: retry it. A finished game has no round timer, so nothing else waits on this alarm.
+    if (await this.state.storage.get<boolean>(FINISH_PENDING_KEY)) { await this.finishGame(); return; }
     const game = await this.loadGame();
     if (!game) return;
     const at = deadlineOfGame(game);
@@ -233,12 +256,6 @@ export class Room {
   private async broadcast() {
     const lobby = await this.load();
     const game = await this.loadGame();
-    try {
-      await this.maybeFinish(lobby, game);
-    } catch (e) {
-      // Not marked finished, so the next change retries the writes (ARCH-005). The game carries on meanwhile.
-      console.error("saving the finished game failed; will retry", e);
-    }
     // A TV's host token is a secret: only the TV that holds it sees it. Everyone else gets the host's player id, if any.
     const playerHost = lobby.players.some((p) => p.playerId === lobby.hostId) ? lobby.hostId : null;
     for (const peer of this.state.getWebSockets()) {
