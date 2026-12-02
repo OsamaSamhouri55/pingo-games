@@ -162,7 +162,11 @@ export class Room {
     const seat = map[userId];
     const next = seat ? forgetPlayer(lobby, seat) : lobby;
     if (seat) { delete map[userId]; await this.state.storage.put("seats", map); }
-    const changed = next !== lobby;
+    // A game in progress ends when a seated player deletes their account: it cannot go on without them, and it keeps
+    // no part of them (OPS-008). The game is not saved to history, as with the host's end-game.
+    const endedGame = !!seat && !!(await this.loadGame());
+    if (endedGame) await this.saveGame(null);
+    const changed = next !== lobby || endedGame;
     if (changed) await this.save(next);
     for (const peer of this.state.getWebSockets()) {
       const a = peer.deserializeAttachment() as Attachment;
