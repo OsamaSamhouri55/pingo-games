@@ -1,3 +1,4 @@
+import type { GameView } from "@pingo/shared";
 // The game registry (ARCH-002). Each game is one adapter: how it starts, acts, shows views, ends and records the
 // questions it used. The room looks a game up here instead of branching on the game id in several places.
 //
@@ -328,8 +329,10 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
 // At run time an id with no adapter still fails closed: no view, not finished, nothing used (ARCH-003).
 type AnyAdapter = GameAdapter<GameId>;
 export const adapterFor = (game: Game): AnyAdapter | undefined => REGISTRY[game.id] as unknown as AnyAdapter | undefined;
-export const playerViewOf = (game: Game, id: string): unknown => adapterFor(game)?.playerView(game as never, id) ?? null;
-export const hostViewOf = (game: Game): unknown => adapterFor(game)?.hostView(game as never) ?? null;
+// Each adapter returns its own game's view; the wire type is the union of all of them (ARCH-022). The cast is the one
+// place a game's view joins that union.
+export const playerViewOf = (game: Game, id: string): GameView | null => (adapterFor(game)?.playerView(game as never, id) ?? null) as GameView | null;
+export const hostViewOf = (game: Game): GameView | null => (adapterFor(game)?.hostView(game as never) ?? null) as GameView | null;
 export const isDoneGame = (game: Game): boolean => adapterFor(game)?.isDone(game as never) ?? false;
 export const usedKeysOfGame = (game: Game): string[] => adapterFor(game)?.usedKeys(game as never) ?? [];
 
