@@ -3,6 +3,8 @@ import { expect } from "@playwright/test";
 export async function newPlayerContext(browser, lang = "en") {
   const context = await browser.newContext();
   await context.addInitScript((l) => localStorage.setItem("pingo.lang", l), lang);
+  // The consent banner would cover the page in every test. The tests decline analytics, so it never appears.
+  await context.addInitScript(() => localStorage.setItem("pingo.analytics", "no"));
   const suffix = Math.random().toString(36).slice(2, 10);
   const res = await context.request.post("/api/auth/register", {
     data: { username: "pw" + suffix, password: "pw-test-pass-1", displayName: "PW " + suffix },
