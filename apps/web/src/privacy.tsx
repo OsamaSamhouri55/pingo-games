@@ -27,6 +27,7 @@ const COPY: Record<PrivacyLang, Copy> = {
           "الجلسة: ملف تعريف يبقيك مسجلاً لمدة ٣٠ يوماً.",
           "على جهازك: لغتك، والاسم الذي استخدمته في الغرفة، واختيارك للقياسات.",
           "محاولات الدخول الفاشلة: عدّاد لكل اسم مستخدم وعنوان، يُحذف خلال ١٥ دقيقة.",
+          "سجلات الخادم: عند كل طلب تسجل Cloudflare عنوان IP للجهاز والموقع التقريبي (الدولة والمدينة والمنطقة). تُحفظ حتى ٧ أيام.",
           "القياسات، فقط إذا وافقت: مشاهدات الصفحات، وسرعة الصفحة، وطلبات الشبكة (العنوان والحالة والوقت)، والنقرات على الأزرار والروابط (نص ما نقرت عليه فقط)، ومعرّف حسابك واسمك المعروض بعد تسجيل الدخول. لا نسجل ما تكتبه.",
         ],
       },
@@ -43,7 +44,7 @@ const COPY: Record<PrivacyLang, Copy> = {
         title: "من يعالج بياناتك",
         body: ["نستخدم خدمات تعالج بياناتك نيابةً عنا:"],
         list: [
-          "Cloudflare: تستضيف التطبيق وخوادم الألعاب وقاعدة البيانات.",
+          "Cloudflare: تستضيف التطبيق وخوادم الألعاب وقاعدة البيانات، وتحفظ سجلات الخادم.",
           "Amplitude (الولايات المتحدة): القياسات، فقط إذا وافقت.",
           "Google: فقط إذا سجلت الدخول بحساب Google.",
         ],
@@ -54,6 +55,7 @@ const COPY: Record<PrivacyLang, Copy> = {
         list: [
           "الحساب وسجل الألعاب: حتى تحذف حسابك.",
           "عدّادات محاولات الدخول: ١٥ دقيقة.",
+          "سجلات الخادم: حتى ٧ أيام.",
           "النسخ الاحتياطية: يمكننا إعادة قاعدة البيانات إلى نقطة سابقة لمدة تصل إلى ٧ أيام، وقد تتضمن النسخة المستعادة بيانات حذفتها لفترة قصيرة.",
           "نسخة التصدير الأسبوعية: تُحفظ لمدة ٧ أيام في مكان خاص للاستعادة عند الحاجة.",
           "القياسات: تُحفظ في Amplitude حتى نحذفها. لم نضبط بعد مدة حذف تلقائية.",
@@ -88,6 +90,7 @@ const COPY: Record<PrivacyLang, Copy> = {
           "Your session: a cookie that keeps you signed in for 30 days.",
           "On your device: your language, the name you used in a room, and your choice about measurements.",
           "Failed sign-in attempts: a counter per username and address, removed within 15 minutes.",
+          "Server logs: for each request, Cloudflare records the device's IP address and approximate location (country, city and region). Kept for up to 7 days.",
           "Measurements, only if you accept: page views, page speed, network requests (address, status and timing), clicks on buttons and links (only the text of what you click), and your account ID and display name once you sign in. We do not record what you type.",
         ],
       },
@@ -104,7 +107,7 @@ const COPY: Record<PrivacyLang, Copy> = {
         title: "Who processes it",
         body: ["We use services that process your data on our behalf:"],
         list: [
-          "Cloudflare: hosts the app, the game servers and the database.",
+          "Cloudflare: hosts the app, the game servers and the database, and keeps the server logs.",
           "Amplitude (United States): measurements, only if you accept.",
           "Google: only if you sign in with Google.",
         ],
@@ -115,6 +118,7 @@ const COPY: Record<PrivacyLang, Copy> = {
         list: [
           "Your account and game history: until you delete your account.",
           "Failed sign-in counters: 15 minutes.",
+          "Server logs: up to 7 days.",
           "Backups: we can restore the database to an earlier point for up to 7 days. A restored copy may briefly include data you deleted.",
           "Weekly export copy: kept for 7 days in a private store, for recovery if needed.",
           "Measurements: kept in Amplitude until we delete them. We have not yet set an automatic deletion period.",
