@@ -103,8 +103,8 @@ Procedure, on staging only:
 
 Result: the restore took 3 seconds on the staging database and the test row was removed. This is a small database; time a restore again when production has real data.
 
-## Recovery targets (recommended, owner to confirm)
+## Recovery targets (owner decision, 4 Dec 2026)
 
-- **RPO** (data you can lose): about 1 minute, since Time Travel keeps every change for 7 days. Keep the 7-day window in mind.
-- **RTO** (time to get back up): 2 hours, which allows for a bad migration, a Worker rollback and a restore.
-- **Scheduled exports:** not set up. Storing exports needs a place you own and a stored credential, so it is still your decision.
+- **RPO** (data you can lose): 24 hours. Owner decision (4 Dec 2026).
+- **RTO** (time to get back up): 4 hours. Owner decision (4 Dec 2026).
+- **Weekly export:** `.github/workflows/export.yml` runs every Sunday at 03:00 UTC and saves the production database as a private artifact that expires after 7 days. The export contains personal data. Only people with write access to the repository can download it (currently the owner only).
