@@ -1,3 +1,4 @@
+import { hashToken } from "./auth";
 import { ClientMessage, GAME_MANIFEST, standings, type ServerMessage } from "@pingo/shared";
 import type { GameView } from "@pingo/shared";
 import {
@@ -247,6 +248,26 @@ export class Room {
     await this.state.storage.put("seats", map);
     return map[userId];
   }
+  // A guest's seat (SEC-012). A known resume secret gives back its seat. A seat from before secrets existed is claimed once
+  // with its id (the transition), and gets a secret. Anything else is a new seat. The map is saved only if the join works.
+  private async guestSeat(token: string | undefined): Promise<{ seat: string; resume?: string; persist?: () => Promise<void> }> {
+    const guests = (await this.state.storage.get<Record<string, string>>("guests")) ?? {};
+    if (token) {
+      const seatOfSecret = guests[await hashToken(token)];
+      if (seatOfSecret) return { seat: seatOfSecret };
+      const seats = Object.values(guests);
+      const legacy = (await this.load()).players.some((p) => p.playerId === token) && !seats.includes(token);
+      if (legacy) return this.issueGuest(guests, token);
+    }
+    return this.issueGuest(guests, crypto.randomUUID());
+  }
+
+  private async issueGuest(guests: Record<string, string>, seat: string) {
+    const resume = crypto.randomUUID();
+    const next = { ...guests, [await hashToken(resume)]: seat };
+    return { seat, resume, persist: () => this.state.storage.put("guests", next).then(() => undefined) };
+  }
+
   // The account behind a seat, or null for a guest (or a seat from before this change).
   private async userOf(playerId: string): Promise<string | null> {
     const map = await this.seatMap();
@@ -293,16 +314,20 @@ export class Room {
       if (!att.userId && msg.token && Object.values(await this.seatMap()).includes(msg.token)) {
         return this.send(ws, { type: "error", message: "not_allowed" });
       }
-      const playerId = att.userId ? await this.seatFor(att.userId) : (msg.token ?? crypto.randomUUID());
+      // A guest's seat is kept by a secret the server issued (SEC-012): the seat id is public, the secret is not.
+      const guest = att.userId ? null : await this.guestSeat(msg.token);
+      const playerId = att.userId ? await this.seatFor(att.userId) : guest!.seat;
       const r = joinLobby(await this.load(), playerId, msg.name);
       if (!r.ok) return this.send(ws, { type: "error", message: r.error });
+      if (guest?.persist) await guest.persist();
       await this.save(r.lobby);
       // Remember which rooms a signed-in player is in, so deleting the account can reach them (OPS-008).
       if (att.userId) {
         try { await this.env.DB.prepare("INSERT OR IGNORE INTO room_members (user_id, room_code) VALUES (?, ?)").bind(att.userId, this.roomCode).run(); } catch { /* table not migrated yet */ }
       }
       ws.serializeAttachment({ playerId, userId: att.userId ?? null } satisfies Attachment);
-      this.send(ws, { type: "hello", roomCode: this.roomCode, playerId, rejoined: r.rejoined });
+      // The resume secret goes to this device only, and only when it was just issued.
+      this.send(ws, { type: "hello", roomCode: this.roomCode, playerId, rejoined: r.rejoined, resumeToken: guest?.resume });
       return this.broadcast();
     }
 
