@@ -11,7 +11,10 @@ const DICTIONARY = dictionaryOf(TEXT);
 
 describe("the word list (PERF-007)", () => {
   it("is sorted in code-unit order with no duplicates, which the bisection depends on", () => {
-    for (let i = 1; i < words.length; i++) expect(words[i - 1] < words[i]).toBe(true);
+    // One assertion over the whole list: a per-word expect is too slow for 276,000 words.
+    const unsorted = [];
+    for (let i = 1; i < words.length; i++) if (!(words[i - 1] < words[i])) unsorted.push(i);
+    expect(unsorted).toEqual([]);
   });
 
   it("finds every sampled word, and only those", () => {
@@ -67,8 +70,11 @@ describe("the word list (PERF-007)", () => {
 // sorted (inWordList needs it), no duplicates, and only Arabic letters, one word per line.
 describe("the word list file (ARCH-030)", () => {
   it("is sorted, has no duplicates, and holds only Arabic letters", () => {
-    expect(words).toEqual([...words].sort());
+    let sorted = true;
+    for (let i = 1; i < words.length; i++) if (words[i - 1] > words[i]) { sorted = false; break; }
+    expect(sorted).toBe(true);
     expect(new Set(words).size).toBe(words.length);
-    for (const w of words) expect(w, w).toMatch(/^[\u0621-\u064A]+$/);
+    const notArabic = words.filter((w) => !/^[\u0621-\u064A]+$/.test(w));
+    expect(notArabic).toEqual([]);
   });
 });
