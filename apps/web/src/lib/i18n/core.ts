@@ -2,6 +2,10 @@
 export const CORE_STRINGS = {
   ar: {
     appName: "بينجو",
+    analyticsTitle: "القياسات",
+    analyticsText: "نجمع قياسات استخدام لتحسين التطبيق: مشاهدات الصفحات وسرعتها وطلبات الشبكة. لا نسجل ما تكتبه. تقدر توافق أو ترفض.",
+    analyticsAccept: "موافق",
+    analyticsDecline: "أرفض",
     newRoom: "ابدأ غرفة جديدة",
     roomCode: "رمز الغرفة",
     joinHint: "افتح الرابط أو اكتب الرمز على جوالك",
@@ -28,6 +32,10 @@ export const CORE_STRINGS = {
   },
   en: {
     appName: "Pingo",
+    analyticsTitle: "Measurements",
+    analyticsText: "We collect usage measurements to improve the app: page views, speed and network requests. We do not record what you type. You can accept or decline.",
+    analyticsAccept: "Accept",
+    analyticsDecline: "Decline",
     newRoom: "Start a new room",
     roomCode: "Room code",
     joinHint: "Open the link or type the code on your phone",
