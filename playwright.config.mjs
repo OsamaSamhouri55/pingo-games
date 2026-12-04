@@ -4,6 +4,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const live = !!process.env.BASE_URL;
+const baseURL = process.env.BASE_URL ?? "http://localhost:5173";
 export default defineConfig({
   testDir: "tests/browser",
   globalSetup: "./tests/browser/global-setup.mjs",
@@ -12,8 +13,13 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"]],
   use: {
-    baseURL: process.env.BASE_URL ?? "http://localhost:5173",
+    baseURL,
     trace: "retain-on-failure",
+    // Every page the tests open (the built-in `page` fixture included) declines analytics, so the consent banner never covers the UI.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: baseURL, localStorage: [{ name: "pingo.analytics", value: "no" }] }],
+    },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: live ? undefined : [
