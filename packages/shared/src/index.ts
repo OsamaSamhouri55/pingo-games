@@ -36,7 +36,8 @@ export type ClientMessage = z.infer<typeof ClientMessage>;
 
 // Server -> client messages.
 export type ServerMessage =
-  | { type: "hello"; roomCode: string; playerId: string; rejoined: boolean }
+  // resumeToken: a guest's secret to keep its seat, sent only to the device that just joined (SEC-012).
+  | { type: "hello"; roomCode: string; playerId: string; rejoined: boolean; resumeToken?: string }
   | { type: "lobby"; roomCode: string; hostId: string | null; players: { playerId: string; name: string; seat: number; connected: boolean; remote: boolean }[] }
   | { type: "kicked" }
   | { type: "game"; view: GameView | null }

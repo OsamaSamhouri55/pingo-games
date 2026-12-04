@@ -1,11 +1,11 @@
-// Anonymous per-device id (PLAN 9.1): stored locally, never the typed name.
+// The guest's resume secret (SEC-012): the server issues it once, in the hello to the device that joined. It keeps
+// the guest's seat; the seat id itself is public and is not stored here. (The key name is kept from before.)
 const KEY = "pingo.playerId";
 
-export function getPlayerId(): string {
-  let id = localStorage.getItem(KEY);
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem(KEY, id);
-  }
-  return id;
+export function getResumeToken(): string | undefined {
+  return localStorage.getItem(KEY) ?? undefined;
+}
+
+export function saveResumeToken(token: string): void {
+  localStorage.setItem(KEY, token);
 }

@@ -1,9 +1,9 @@
 import { asGameView, type GameView } from "../lib/game-view";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { RoomCode } from "@pingo/shared";
 import { type Lang } from "../lib/i18n";
 import { connectRoom, wsBase, type RoomConnection, type Status } from "../lib/room-socket";
-import { getPlayerId } from "../lib/session";
+import { getResumeToken, saveResumeToken } from "../lib/session";
 import { GamePhone } from "../games";
 import { fmt } from "../ui";
 import { LobbyMsg, SessionContext, Strings, TopBar, go } from "./chrome";
@@ -12,7 +12,6 @@ import { COLOURS } from "./host";
 // ---------- phone join ----------
 export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang: Lang; toggle: () => void }) {
   const nameKey = `pingo.name.${code}`;
-  const me = useMemo(getPlayerId, []);
   const { user } = useContext(SessionContext);
   const [name, setName] = useState(() => localStorage.getItem(nameKey) ?? user?.displayName ?? "");
   const [joined, setJoined] = useState(() => !!localStorage.getItem(nameKey));
@@ -33,7 +32,7 @@ export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings
     const c = connectRoom(wsBase(), code, (m) => {
       if (m.type === "lobby") setLobby(m);
       if (m.type === "game") setGame(asGameView(m.view));
-      if (m.type === "hello") { setMyId(m.playerId); setJoined(true); setError(""); }
+      if (m.type === "hello") { setMyId(m.playerId); setJoined(true); setError(""); if (m.resumeToken) saveResumeToken(m.resumeToken); }
       if (m.type === "kicked") { localStorage.removeItem(nameKey); setKicked(true); c.close(); }
       if (m.type === "error") {
         const tt = tRef.current;
@@ -43,18 +42,18 @@ export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings
     }, setStatus, () => {
       // Reopening or reconnecting rejoins the same seat automatically.
       const saved = localStorage.getItem(nameKey);
-      if (joinedRef.current && saved) c.send({ type: "join", name: saved, token: me });
+      if (joinedRef.current && saved) c.send({ type: "join", name: saved, token: getResumeToken() });
     });
     conn.current = c;
     return () => c.close();
-  }, [code, me, nameKey]);
+  }, [code, nameKey]);
 
   const submit = () => {
     const clean = name.trim();
     if ([...clean].length < 2 || [...clean].length > 16) return setError(t.invalidName);
     localStorage.setItem(nameKey, clean);
     joinedRef.current = true;
-    conn.current?.send({ type: "join", name: clean, token: me });
+    conn.current?.send({ type: "join", name: clean, token: getResumeToken() });
   };
 
   if (kicked) {
