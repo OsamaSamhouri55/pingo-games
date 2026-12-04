@@ -84,3 +84,27 @@ npx wrangler d1 export pingo-db --remote --output backup-$(date +%Y%m%d).sql
 **Still open.** Scheduled exports need owner-controlled storage and a place to run them (a Cloudflare cron or a GitHub
 schedule with a stored credential); that is an owner decision. The restore drill needs a staging database and a recorded
 duration, so it waits for the same decision as OPS-002.
+
+## Staging (OPS-002)
+
+- **Worker:** `pingo-server-staging` at https://pingo-server-staging.osamasamhouri-os00.workers.dev (workers.dev, no custom domain).
+- **Database:** `pingo-db-staging`, separate from production. All migrations are applied.
+- **Deploy to staging:** `cd apps/server && npx wrangler deploy --env staging`. Migrations for staging: `npx wrangler d1 migrations apply pingo-db-staging --remote --env staging`.
+- **Word list:** staging reads `/dictionary.txt` from production (`PUBLIC_ORIGIN`), so the Letters game works there.
+- **Web app:** staging serves no web app. Use the API and the health endpoint only.
+
+## Restore drill (done 4 Dec 2026)
+
+Procedure, on staging only:
+1. Note a UTC timestamp (T0).
+2. Make a test change in the database.
+3. Restore to T0: `npx wrangler d1 time-travel restore pingo-db-staging --timestamp <T0>`.
+4. Check the test change is gone.
+
+Result: the restore took 3 seconds on the staging database and the test row was removed. This is a small database; time a restore again when production has real data.
+
+## Recovery targets (recommended, owner to confirm)
+
+- **RPO** (data you can lose): about 1 minute, since Time Travel keeps every change for 7 days. Keep the 7-day window in mind.
+- **RTO** (time to get back up): 2 hours, which allows for a bad migration, a Worker rollback and a restore.
+- **Scheduled exports:** not set up. Storing exports needs a place you own and a stored credential, so it is still your decision.
