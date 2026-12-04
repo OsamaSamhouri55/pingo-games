@@ -37,3 +37,38 @@ migrations_dir = "migrations"
 # The Worker logs only the route, status and error name (no cookies, emails or usernames; see index.ts).
 [observability]
 enabled = true
+
+# Staging (OPS-002): a separate Worker on workers.dev with its own D1 database. Deploy with `--env staging`.
+# Bindings are not inherited from the top level, so they are repeated here.
+[env.staging]
+name = "pingo-server-staging"
+main = "src/index.ts"
+routes = []
+workers_dev = true
+compatibility_date = "2024-12-01"
+
+[[env.staging.durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[env.staging.durable_objects.bindings]]
+name = "LIMITER"
+class_name = "LoginLimiter"
+
+[[env.staging.migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+[[env.staging.migrations]]
+tag = "v2"
+new_sqlite_classes = ["LoginLimiter"]
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "pingo-db-staging"
+database_id = "51d3796c-0a80-45c3-b7ea-df6483a642c0"
+migrations_dir = "migrations"
+
+[env.staging.vars]
+# The word list is served by the production web app; staging reads it from there.
+PUBLIC_ORIGIN = "https://pingoapp.me"
