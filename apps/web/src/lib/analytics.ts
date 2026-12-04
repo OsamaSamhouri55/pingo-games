@@ -1,6 +1,5 @@
 // Amplitude analytics, loaded after the first paint so the landing page does not wait for the SDK (PERF-001).
-// Events sent before it loads are queued and sent in order. Settings are the ones main.tsx used before: autocapture on,
-// session replay at 100% (replay masks text inputs by default).
+// Events sent before it loads are queued and sent in order.
 
 type Props = Record<string, unknown>;
 type Queued = [string, Props | undefined];
@@ -17,7 +16,8 @@ export function startAnalytics(key: string | undefined): void {
   }
   const load = () =>
     import("@amplitude/unified").then(({ initAll, track }) => {
-      initAll(key, { serverZone: "US", analytics: { autocapture: true }, sessionReplay: { sampleRate: 1 } });
+      // SEC-013: no session replay and no automatic capture. Only the events the code sends are recorded.
+      initAll(key, { serverZone: "US", analytics: { autocapture: false }, sessionReplay: { sampleRate: 0 } });
       send = (name, props) => track(name, props);
       for (const [name, props] of queue.splice(0)) send(name, props);
     });
