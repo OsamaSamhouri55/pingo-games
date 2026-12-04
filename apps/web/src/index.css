@@ -294,6 +294,16 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .land-faq summary { font-weight: 800; cursor: pointer; font-size: 18px; min-height: 44px; display: flex; align-items: center; }
 .land-close { text-align: center; display: grid; gap: 12px; justify-items: center; }
 .land-footer { display: flex; gap: 18px; justify-content: center; padding-block: 24px 40px; }
+/* The privacy page: one reading column, clear headings, the landing page's colours and type. */
+.privacy-doc { max-width: 68ch; margin: 0 auto; padding: 32px 20px 8px; display: grid; gap: 10px; }
+.privacy-doc h1 { font-size: clamp(32px, 5vw, 44px); line-height: 1.15; margin: 0; font-weight: 800; }
+.privacy-updated { font-size: 15px; margin: 0; }
+.privacy-section { display: grid; gap: 10px; padding-top: 24px; }
+.privacy-section h2 { font-size: 22px; margin: 0; font-weight: 800; }
+.privacy-section p { margin: 0; line-height: 1.65; }
+.privacy-section ul { margin: 0; padding-inline-start: 1.25em; display: grid; gap: 8px; line-height: 1.6; }
+.privacy-doc > p:last-child { padding-top: 16px; }
+.privacy-doc a { color: var(--color-primary); font-weight: 700; }
 .media-slot { aspect-ratio: 16 / 9; display: grid; place-items: center; border: 2px dashed var(--color-border-strong); border-radius: var(--radius-lg); color: var(--color-muted); text-align: center; padding: 16px; font-weight: 600; }
 @media (min-width: 820px) {
   .land-steps, .land-features { grid-template-columns: repeat(3, 1fr); }
