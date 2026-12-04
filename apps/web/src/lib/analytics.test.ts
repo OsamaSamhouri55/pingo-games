@@ -1,8 +1,15 @@
 // SEC-013 and the owner's consent decision: no event is sent unless the player accepts; a decline sends nothing.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const hoisted = vi.hoisted(() => ({ init: vi.fn(), track: vi.fn(), setUserId: vi.fn() }));
-vi.mock("@amplitude/analytics-browser", () => ({ init: hoisted.init, track: hoisted.track, setUserId: hoisted.setUserId }));
+const hoisted = vi.hoisted(() => ({ init: vi.fn(), track: vi.fn(), setUserId: vi.fn(), setUserProperties: vi.fn() }));
+// A stand-in for the SDK's Identify class: records the properties set on it.
+class FakeIdentify {
+  props: Record<string, unknown> = {};
+  set(key: string, value: unknown) { this.props[key] = value; return this; }
+}
+vi.mock("@amplitude/analytics-browser", () => ({
+  init: hoisted.init, track: hoisted.track, setUserId: hoisted.setUserId, Identify: FakeIdentify, identify: hoisted.setUserProperties,
+}));
 
 // The test runs without a browser: a small in-memory localStorage stands in for the real one.
 const store = new Map<string, string>();
@@ -24,6 +31,7 @@ beforeEach(() => {
   hoisted.init.mockClear();
   hoisted.track.mockClear();
   hoisted.setUserId.mockClear();
+  hoisted.setUserProperties.mockClear();
 });
 
 describe("analytics consent", () => {
@@ -42,7 +50,7 @@ describe("analytics consent", () => {
     expect(analyticsConsent()).toBe("yes");
     track("after");
     await settle();
-    expect(hoisted.init).toHaveBeenCalledWith("KEY", expect.objectContaining({ autocapture: expect.objectContaining({ pageViews: true, networkTracking: true, formInteractions: false, elementInteractions: false }) }));
+    expect(hoisted.init).toHaveBeenCalledWith("KEY", expect.objectContaining({ autocapture: expect.objectContaining({ pageViews: true, networkTracking: true, formInteractions: false, elementInteractions: true }) }));
     expect(hoisted.track.mock.calls.map((c) => c[0])).toEqual(["after"]);
   });
 
@@ -68,24 +76,25 @@ describe("analytics consent", () => {
 });
 
 describe("analytics identity", () => {
-  it("sends the account ID once the player is signed in, and clears it on sign-out", async () => {
+  it("sends the account ID and display name once the player is signed in, and clears them on sign-out", async () => {
     vi.resetModules();
     store.set("pingo.analytics", "yes");
     const fresh = await import("./analytics");
     fresh.setupAnalytics("KEY");
-    fresh.identify("acct-1");
+    fresh.identify({ id: "acct-1", displayName: "Ali" });
     await settle();
     expect(hoisted.setUserId).toHaveBeenCalledWith("acct-1");
+    expect(hoisted.setUserProperties).toHaveBeenLastCalledWith(expect.objectContaining({ props: { display_name: "Ali" } }));
     fresh.identify(undefined);
     expect(hoisted.setUserId).toHaveBeenLastCalledWith(undefined);
   });
 
-  it("applies an ID set before the SDK has loaded", async () => {
+  it("applies a player set before the SDK has loaded", async () => {
     vi.resetModules();
     store.set("pingo.analytics", "yes");
     const fresh = await import("./analytics");
     fresh.setupAnalytics("KEY");
-    fresh.identify("acct-2");
+    fresh.identify({ id: "acct-2", displayName: "Sara" });
     await settle();
     expect(hoisted.setUserId).toHaveBeenCalledWith("acct-2");
   });
@@ -94,7 +103,7 @@ describe("analytics identity", () => {
     vi.resetModules();
     const fresh = await import("./analytics");
     fresh.setupAnalytics("KEY");
-    fresh.identify("acct-3");
+    fresh.identify({ id: "acct-3", displayName: "Omar" });
     await settle();
     expect(hoisted.init).not.toHaveBeenCalled();
     expect(hoisted.setUserId).not.toHaveBeenCalled();

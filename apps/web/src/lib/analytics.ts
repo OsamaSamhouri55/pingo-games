@@ -10,9 +10,10 @@ const CONSENT_KEY = "pingo.analytics";
 let key: string | undefined;
 let started = false;
 let send: ((name: string, props?: Props) => void) | null = null;
-let setUser: ((userId?: string) => void) | null = null;
-// The signed-in account's ID (never the username or display name). Sent with every event once known.
-let identity: string | undefined;
+// The signed-in player: the account ID (sent as the user ID) and the display name (a user property). Never the username.
+export type Player = { id: string; displayName: string };
+let applyIdentity: ((player?: Player) => void) | null = null;
+let identity: Player | undefined;
 const queue: Queued[] = [];
 
 export function analyticsConsent(): Consent {
@@ -42,9 +43,10 @@ function start(): void {
   if (!key || started) return;
   started = true;
   const load = () =>
-    import("@amplitude/analytics-browser").then(({ init, track, setUserId }) => {
+    import("@amplitude/analytics-browser").then(({ init, track, setUserId, Identify, identify: setUserProperties }) => {
       // SEC-013: no session replay. Automatic capture: page views, URLs, performance and network requests (URL, status and
-      // timing only). Forms, element clicks, file downloads and frustration signals are off: forms can record what people type.
+      // timing only), and clicks on buttons and links (the text of the element clicked, never what is typed).
+      // Forms, file downloads and frustration signals are off: forms can record what people type.
       init(key as string, {
         serverZone: "US",
         autocapture: {
@@ -55,25 +57,31 @@ function start(): void {
           performanceTracking: true,
           networkTracking: true,
           formInteractions: false,
-          elementInteractions: false,
+          elementInteractions: true,
           fileDownloads: false,
           frustrationInteractions: false,
         },
       });
       send = (name, props) => track(name, props);
-      setUser = setUserId;
-      if (identity) setUserId(identity);
+      applyIdentity = (player) => {
+        setUserId(player?.id);
+        if (!player) return;
+        const who = new Identify();
+        who.set("display_name", player.displayName);
+        setUserProperties(who);
+      };
+      if (identity) applyIdentity(identity);
       for (const [name, props] of queue.splice(0)) send(name, props);
     });
   if (typeof window !== "undefined" && "requestIdleCallback" in window) window.requestIdleCallback(() => void load());
   else setTimeout(() => void load(), 1);
 }
 
-// Sets who is signed in: the account ID after sign-in or on a restored session, no ID after sign-out. If the SDK has
-// not loaded yet, the ID is kept and applied when it starts. Nothing is sent without consent.
-export function identify(userId?: string): void {
-  identity = userId;
-  if (setUser) setUser(userId);
+// Sets who is signed in: the player after sign-in or on a restored session, nobody after sign-out. If the SDK has
+// not loaded yet, the player is kept and applied when it starts. Nothing is sent without consent.
+export function identify(player?: Player): void {
+  identity = player;
+  if (applyIdentity) applyIdentity(player);
 }
 
 // Events are dropped unless the player has accepted. Before the SDK loads they are queued.
