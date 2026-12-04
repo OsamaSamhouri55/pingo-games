@@ -93,3 +93,11 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
 
 - Worker `pingo-server`: version `27ada243-e793-4245-8a2d-87f034f30952` (migration 0012 applied before it).
 - Pages `pingo-web` (production): deployment `743ec4c5` (ARCH-022).
+
+## Scheduled: Wrangler 4 upgrade retry (due 11 Dec 2026)
+
+- **What:** retry the `wrangler` 4 upgrade in `apps/server` (currently 3.x). Dev tooling only; it clears most of the High dependency advisories.
+- **Why it waited:** on 4 Dec, pnpm added a `minimumReleaseAgeExclude` list for `wrangler@4.171.0` and a beta of miniflare, both published on 3 Dec. The owner chose to wait a week rather than accept the exception.
+- **When:** 11 Dec 2026, 07:00 UTC (09:00 Asia/Amman). Scheduled task: `pingo-wrangler4-retry` (https://claude.ai/code/routines/trig_01Jvnn5MsdMgu44qDFzRrQGd).
+- **What the scheduled run does:** bumps the dependency and reinstalls. If pnpm still needs an exception, it stops and reports. Otherwise it runs the tests and the dry-run deploy, then opens a PR. It does not merge or deploy.
+- **Next step for a person:** read the scheduled run's report. If there is a PR, review it and say "merge it". If it stopped, decide between waiting longer and accepting the exception.
