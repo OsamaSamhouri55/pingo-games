@@ -21,9 +21,9 @@ export function App() {
       .then((u) => setMe(u ?? "out"))
       .catch(() => setMe("out"));
   }, []);
-  // Every analytics event carries the signed-in account's ID from now on, and none after sign-out.
+  // Every analytics event carries the signed-in player (account ID and display name) from now on, and none after sign-out.
   useEffect(() => {
-    identify(typeof me === "object" ? me.id : undefined);
+    identify(typeof me === "object" ? { id: me.id, displayName: me.displayName } : undefined);
   }, [me]);
   // Old test links (?room=ABCD) go to the join page.
   useEffect(() => {

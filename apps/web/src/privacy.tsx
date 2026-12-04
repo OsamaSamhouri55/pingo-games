@@ -27,7 +27,7 @@ const COPY: Record<PrivacyLang, Copy> = {
           "الجلسة: ملف تعريف يبقيك مسجلاً لمدة ٣٠ يوماً.",
           "على جهازك: لغتك، والاسم الذي استخدمته في الغرفة، واختيارك للقياسات.",
           "محاولات الدخول الفاشلة: عدّاد لكل اسم مستخدم وعنوان، يُحذف خلال ١٥ دقيقة.",
-          "القياسات، فقط إذا وافقت: مشاهدات الصفحات، وسرعة الصفحة، وطلبات الشبكة (العنوان والحالة والوقت)، ومعرّف حسابك بعد تسجيل الدخول. لا نسجل ما تكتبه.",
+          "القياسات، فقط إذا وافقت: مشاهدات الصفحات، وسرعة الصفحة، وطلبات الشبكة (العنوان والحالة والوقت)، والنقرات على الأزرار والروابط (نص ما نقرت عليه فقط)، ومعرّف حسابك واسمك المعروض بعد تسجيل الدخول. لا نسجل ما تكتبه.",
         ],
       },
       {
@@ -87,7 +87,7 @@ const COPY: Record<PrivacyLang, Copy> = {
           "Your session: a cookie that keeps you signed in for 30 days.",
           "On your device: your language, the name you used in a room, and your choice about measurements.",
           "Failed sign-in attempts: a counter per username and address, removed within 15 minutes.",
-          "Measurements, only if you accept: page views, page speed, network requests (address, status and timing), and your account ID once you sign in. We do not record what you type.",
+          "Measurements, only if you accept: page views, page speed, network requests (address, status and timing), clicks on buttons and links (only the text of what you click), and your account ID and display name once you sign in. We do not record what you type.",
         ],
       },
       {
