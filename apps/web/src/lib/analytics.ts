@@ -15,9 +15,26 @@ export function startAnalytics(key: string | undefined): void {
     return;
   }
   const load = () =>
-    import("@amplitude/unified").then(({ initAll, track }) => {
+    import("@amplitude/analytics-browser").then(({ init, track }) => {
       // SEC-013: no session replay and no automatic capture. Only the events the code sends are recorded.
-      initAll(key, { serverZone: "US", analytics: { autocapture: false }, sessionReplay: { sampleRate: 0 } });
+      init(key, {
+        serverZone: "US",
+        // Automatic capture (SEC-013, approved 4 Dec): page views and URLs, performance, and network requests (URL, status and
+        // timing only, no bodies). Forms, element clicks, file downloads and frustration signals are off: forms can record
+        // what people type. Session replay is not part of this package.
+        autocapture: {
+          sessions: true,
+          pageViews: true,
+          pageUrlEnrichment: true,
+          webVitals: true,
+          performanceTracking: true,
+          networkTracking: true,
+          formInteractions: false,
+          elementInteractions: false,
+          fileDownloads: false,
+          frustrationInteractions: false,
+        },
+      });
       send = (name, props) => track(name, props);
       for (const [name, props] of queue.splice(0)) send(name, props);
     });
