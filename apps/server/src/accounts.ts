@@ -213,11 +213,8 @@ async function deleteAccount(env: AccountEnv, userId: string, username: string |
     } catch { /* unreachable room: see the comment above */ }
   }
   // The failed sign-in counter for this username is personal data too: remove it with the account (BIZ-004, OPS-018).
-  // Rows from before the counters moved to the LIMITER object are removed from D1 as well.
   if (username) await resetLock(env, normaliseUsername(username));
-  const loginKeys = username ? [env.DB.prepare("DELETE FROM login_attempts WHERE key = ?").bind(`u:${normaliseUsername(username)}`)] : [];
   await env.DB.batch([
-    ...loginKeys,
     // Seats keep the game but lose the link, before the user row goes (foreign key).
     env.DB.prepare("UPDATE saved_game_players SET user_id = NULL WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM room_members WHERE user_id = ?").bind(userId),
