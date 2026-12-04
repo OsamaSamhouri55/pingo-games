@@ -205,7 +205,7 @@ export function Landing({ lang, onStart }: { lang: LandingLang; onStart: () => v
 
       <footer className="land-footer">
         <a href="#">{t.footerAbout}</a>
-        <a href="#">{t.footerPrivacy}</a>
+        <a href={lang === "ar" ? "/privacy" : "/en/privacy"}>{t.footerPrivacy}</a>
         <a href="#">{t.footerContact}</a>
       </footer>
     </div>

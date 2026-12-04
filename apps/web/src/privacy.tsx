@@ -1,0 +1,170 @@
+import { useEffect } from "react";
+
+// The privacy page, at "/privacy" (Arabic) and "/en/privacy" (English). A plain reading page: one column, clear headings.
+// Keep it in step with what the app does. The Arabic text has not had a native review.
+
+export type PrivacyLang = "ar" | "en";
+type Section = { title: string; body: string[]; list?: string[] };
+type Copy = { title: string; lead: string; updated: string; sections: Section[]; home: string; switchLabel: string; logo: string; footerPrivacy: string; footerAbout: string };
+
+const COPY: Record<PrivacyLang, Copy> = {
+  ar: {
+    title: "الخصوصية",
+    lead: "ما الذي تحفظه بينجو، ولماذا، ومن يعالجه، وكيف تحذفه.",
+    updated: "آخر تحديث: ٥ ديسمبر ٢٠٢٦",
+    home: "الرئيسية",
+    switchLabel: "English",
+    logo: "بينجو",
+    footerPrivacy: "الخصوصية",
+    footerAbout: "عن بينجو",
+    sections: [
+      {
+        title: "ما الذي نحفظه",
+        body: ["نحفظ ما يلزم لتشغيل الألعاب وحفظ سجلك:"],
+        list: [
+          "الحساب: اسم المستخدم، والاسم المعروض، وكلمة المرور مخزّنة كبصمة مشفّرة فقط. إذا سجلت بحساب Google، نحفظ معرّف حسابك في Google واسمك فيه، ولا نحفظ بريدك الإلكتروني.",
+          "الألعاب المنتهية: أسماء اللاعبين الذين شاركوا، والنتائج، وما حدث في اللعبة.",
+          "الجلسة: ملف تعريف يبقيك مسجلاً لمدة ٣٠ يوماً.",
+          "على جهازك: لغتك، والاسم الذي استخدمته في الغرفة، واختيارك للقياسات.",
+          "محاولات الدخول الفاشلة: عدّاد لكل اسم مستخدم وعنوان، يُحذف خلال ١٥ دقيقة.",
+          "القياسات، فقط إذا وافقت: مشاهدات الصفحات، وسرعة الصفحة، وطلبات الشبكة (العنوان والحالة والوقت)، ومعرّف حسابك بعد تسجيل الدخول. لا نسجل ما تكتبه.",
+        ],
+      },
+      {
+        title: "لماذا نحفظها",
+        body: [],
+        list: [
+          "الحساب: لتسجيل دخولك وحفظ ألعابك.",
+          "الألعاب: لتشغيل اللعبة للجميع في الغرفة، وحفظ السجل.",
+          "القياسات: لمعرفة الصفحات البطيئة والخطوات المتعثرة في التطبيق. لا تُرسل إلا إذا وافقت.",
+        ],
+      },
+      {
+        title: "من يعالج بياناتك",
+        body: ["نستخدم خدمات تعالج بياناتك نيابةً عنا:"],
+        list: [
+          "Cloudflare: تستضيف التطبيق وخوادم الألعاب وقاعدة البيانات.",
+          "Amplitude (الولايات المتحدة): القياسات، فقط إذا وافقت.",
+          "Google: فقط إذا سجلت الدخول بحساب Google.",
+        ],
+      },
+      {
+        title: "كم نحتفظ بها",
+        body: [],
+        list: [
+          "الحساب وسجل الألعاب: حتى تحذف حسابك.",
+          "عدّادات محاولات الدخول: ١٥ دقيقة.",
+          "النسخ الاحتياطية: يمكننا إعادة قاعدة البيانات إلى نقطة سابقة لمدة تصل إلى ٧ أيام، وقد تتضمن النسخة المستعادة بيانات حذفتها لفترة قصيرة.",
+          "نسخة التصدير الأسبوعية: تُحفظ لمدة ٧ أيام في مكان خاص للاستعادة عند الحاجة.",
+          "القياسات: للمدة التي نحتاجها لقياس التطبيق وتحسينه.",
+        ],
+      },
+      {
+        title: "حقوقك وخياراتك",
+        body: [
+          "لحذف بياناتك: من الصفحة الرئيسية اضغط «حذف بياناتي» واكتب DELETE للتأكيد. يُحذف حسابك وجلسات الدخول وقائمة الأسئلة التي رأيتها، وتغادر أي غرفة انضممت إليها، وتنتهي أي لعبة تشارك فيها. تبقى أسماء اللاعبين في الألعاب المنتهية التي شاركت فيها. ولا يحذف حذف بياناتك الألعاب التي لعبها معك الآخرون.",
+          "للقياسات: عند ظهور شريط الموافقة، يمكنك أن تقبل أو ترفض. الرفض لا يُرسل أي قياس.",
+        ],
+      },
+    ],
+  },
+  en: {
+    title: "Privacy",
+    lead: "What Pingo keeps, why, who processes it, and how to delete it.",
+    updated: "Last updated: 5 December 2026",
+    home: "Home",
+    switchLabel: "عربي",
+    logo: "Pingo",
+    footerPrivacy: "Privacy",
+    footerAbout: "About Pingo",
+    sections: [
+      {
+        title: "What we keep",
+        body: ["We keep what is needed to run the games and save your history:"],
+        list: [
+          "Your account: a username, a display name, and a password stored only as a salted hash. If you sign in with Google, we keep your Google account ID and the name on it. We do not keep your email address.",
+          "Finished games: the names of the players who took part, the results, and what happened in the game.",
+          "Your session: a cookie that keeps you signed in for 30 days.",
+          "On your device: your language, the name you used in a room, and your choice about measurements.",
+          "Failed sign-in attempts: a counter per username and address, removed within 15 minutes.",
+          "Measurements, only if you accept: page views, page speed, network requests (address, status and timing), and your account ID once you sign in. We do not record what you type.",
+        ],
+      },
+      {
+        title: "Why we keep it",
+        body: [],
+        list: [
+          "Your account: so you can sign in and keep your games.",
+          "Games: to run the game for everyone in the room and to save the history.",
+          "Measurements: to find slow pages and steps that break. Sent only if you accept.",
+        ],
+      },
+      {
+        title: "Who processes it",
+        body: ["We use services that process your data on our behalf:"],
+        list: [
+          "Cloudflare: hosts the app, the game servers and the database.",
+          "Amplitude (United States): measurements, only if you accept.",
+          "Google: only if you sign in with Google.",
+        ],
+      },
+      {
+        title: "How long we keep it",
+        body: [],
+        list: [
+          "Your account and game history: until you delete your account.",
+          "Failed sign-in counters: 15 minutes.",
+          "Backups: we can restore the database to an earlier point for up to 7 days. A restored copy may briefly include data you deleted.",
+          "Weekly export copy: kept for 7 days in a private store, for recovery if needed.",
+          "Measurements: for as long as we need them to measure and improve the app.",
+        ],
+      },
+      {
+        title: "Your choices",
+        body: [
+          "To delete your data: on the home screen, press “Delete my data” and type DELETE to confirm. This removes your account, your sign-in sessions and the list of questions you have seen. You leave any room you joined, and any game you are in ends. Your name stays on finished games you played in. Deleting your data does not delete games other people played with you.",
+          "For measurements: when the notice appears, you can accept or decline. Declining sends no measurements.",
+        ],
+      },
+    ],
+  },
+};
+
+export function PrivacyPage({ lang }: { lang: PrivacyLang }) {
+  const t = COPY[lang];
+  const dir = lang === "ar" ? "rtl" : "ltr";
+  useEffect(() => {
+    document.title = lang === "ar" ? "بينجو · الخصوصية" : "Pingo · Privacy";
+    document.documentElement.lang = lang;
+    document.documentElement.dir = dir;
+  }, [lang, dir]);
+  const home = lang === "ar" ? "/" : "/en";
+  const other = lang === "ar" ? "/en/privacy" : "/privacy";
+  return (
+    <div className="landing privacy" dir={dir}>
+      <header className="land-nav">
+        <a className="land-logo" href={home}>{t.logo}</a>
+        <div className="land-actions">
+          <a className="land-lang" href={other} hrefLang={lang === "ar" ? "en" : "ar"} lang={lang === "ar" ? "en" : "ar"}>{t.switchLabel}</a>
+        </div>
+      </header>
+      <main className="privacy-doc">
+        <h1>{t.title}</h1>
+        <p className="muted">{t.lead}</p>
+        <p className="muted privacy-updated">{t.updated}</p>
+        {t.sections.map((s) => (
+          <section key={s.title} className="privacy-section">
+            <h2>{s.title}</h2>
+            {s.body.map((p) => <p key={p}>{p}</p>)}
+            {s.list && <ul>{s.list.map((item) => <li key={item}>{item}</li>)}</ul>}
+          </section>
+        ))}
+        <p><a href={home}>{t.home}</a></p>
+      </main>
+      <footer className="land-footer">
+        <a href={home}>{t.footerAbout}</a>
+        <a href={lang === "ar" ? "/privacy" : "/en/privacy"} aria-current="page">{t.footerPrivacy}</a>
+      </footer>
+    </div>
+  );
+}
