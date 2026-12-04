@@ -1,0 +1,31 @@
+# Uptime check (OPS-011): calls the public health endpoint every 15 minutes. A failed run emails the repository owner
+# (GitHub's standard notification for failed scheduled workflows). Needs no secrets: /api/health is public.
+name: uptime
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check https://pingoapp.me/api/health
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            body=$(curl -sS --max-time 20 https://pingoapp.me/api/health || true)
+            if echo "$body" | grep -q '"ok":true'; then
+              echo "healthy: $body"
+              exit 0
+            fi
+            echo "attempt $attempt failed: $body"
+            sleep 20
+          done
+          echo "pingoapp.me/api/health did not return ok after 3 attempts"
+          exit 1
