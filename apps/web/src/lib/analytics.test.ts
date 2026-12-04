@@ -1,0 +1,28 @@
+// PERF-001: the Amplitude SDK loads after the first paint. Events sent before it loads are queued and sent in order,
+// with the same settings as before (autocapture on, session replay at 100%).
+import { describe, expect, it, vi } from "vitest";
+
+const hoisted = vi.hoisted(() => ({ initAll: vi.fn(), track: vi.fn() }));
+vi.mock("@amplitude/unified", () => ({ initAll: hoisted.initAll, track: hoisted.track }));
+
+import { startAnalytics, track } from "./analytics";
+
+const settle = () => new Promise((r) => setTimeout(r, 30));
+
+describe("analytics (PERF-001)", () => {
+  it("queues events sent before the SDK loads, then sends them in order", async () => {
+    track("first", { step: 1 });
+    track("second");
+    expect(hoisted.track).not.toHaveBeenCalled();
+    startAnalytics("KEY");
+    await settle();
+    expect(hoisted.initAll).toHaveBeenCalledWith("KEY", expect.objectContaining({ analytics: { autocapture: true }, sessionReplay: { sampleRate: 1 } }));
+    expect(hoisted.track.mock.calls.map((c) => c[0])).toEqual(["first", "second"]);
+  });
+
+  it("sends events straight away once the SDK is loaded", async () => {
+    hoisted.track.mockClear();
+    track("later", { k: "v" });
+    expect(hoisted.track).toHaveBeenCalledWith("later", { k: "v" });
+  });
+});

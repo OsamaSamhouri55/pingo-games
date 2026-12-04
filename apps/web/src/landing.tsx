@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { track } from "@amplitude/unified";
+import { track } from "./lib/analytics";
 
 // The public landing page, shown to signed-out visitors at "/" (Arabic) and "/en" (English).
 // Game status drives the "Coming soon" tag. Keep it in step with the games in the app.
