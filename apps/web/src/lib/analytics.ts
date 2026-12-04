@@ -10,6 +10,9 @@ const CONSENT_KEY = "pingo.analytics";
 let key: string | undefined;
 let started = false;
 let send: ((name: string, props?: Props) => void) | null = null;
+let setUser: ((userId?: string) => void) | null = null;
+// The signed-in account's ID (never the username or display name). Sent with every event once known.
+let identity: string | undefined;
 const queue: Queued[] = [];
 
 export function analyticsConsent(): Consent {
@@ -39,7 +42,7 @@ function start(): void {
   if (!key || started) return;
   started = true;
   const load = () =>
-    import("@amplitude/analytics-browser").then(({ init, track }) => {
+    import("@amplitude/analytics-browser").then(({ init, track, setUserId }) => {
       // SEC-013: no session replay. Automatic capture: page views, URLs, performance and network requests (URL, status and
       // timing only). Forms, element clicks, file downloads and frustration signals are off: forms can record what people type.
       init(key as string, {
@@ -58,10 +61,19 @@ function start(): void {
         },
       });
       send = (name, props) => track(name, props);
+      setUser = setUserId;
+      if (identity) setUserId(identity);
       for (const [name, props] of queue.splice(0)) send(name, props);
     });
   if (typeof window !== "undefined" && "requestIdleCallback" in window) window.requestIdleCallback(() => void load());
   else setTimeout(() => void load(), 1);
+}
+
+// Sets who is signed in: the account ID after sign-in or on a restored session, no ID after sign-out. If the SDK has
+// not loaded yet, the ID is kept and applied when it starts. Nothing is sent without consent.
+export function identify(userId?: string): void {
+  identity = userId;
+  if (setUser) setUser(userId);
 }
 
 // Events are dropped unless the player has accepted. Before the SDK loads they are queued.

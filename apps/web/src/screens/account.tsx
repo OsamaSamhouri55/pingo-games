@@ -4,7 +4,7 @@ import { Strings, TopBar } from "./chrome";
 // Login is required to play: username + password, or Google.
 // Create an account: labels above the fields, the username rule and the password hint, and a button that
 // stays disabled until the form is valid (design: register screen).
-export function SignupForm({ t, toggle, onDone, onSwitch }: { t: Strings; toggle: () => void; onDone: (u: { displayName: string }) => void; onSwitch: () => void }) {
+export function SignupForm({ t, toggle, onDone, onSwitch }: { t: Strings; toggle: () => void; onDone: (u: { id: string; displayName: string }) => void; onSwitch: () => void }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -18,7 +18,7 @@ export function SignupForm({ t, toggle, onDone, onSwitch }: { t: Strings; toggle
     const res = await fetch("/api/auth/register", {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username, password }),
     });
-    if (res.ok) { onDone((await res.json()) as { displayName: string }); return; }
+    if (res.ok) { onDone((await res.json()) as { id: string; displayName: string }); return; }
     const body = (await res.json().catch(() => ({}))) as { error?: string };
     setError(body.error === "username_taken" ? t.loginTaken : body.error === "bad_password" ? t.loginBadPass : body.error === "bad_username" ? t.usernameRuleText : t.error);
   };
@@ -49,7 +49,7 @@ export function SignupForm({ t, toggle, onDone, onSwitch }: { t: Strings; toggle
   );
 }
 
-export function LoginScreen({ t, toggle, onDone }: { t: Strings; toggle: () => void; onDone: (u: { displayName: string }) => void }) {
+export function LoginScreen({ t, toggle, onDone }: { t: Strings; toggle: () => void; onDone: (u: { id: string; displayName: string }) => void }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState<"login" | "signup">("login");
@@ -59,7 +59,7 @@ export function LoginScreen({ t, toggle, onDone }: { t: Strings; toggle: () => v
     const res = await fetch(mode === "login" ? "/api/auth/login" : "/api/auth/register", {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username, password }),
     });
-    if (res.ok) { onDone((await res.json()) as { displayName: string }); return; }
+    if (res.ok) { onDone((await res.json()) as { id: string; displayName: string }); return; }
     const body = (await res.json().catch(() => ({}))) as { error?: string };
     setError(body.error === "wrong_credentials" ? t.loginWrong : body.error === "username_taken" ? t.loginTaken : body.error === "bad_username" ? t.loginBadUser : body.error === "bad_password" ? t.loginBadPass : t.error);
   };
