@@ -30,7 +30,7 @@ export function SignupForm({ t, toggle, onDone, onSwitch }: { t: Strings; toggle
         <div className="field">
           <label htmlFor="su-user">{t.loginUser}</label>
           <input id="su-user" className={invalidUser ? "invalid" : ""} aria-invalid={invalidUser} aria-describedby={invalidUser ? "su-user-err" : undefined}
-            value={username} autoComplete="username" dir="ltr" onChange={(e) => setUsername(e.target.value)} />
+            value={username} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} dir="ltr" onChange={(e) => setUsername(e.target.value)} />
           {invalidUser && <p id="su-user-err" className="field-error" role="alert">{t.usernameRuleText}</p>}
         </div>
         <div className="field">
@@ -71,7 +71,7 @@ export function LoginScreen({ t, toggle, onDone }: { t: Strings; toggle: () => v
       <div className="card stack">
         <h2 className="auth-title">{mode === "login" ? t.loginTitle : t.signupTitle}</h2>
         <label htmlFor="user">{t.loginUser}</label>
-        <input id="user" value={username} autoComplete="username" onChange={(e) => setUsername(e.target.value)} />
+        <input id="user" value={username} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} onChange={(e) => setUsername(e.target.value)} />
         <label htmlFor="pass">{t.loginPass}</label>
         <input id="pass" type="password" value={password} autoComplete={mode === "login" ? "current-password" : "new-password"} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
         <p className="error" role="alert">{error}</p>

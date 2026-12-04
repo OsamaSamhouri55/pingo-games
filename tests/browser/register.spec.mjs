@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
 
+// Sign-up is limited to 10 accounts per hour per address (SEC-004). This file uses its own address.
+test.use({ extraHTTPHeaders: { "cf-connecting-ip": `10.${1 + Math.floor(Math.random() * 254)}.${1 + Math.floor(Math.random() * 254)}.${1 + Math.floor(Math.random() * 254)}` } });
+
 // Create an account: the username rule, the disabled button until the form is valid, then the home screen.
 test("register: username rule, disabled until valid, then signed in", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("pingo.lang", "en"));
