@@ -12,7 +12,7 @@ export function ConsentBanner({ lang }: { lang: Lang }) {
     <div
       role="dialog"
       aria-label={t.analyticsTitle}
-      style={{ position: "fixed", left: 12, right: 12, bottom: 12, zIndex: 50, background: "var(--color-surface, #fff)", color: "inherit", border: "1px solid #ccc", borderRadius: 12, padding: 14, boxShadow: "0 4px 16px rgba(0,0,0,.15)" }}
+      style={{ position: "fixed", left: 12, right: 12, bottom: 12, zIndex: 50, background: "var(--color-surface)", color: "var(--color-text)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", padding: 14 }}
     >
       <p style={{ margin: "0 0 10px" }}>{t.analyticsText}</p>
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
