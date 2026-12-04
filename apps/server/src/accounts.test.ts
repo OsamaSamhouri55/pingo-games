@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fakeLimiter } from "./security/limiter-fake";
 import { handleAccount } from "./accounts";
 
 // A tiny stand-in for D1 that understands only the statements the login route runs.
@@ -42,14 +43,14 @@ const login = (ip: string, username: string) =>
       headers: { "content-type": "application/json", "cf-connecting-ip": ip },
       body: JSON.stringify({ username, password: "wrong-password-1" }),
     }),
-    { DB: fakeDb().db as unknown as D1Database },
+    { DB: fakeDb().db as unknown as D1Database, LIMITER: fakeLimiter().LIMITER },
     new URL("https://pingoapp.me/api/auth/login"),
   );
 
 describe("login rate limit", () => {
   it("refuses the sixth failed sign-in for the same username", async () => {
     const { db } = fakeDb();
-    const env = { DB: db as unknown as D1Database };
+    const env = { DB: db as unknown as D1Database, LIMITER: fakeLimiter().LIMITER };
     const url = new URL("https://pingoapp.me/api/auth/login");
     const attempt = (ip: string) =>
       handleAccount(new Request(url, { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": ip }, body: JSON.stringify({ username: "ali", password: "wrong-password-1" }) }), env, url);
@@ -60,7 +61,7 @@ describe("login rate limit", () => {
 
   it("refuses sign-in from an IP that failed five times, even for another username", async () => {
     const { db } = fakeDb();
-    const env = { DB: db as unknown as D1Database };
+    const env = { DB: db as unknown as D1Database, LIMITER: fakeLimiter().LIMITER };
     const url = new URL("https://pingoapp.me/api/auth/login");
     const attempt = (username: string) =>
       handleAccount(new Request(url, { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.5" }, body: JSON.stringify({ username, password: "x" }) }), env, url);
