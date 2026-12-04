@@ -1,8 +1,9 @@
+import { clearFailures, reserveAttempt } from "./login-limiter";
 import { clearCookie, hashPassword, hashToken, newSessionToken, normaliseUsername, sessionCookie, SESSION_DAYS, tokenFromCookie, validPassword, validUsername, verifyPassword } from "./auth";
 
 // Account routes: /api/auth/*. Passwords are hashed; sessions are HTTP-only cookies whose tokens are stored hashed.
 
-export interface AccountEnv { DB: D1Database; ROOM?: DurableObjectNamespace; ADMIN_PIN?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string }
+export interface AccountEnv { DB: D1Database; LIMITER: DurableObjectNamespace; ROOM?: DurableObjectNamespace; ADMIN_PIN?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string }
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
@@ -11,10 +12,8 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
 // so the tables cannot grow without bound (ARCH-013).
 async function pruneStale(env: AccountEnv): Promise<void> {
   const nowSec = Math.floor(Date.now() / 1000);
-  await env.DB.batch([
-    env.DB.prepare("DELETE FROM sessions WHERE token_hash IN (SELECT token_hash FROM sessions WHERE expires_at < ? LIMIT 50)").bind(nowSec),
-    env.DB.prepare("DELETE FROM login_attempts WHERE key IN (SELECT key FROM login_attempts WHERE window_start < ? LIMIT 50)").bind(Date.now() - WINDOW_MS),
-  ]);
+  // Failed sign-in counters are in the LIMITER Durable Object now (OPS-018), so only sessions are pruned here.
+  await env.DB.prepare("DELETE FROM sessions WHERE token_hash IN (SELECT token_hash FROM sessions WHERE expires_at < ? LIMIT 50)").bind(nowSec).run();
 }
 
 async function startSession(env: AccountEnv, userId: string): Promise<string> {
@@ -182,36 +181,6 @@ function sameText(a: string, b: string): boolean {
   return diff === 0;
 }
 
-// Login rate limit: after MAX_FAILS failed sign-ins for a username or an IP within WINDOW_MS, sign-ins are refused until the window passes.
-const MAX_FAILS = 5;
-const WINDOW_MS = 15 * 60 * 1000;
-
-// Counts this attempt first, then checks the count. Returns false when the attempt is over the limit.
-// The count goes up before the password is checked, so parallel guesses cannot all read a low count (SEC-003).
-async function reserveAttempt(env: AccountEnv, keys: string[]): Promise<boolean> {
-  await recordFailure(env, keys);
-  const now = Date.now();
-  for (const key of keys) {
-    const row = await env.DB.prepare("SELECT fails, window_start AS start FROM login_attempts WHERE key = ?").bind(key).first<{ fails: number; start: number }>();
-    if (row && now - row.start < WINDOW_MS && row.fails > MAX_FAILS) return false;
-  }
-  return true;
-}
-
-async function recordFailure(env: AccountEnv, keys: string[]): Promise<void> {
-  const now = Date.now();
-  for (const key of keys) {
-    await env.DB.prepare(`INSERT INTO login_attempts (key, fails, window_start) VALUES (?, 1, ?)
-      ON CONFLICT(key) DO UPDATE SET
-        fails = CASE WHEN ? - window_start < ? THEN fails + 1 ELSE 1 END,
-        window_start = CASE WHEN ? - window_start < ? THEN window_start ELSE ? END`)
-      .bind(key, now, now, WINDOW_MS, now, WINDOW_MS, now).run();
-  }
-}
-
-async function clearFailures(env: AccountEnv, keys: string[]): Promise<void> {
-  for (const key of keys) await env.DB.prepare("DELETE FROM login_attempts WHERE key = ?").bind(key).run();
-}
 
 // Delete my data: removes the account, its sessions and its seen-question records. Finished games stay in the history
 // for the other players, but the link to this account is removed (the name stays, the account does not).
@@ -236,7 +205,9 @@ async function deleteAccount(env: AccountEnv, userId: string, username: string |
       await env.ROOM.get(env.ROOM.idFromName(r.code)).fetch(new Request("https://room/forget", { method: "POST", body: JSON.stringify({ userId }) }));
     } catch { /* unreachable room: see the comment above */ }
   }
-  // The failed sign-in counter for this username is personal data too: remove it with the account (BIZ-004).
+  // The failed sign-in counter for this username is personal data too: remove it with the account (BIZ-004, OPS-018).
+  // Rows from before the counters moved to the LIMITER object are removed from D1 as well.
+  if (username) await clearFailures(env, [`u:${normaliseUsername(username)}`]);
   const loginKeys = username ? [env.DB.prepare("DELETE FROM login_attempts WHERE key = ?").bind(`u:${normaliseUsername(username)}`)] : [];
   await env.DB.batch([
     ...loginKeys,

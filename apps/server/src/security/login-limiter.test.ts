@@ -1,45 +1,28 @@
-// Proof draft (SEC-002 / SEC-003): login limiter keyed by username, and check-then-write race.
+// SEC-003: parallel guesses share one counter, so at most 5 reach the password check.
+// OPS-018: a failed sign-in writes nothing to D1; the counter lives in the LIMITER Durable Object.
 import { describe, expect, it } from "vitest";
 import { handleAccount } from "../accounts";
+import { fakeLimiter } from "./limiter-fake";
 
-function fakeDb() {
-  const attempts = new Map<string, { fails: number; start: number }>();
+// A D1 double that has no accounts and counts every write.
+function d1Fake() {
+  let writes = 0;
   const db = {
-    prepare(sql: string) {
-      let args: unknown[] = [];
+    prepare: (_sql: string) => {
       const stmt = {
-        bind(...a: unknown[]) { args = a; return stmt; },
-        async first<T>(): Promise<T | null> {
-          if (sql.includes("FROM users")) return null; // no real accounts needed to prove the limiter
-          if (sql.includes("FROM login_attempts")) {
-            const r = attempts.get(args[0] as string);
-            return (r ? { fails: r.fails, start: r.start } : null) as T | null;
-          }
-          return null;
-        },
-        async run() {
-          if (sql.startsWith("INSERT INTO login_attempts")) {
-            const [key, , now] = args as number[] & [string];
-            const cur = attempts.get(key as unknown as string);
-            const k = args[0] as string;
-            const c = attempts.get(k);
-            const now2 = args[2] as number;
-            if (!c) attempts.set(k, { fails: 1, start: now2 });
-            else if (now2 - c.start < 15 * 60 * 1000) c.fails += 1;
-            else attempts.set(k, { fails: 1, start: now2 });
-            void cur; void now;
-          }
-          if (sql.startsWith("DELETE FROM login_attempts")) attempts.delete(args[0] as string);
-          return {};
-        },
+        bind: () => stmt,
+        async first() { return null; },
+        async all() { return { results: [] }; },
+        async run() { writes++; return {}; },
       };
       return stmt;
     },
+    batch: async () => { writes++; return []; },
   };
-  return { db };
+  return { db, writes: () => writes };
 }
 
-const login = (env: { DB: unknown }, ip: string, username: string) =>
+const login = (env: object, ip: string, username: string) =>
   handleAccount(
     new Request("https://pingoapp.me/api/auth/login", {
       method: "POST",
@@ -52,16 +35,22 @@ const login = (env: { DB: unknown }, ip: string, username: string) =>
 
 describe("login limiter", () => {
   it("control: a single wrong password returns 401", async () => {
-    const { db } = fakeDb();
-    const res = await login({ DB: db }, "198.51.100.1", "victim_user");
+    const res = await login({ DB: d1Fake().db, LIMITER: fakeLimiter().LIMITER }, "198.51.100.1", "victim_user");
     expect(res!.status).toBe(401);
   });
 
   it("SEC-003: 10 parallel guesses are not stopped at the 5-try limit", async () => {
-    const { db } = fakeDb();
-    const results = await Promise.all(Array.from({ length: 10 }, () => login({ DB: db }, "198.51.100.3", "race_user")));
+    const env = { DB: d1Fake().db, LIMITER: fakeLimiter().LIMITER };
+    const results = await Promise.all(Array.from({ length: 10 }, () => login(env, "198.51.100.3", "race_user")));
     const statuses = results.map((r) => r!.status);
-    // Expected: at most 5 guesses are answered 401; the rest 429. Actual: check below.
+    expect(statuses.filter((s) => s === 401).length).toBeLessThanOrEqual(5);
     expect(statuses.filter((s) => s === 429).length).toBeGreaterThan(0);
+  });
+
+  it("OPS-018: failed sign-ins write nothing to D1", async () => {
+    const d1 = d1Fake();
+    const env = { DB: d1.db, LIMITER: fakeLimiter().LIMITER };
+    for (let i = 0; i < 8; i++) await login(env, "198.51.100.9", "quiet_user");
+    expect(d1.writes()).toBe(0);
   });
 });

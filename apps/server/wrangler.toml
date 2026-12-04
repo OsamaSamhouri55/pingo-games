@@ -18,6 +18,15 @@ class_name = "Room"
 tag = "v1"
 new_sqlite_classes = ["Room"]
 
+# The failed sign-in counters (OPS-018): one small SQLite-backed object per username or IP address.
+[[durable_objects.bindings]]
+name = "LIMITER"
+class_name = "LoginLimiter"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["LoginLimiter"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "pingo-db"

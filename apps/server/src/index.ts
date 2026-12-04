@@ -1,9 +1,11 @@
 import { RoomCode } from "@pingo/shared";
 export { Room } from "./room";
+export { LoginLimiter } from "./login-limiter";
 import { currentUser, handleAccount } from "./accounts";
 
 export interface Env {
   ROOM: DurableObjectNamespace;
+  LIMITER: DurableObjectNamespace;
   DB: D1Database;
   ADMIN_PIN?: string;
   GOOGLE_CLIENT_ID?: string;

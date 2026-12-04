@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fakeLimiter } from "./limiter-fake";
 import { handleAccount } from "../accounts";
 
 // OPS-008: deleting an account tells every room it joined to remove the player.
@@ -92,12 +93,12 @@ function fakeDb() {
   return { db, users, sessions, attempts };
 }
 
-type Env = { DB: D1Database; ROOM?: DurableObjectNamespace; ADMIN_PIN?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string };
+type Env = { DB: D1Database; LIMITER: DurableObjectNamespace; ROOM?: DurableObjectNamespace; ADMIN_PIN?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string };
 const BASE = "https://pingoapp.me";
 
 function setup(extra: Partial<Env> = {}) {
   const fake = fakeDb();
-  const env: Env = { DB: fake.db as unknown as D1Database, ...extra };
+  const env: Env = { DB: fake.db as unknown as D1Database, LIMITER: fakeLimiter().LIMITER, ...extra };
   const call = (path: string, init: { method?: string; body?: unknown; headers?: Record<string, string>; cookie?: string } = {}) => {
     const url = new URL(path, BASE);
     const headers: Record<string, string> = { ...(init.headers ?? {}) };

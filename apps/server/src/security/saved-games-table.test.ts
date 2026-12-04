@@ -2,6 +2,7 @@
 // Runs the real migrations on SQLite (node:sqlite) with foreign keys on, the same order production uses:
 // migrate existing data, then the account and history routes run against the table.
 import { createRequire } from "node:module";
+import { fakeLimiter } from "./limiter-fake";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,7 +39,7 @@ function d1(db: DatabaseSync): D1Database {
 
 const TOKEN = "a".repeat(64);
 let db: DatabaseSync;
-let env: { DB: D1Database };
+let env: { DB: D1Database; LIMITER: DurableObjectNamespace };
 
 beforeEach(async () => {
   db = new DatabaseSync(":memory:");
@@ -54,7 +55,7 @@ beforeEach(async () => {
   db.prepare(`INSERT INTO saved_games (id, game, room_code, players_json, ended_at) VALUES (?, ?, ?, ?, ?)`).run("g2", "charades", "WXYZ", "not json", 900);
   db.exec(migration("0007_saved_game_players.sql"));
   db.exec(migration("0008_seen_games.sql"));
-  env = { DB: d1(db) };
+  env = { DB: d1(db), LIMITER: fakeLimiter().LIMITER };
 });
 
 const call = (path: string, init: { method?: string; body?: unknown; cookie?: string } = {}) =>

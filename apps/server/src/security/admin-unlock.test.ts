@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fakeLimiter } from "./limiter-fake";
 import { handleAccount } from "../accounts";
 
 // BIZ-002 (owner decision: keep 5 failures per username and accept the lockout risk). The owner unlocks an account
@@ -91,12 +92,13 @@ function fakeDb() {
   return { db, users, sessions, attempts };
 }
 
-type Env = { DB: D1Database; ROOM?: DurableObjectNamespace; ADMIN_PIN?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string };
+type Env = { DB: D1Database; LIMITER: DurableObjectNamespace; ROOM?: DurableObjectNamespace; ADMIN_PIN?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string };
 const BASE = "https://pingoapp.me";
 
 function setup(extra: Partial<Env> = {}) {
   const fake = fakeDb();
-  const env: Env = { DB: fake.db as unknown as D1Database, ...extra };
+  const lim = fakeLimiter();
+  const env: Env = { DB: fake.db as unknown as D1Database, LIMITER: lim.LIMITER, ...extra };
   const call = (path: string, init: { method?: string; body?: unknown; headers?: Record<string, string>; cookie?: string } = {}) => {
     const url = new URL(path, BASE);
     const headers: Record<string, string> = { ...(init.headers ?? {}) };
@@ -109,7 +111,7 @@ function setup(extra: Partial<Env> = {}) {
     });
     return handleAccount(req, env, url);
   };
-  return { ...fake, env, call };
+  return { ...fake, attempts: lim.counters, env, call };
 }
 
 

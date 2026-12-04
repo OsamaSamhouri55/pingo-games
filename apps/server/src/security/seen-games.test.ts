@@ -1,5 +1,6 @@
 // ARCH-008: seen history is one row per player per game (not one row per key), written in one atomic statement.
 import { readFileSync } from "node:fs";
+import { fakeLimiter } from "./limiter-fake";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -49,7 +50,7 @@ describe("seen history per player and game (ARCH-008)", () => {
 
   it("deleting my account removes my seen rows", async () => {
     const res = await handleAccount(new Request("https://pingoapp.me/api/account/delete", { method: "POST", headers: { "content-type": "application/json", cookie: sessionCookie(TOKEN) }, body: JSON.stringify({ confirm: "DELETE" }) }),
-      { DB: d1(db) }, new URL("https://pingoapp.me/api/account/delete"));
+      { DB: d1(db), LIMITER: fakeLimiter().LIMITER }, new URL("https://pingoapp.me/api/account/delete"));
     expect(res!.status).toBe(200);
     expect(db.prepare("SELECT COUNT(*) AS n FROM seen_games WHERE user_id = 'u1'").get()).toEqual({ n: 0 });
   });
