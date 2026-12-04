@@ -206,7 +206,7 @@ export function Landing({ lang, onStart }: { lang: LandingLang; onStart: () => v
       <footer className="land-footer">
         <a href="#">{t.footerAbout}</a>
         <a href={lang === "ar" ? "/privacy" : "/en/privacy"}>{t.footerPrivacy}</a>
-        <a href="#">{t.footerContact}</a>
+        <a href="mailto:osama@pingoapp.me">{t.footerContact}</a>
       </footer>
     </div>
   );

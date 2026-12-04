@@ -56,7 +56,7 @@ const COPY: Record<PrivacyLang, Copy> = {
           "عدّادات محاولات الدخول: ١٥ دقيقة.",
           "النسخ الاحتياطية: يمكننا إعادة قاعدة البيانات إلى نقطة سابقة لمدة تصل إلى ٧ أيام، وقد تتضمن النسخة المستعادة بيانات حذفتها لفترة قصيرة.",
           "نسخة التصدير الأسبوعية: تُحفظ لمدة ٧ أيام في مكان خاص للاستعادة عند الحاجة.",
-          "القياسات: للمدة التي نحتاجها لقياس التطبيق وتحسينه.",
+          "القياسات: تُحفظ في Amplitude حتى نحذفها. لم نضبط بعد مدة حذف تلقائية.",
         ],
       },
       {
@@ -64,6 +64,7 @@ const COPY: Record<PrivacyLang, Copy> = {
         body: [
           "لحذف بياناتك: من الصفحة الرئيسية اضغط «حذف بياناتي» واكتب DELETE للتأكيد. يُحذف حسابك وجلسات الدخول وقائمة الأسئلة التي رأيتها، وتغادر أي غرفة انضممت إليها، وتنتهي أي لعبة تشارك فيها. تبقى أسماء اللاعبين في الألعاب المنتهية التي شاركت فيها. ولا يحذف حذف بياناتك الألعاب التي لعبها معك الآخرون.",
           "للقياسات: عند ظهور شريط الموافقة، يمكنك أن تقبل أو ترفض. الرفض لا يُرسل أي قياس.",
+          "للأسئلة حول بياناتك: osama@pingoapp.me",
         ],
       },
     ],
@@ -116,7 +117,7 @@ const COPY: Record<PrivacyLang, Copy> = {
           "Failed sign-in counters: 15 minutes.",
           "Backups: we can restore the database to an earlier point for up to 7 days. A restored copy may briefly include data you deleted.",
           "Weekly export copy: kept for 7 days in a private store, for recovery if needed.",
-          "Measurements: for as long as we need them to measure and improve the app.",
+          "Measurements: kept in Amplitude until we delete them. We have not yet set an automatic deletion period.",
         ],
       },
       {
@@ -124,6 +125,7 @@ const COPY: Record<PrivacyLang, Copy> = {
         body: [
           "To delete your data: on the home screen, press “Delete my data” and type DELETE to confirm. This removes your account, your sign-in sessions and the list of questions you have seen. You leave any room you joined, and any game you are in ends. Your name stays on finished games you played in. Deleting your data does not delete games other people played with you.",
           "For measurements: when the notice appears, you can accept or decline. Declining sends no measurements.",
+          "Questions about your data: osama@pingoapp.me",
         ],
       },
     ],
