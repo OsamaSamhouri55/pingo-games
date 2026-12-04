@@ -22,13 +22,13 @@ export type GameId = (typeof GAME_IDS)[number];
 
 // Client -> server messages (PLAN.md section 3).
 export const ClientMessage = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("join"), name: z.string().min(1).max(16), token: z.string().uuid().optional() }),
+  z.object({ type: z.literal("join"), name: z.string().min(1).max(16), token: z.uuid().optional() }),
   z.object({ type: z.literal("action"), action: z.string().max(64), payload: z.unknown().optional() }),
-  z.object({ type: z.literal("host"), command: z.enum(["kick", "move", "makeHost"]), playerId: z.string().uuid(), toSeat: z.number().int().min(0).optional() }),
+  z.object({ type: z.literal("host"), command: z.enum(["kick", "move", "makeHost"]), playerId: z.uuid(), toSeat: z.number().int().min(0).optional() }),
   // The TV/laptop screen: watches the room without a seat; the creator's screen claims host.
-  z.object({ type: z.literal("watch"), token: z.string().uuid(), claimHost: z.boolean().optional() }),
+  z.object({ type: z.literal("watch"), token: z.uuid(), claimHost: z.boolean().optional() }),
   // Host starts a game with its settings; the game module validates the config.
-  z.object({ type: z.literal("start"), game: z.enum(START_GAME_IDS), config: z.record(z.unknown()).default({}) }),
+  z.object({ type: z.literal("start"), game: z.enum(START_GAME_IDS), config: z.record(z.string(), z.unknown()).default({}) }),
   z.object({ type: z.literal("endGame") }),
   z.object({ type: z.literal("ping") }),
 ]);
@@ -44,7 +44,7 @@ export type ServerMessage =
   | { type: "pong" }
   | { type: "error"; message: string };
 
-export const playerIdSchema = z.string().uuid();
+export const playerIdSchema = z.uuid();
 
 // A value in [0, 1) from the Web Crypto random source (ARCH-033). Works in browsers, Workers and Node 19+.
 export function cryptoRandom(): number {
