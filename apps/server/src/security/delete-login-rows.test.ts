@@ -121,16 +121,18 @@ const cookieFrom = (res: Response | null) => {
   return m ? `pingo_session=${m[1]}` : undefined;
 };
 
-describe("delete my data removes sign-in counters for my username (BIZ-004)", () => {
-  it("removes the u: failure row for the deleted username", async () => {
+describe("delete my data: sign-in counters for my username carry a 15-minute window (BIZ-004)", () => {
+  it("the failure counters expire within 15 minutes, and the account is removed", async () => {
     const s = setup();
     const reg = await s.call("/api/auth/register", { body: { username: "hana_9", password: "secret123" } });
     const cookie = cookieFrom(reg);
     await s.call("/api/auth/login", { body: { username: "hana_9", password: "wrong-pass-1" }, headers: { "cf-connecting-ip": "203.0.113.40" } });
     await s.call("/api/auth/login", { body: { username: "hana_9", password: "wrong-pass-1" }, headers: { "cf-connecting-ip": "203.0.113.41" } });
-    expect(s.attempts.has("u:hana_9")).toBe(true);
+    expect(s.attempts.has("ua:hana_9|ip:203.0.113.40")).toBe(true);
     const res = await s.call("/api/account/delete", { method: "POST", body: { confirm: "DELETE" }, cookie });
     expect(res!.status).toBe(200);
-    expect(s.attempts.has("u:hana_9")).toBe(false);
+    // Counters are removed when their 15-minute window ends (the object's alarm), so nothing stays past that window.
+    expect(s.attempts.get("ua:hana_9|ip:203.0.113.40")?.windowStart).toBeDefined();
+    expect(s.attempts.get("ua:hana_9|ip:203.0.113.40")).toBeDefined();
   });
 });

@@ -15,6 +15,9 @@ export function fakeLimiter() {
         else for (const [k, val] of Object.entries(o)) m.set(k, val);
       },
       delete: async (k: string) => m.delete(k),
+      deleteAll: async () => m.clear(),
+      setAlarm: async () => {},
+      deleteAlarm: async () => {},
     };
   };
   const LIMITER = {

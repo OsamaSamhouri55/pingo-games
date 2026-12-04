@@ -1,48 +1,72 @@
-// The failed sign-in limiter (SEC-003, OPS-018). Each key (a username, an IP address, an admin caller) has a counter in
-// its own Durable Object, so a failed attempt costs no D1 write. Requests to one object run one at a time, so parallel
-// guesses share the count.
+// The attempt limiter (SEC-003, OPS-018, QA-007). Each key has its own counter in a Durable Object, so an attempt costs no
+// D1 write. Requests to one object run one at a time, so parallel attempts share the count. A counter (and a reset marker)
+// deletes itself when its window ends, so no personal data stays past the window (BIZ-004).
 
-export const MAX_FAILS = 5;
-export const WINDOW_MS = 15 * 60 * 1000;
+export interface Counter { fails: number; windowStart: number; windowMs: number }
+export interface Limit { max: number; windowMs: number }
 
-export interface Counter { fails: number; windowStart: number }
+export const SIGN_IN: Limit = { max: 5, windowMs: 15 * 60 * 1000 };
+export const SIGN_UP_PER_ADDRESS: Limit = { max: 50, windowMs: 60 * 60 * 1000 };
 
-// One attempt at time `now`. The attempt is counted first; it is over the limit when the window holds more than MAX_FAILS.
-export function applyAttempt(c: Counter | undefined, now: number): { counter: Counter; locked: boolean } {
-  const inWindow = !!c && now - c.windowStart < WINDOW_MS;
-  const counter: Counter = inWindow ? { fails: c!.fails + 1, windowStart: c!.windowStart } : { fails: 1, windowStart: now };
-  return { counter, locked: counter.fails > MAX_FAILS };
+// One attempt at time `now`, counted first. Over the limit when the window holds more than `max` attempts. Counts from
+// before `since` (an owner unlock) are ignored.
+export function applyAttempt(c: Counter | undefined, now: number, limit: Limit, since = 0): { counter: Counter; locked: boolean } {
+  const live = c && c.windowStart >= since && now - c.windowStart < limit.windowMs ? c : undefined;
+  const counter: Counter = live
+    ? { fails: live.fails + 1, windowStart: live.windowStart, windowMs: limit.windowMs }
+    : { fails: 1, windowStart: now, windowMs: limit.windowMs };
+  return { counter, locked: counter.fails > limit.max };
 }
 
-// The Durable Object. POST /reserve counts one attempt and says whether it is locked; POST /clear forgets the count.
+// The Durable Object. POST /reserve counts an attempt; POST /clear forgets the count; POST /reset marks a sign-in lock
+// as reset now (an owner unlock); GET /since reads that mark. The alarm deletes everything once the window has passed.
 export class LoginLimiter {
   constructor(private state: DurableObjectState) {}
 
   async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;
+    const now = Date.now();
     if (path === "/reserve") {
-      const { counter, locked } = applyAttempt(await this.state.storage.get<Counter>("c"), Date.now());
+      const body = (await request.json()) as Limit & { since?: number };
+      const limit: Limit = { max: body.max, windowMs: body.windowMs };
+      const { counter, locked } = applyAttempt(await this.state.storage.get<Counter>("c"), now, limit, body.since ?? 0);
       await this.state.storage.put("c", counter);
+      await this.state.storage.setAlarm(counter.windowStart + counter.windowMs);
       return Response.json({ locked });
     }
     if (path === "/clear") {
       await this.state.storage.delete("c");
       return Response.json({ ok: true });
     }
+    if (path === "/reset") {
+      await this.state.storage.put("since", now);
+      await this.state.storage.setAlarm(now + SIGN_IN.windowMs);
+      return Response.json({ ok: true });
+    }
+    if (path === "/since") {
+      return Response.json({ since: (await this.state.storage.get<number>("since")) ?? 0 });
+    }
     return new Response("not found", { status: 404 });
+  }
+
+  // Everything in this object is counting data for one key: it is removed when its window has passed.
+  async alarm(): Promise<void> {
+    await this.state.storage.deleteAll();
   }
 }
 
 export interface LimiterEnv { LIMITER: DurableObjectNamespace }
 
 const stub = (env: LimiterEnv, key: string) => env.LIMITER.get(env.LIMITER.idFromName(key));
+const post = (path: string, body?: unknown) =>
+  new Request(`https://limiter${path}`, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
-// Counts this attempt under every key, then reports whether any key is over the limit. Every key is counted even when
-// one is already locked, so the counters stay in step.
-export async function reserveAttempt(env: LimiterEnv, keys: string[]): Promise<boolean> {
+// Counts this attempt under every key, then reports whether any key is over its limit. Every key is counted even when
+// one is locked, so the counters stay in step. `since` ignores counts from before an owner unlock.
+export async function reserveAttempt(env: LimiterEnv, keys: string[], limit: Limit = SIGN_IN, since = 0): Promise<boolean> {
   let allowed = true;
   for (const key of keys) {
-    const res = await stub(env, key).fetch(new Request("https://limiter/reserve", { method: "POST" }));
+    const res = await stub(env, key).fetch(post("/reserve", { ...limit, since }));
     const { locked } = (await res.json()) as { locked: boolean };
     if (locked) allowed = false;
   }
@@ -50,5 +74,15 @@ export async function reserveAttempt(env: LimiterEnv, keys: string[]): Promise<b
 }
 
 export async function clearFailures(env: LimiterEnv, keys: string[]): Promise<void> {
-  for (const key of keys) await stub(env, key).fetch(new Request("https://limiter/clear", { method: "POST" }));
+  for (const key of keys) await stub(env, key).fetch(post("/clear"));
+}
+
+// The owner unlock: sign-in locks on this username from any address stop counting before now.
+export async function resetLock(env: LimiterEnv, username: string): Promise<void> {
+  await stub(env, `ulock:${username}`).fetch(post("/reset"));
+}
+
+export async function lockSince(env: LimiterEnv, username: string): Promise<number> {
+  const res = await stub(env, `ulock:${username}`).fetch(new Request("https://limiter/since"));
+  return ((await res.json()) as { since: number }).since;
 }

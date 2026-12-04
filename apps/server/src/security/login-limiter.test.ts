@@ -53,4 +53,51 @@ describe("login limiter", () => {
     for (let i = 0; i < 8; i++) await login(env, "198.51.100.9", "quiet_user");
     expect(d1.writes()).toBe(0);
   });
+
+  // QA-007 and BIZ-003: a lock is per username and address, so one stranger's guesses from one Wi-Fi network do not lock
+  // the real owner on another network, nor other people on the same network.
+  it("a wrong-password run locks only that username from that address", async () => {
+    const env = { DB: d1Fake().db, LIMITER: fakeLimiter().LIMITER };
+    for (let i = 0; i < 6; i++) await login(env, "198.51.100.20", "victim_01");
+    expect((await login(env, "198.51.100.20", "victim_01"))!.status).toBe(429);
+    expect((await login(env, "203.0.113.5", "victim_01"))!.status).toBe(401);
+    expect((await login(env, "198.51.100.20", "someone_else"))!.status).toBe(401);
+  });
+
+  // The owner unlock (BIZ-002) clears a username's lock from any address.
+  it("the owner unlock lets a locked username try again from that address", async () => {
+    const env = { DB: d1Fake().db, LIMITER: fakeLimiter().LIMITER, ADMIN_PIN: "4321" };
+    for (let i = 0; i < 6; i++) await login(env, "198.51.100.21", "locked_01");
+    expect((await login(env, "198.51.100.21", "locked_01"))!.status).toBe(429);
+    const unlock = await handleAccount(
+      new Request("https://pingoapp.me/api/admin/unlock", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "192.0.2.7" }, body: JSON.stringify({ username: "locked_01", pin: "4321" }) }),
+      env as never, new URL("https://pingoapp.me/api/admin/unlock"));
+    expect(unlock!.status).toBe(200);
+    expect((await login(env, "198.51.100.21", "locked_01"))!.status).toBe(401);
+  });
+
+  // QA-007: a party on one network can sign up; the cap is 50 new accounts an hour per address.
+  it("a party of 11 on one address can all sign up", async () => {
+    const env = { DB: d1Fake().db, LIMITER: fakeLimiter().LIMITER };
+    const statuses: number[] = [];
+    for (let i = 0; i < 11; i++) {
+      const res = await handleAccount(
+        new Request("https://pingoapp.me/api/auth/register", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.30" }, body: JSON.stringify({ username: `party_${i}`, password: "secret123" }) }),
+        env as never, new URL("https://pingoapp.me/api/auth/register"));
+      statuses.push(res!.status);
+    }
+    expect(statuses.every((s) => s === 201)).toBe(true);
+  });
+
+  it("the 51st sign-up from one address in an hour is refused", async () => {
+    const env = { DB: d1Fake().db, LIMITER: fakeLimiter().LIMITER };
+    let last = 0;
+    for (let i = 0; i < 51; i++) {
+      const res = await handleAccount(
+        new Request("https://pingoapp.me/api/auth/register", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.31" }, body: JSON.stringify({ username: `flood_${i}`, password: "secret123" }) }),
+        env as never, new URL("https://pingoapp.me/api/auth/register"));
+      last = res!.status;
+    }
+    expect(last).toBe(429);
+  });
 });
