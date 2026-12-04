@@ -3,7 +3,7 @@ import { clearCookie, hashPassword, hashToken, newSessionToken, normaliseUsernam
 
 // Account routes: /api/auth/*. Passwords are hashed; sessions are HTTP-only cookies whose tokens are stored hashed.
 
-export interface AccountEnv { DB: D1Database; LIMITER: DurableObjectNamespace; ROOM?: DurableObjectNamespace; ADMIN_PIN?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string }
+export interface AccountEnv { DB: D1Database; LIMITER: DurableObjectNamespace; SIGNUP_PER_ADDRESS_PER_HOUR?: string; ROOM?: DurableObjectNamespace; ADMIN_PIN?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string }
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
@@ -90,7 +90,9 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   const path = url.pathname;
 
   if (path === "/api/auth/register" && request.method === "POST") {
-    if (!(await reserveAttempt(env, [`reg:ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`], SIGN_UP_PER_ADDRESS))) {
+    // 50 new accounts an hour per address by default (QA-007). The browser suite runs from one address, so its server raises it.
+    const signUps = { ...SIGN_UP_PER_ADDRESS, max: Number(env.SIGNUP_PER_ADDRESS_PER_HOUR) || SIGN_UP_PER_ADDRESS.max };
+    if (!(await reserveAttempt(env, [`reg:ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`], signUps))) {
       return json({ error: "too_many_attempts" }, 429);
     }
     const body = (await request.json().catch(() => null)) as { username?: string; password?: string; displayName?: string } | null;

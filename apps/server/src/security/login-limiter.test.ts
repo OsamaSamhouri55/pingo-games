@@ -89,6 +89,13 @@ describe("login limiter", () => {
     expect(statuses.every((s) => s === 201)).toBe(true);
   });
 
+  // The default cap (50) is what real players get; the browser suite raises it for its server only.
+  it("the default sign-up cap is 50 an hour per address", async () => {
+    const { SIGN_UP_PER_ADDRESS } = await import("../login-limiter");
+    expect(SIGN_UP_PER_ADDRESS.max).toBe(50);
+    expect(SIGN_UP_PER_ADDRESS.windowMs).toBe(60 * 60 * 1000);
+  });
+
   it("the 51st sign-up from one address in an hour is refused", async () => {
     const env = { DB: d1Fake().db, LIMITER: fakeLimiter().LIMITER };
     let last = 0;

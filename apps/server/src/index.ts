@@ -6,6 +6,7 @@ import { currentUser, handleAccount } from "./accounts";
 export interface Env {
   ROOM: DurableObjectNamespace;
   LIMITER: DurableObjectNamespace;
+  SIGNUP_PER_ADDRESS_PER_HOUR?: string;
   DB: D1Database;
   ADMIN_PIN?: string;
   GOOGLE_CLIENT_ID?: string;
