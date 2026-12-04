@@ -3,8 +3,8 @@
 // with the same settings as before (autocapture on, session replay at 100%).
 import { describe, expect, it, vi } from "vitest";
 
-const hoisted = vi.hoisted(() => ({ initAll: vi.fn(), track: vi.fn() }));
-vi.mock("@amplitude/unified", () => ({ initAll: hoisted.initAll, track: hoisted.track }));
+const hoisted = vi.hoisted(() => ({ init: vi.fn(), track: vi.fn() }));
+vi.mock("@amplitude/analytics-browser", () => ({ init: hoisted.init, track: hoisted.track }));
 
 import { startAnalytics, track } from "./analytics";
 
@@ -17,7 +17,8 @@ describe("analytics (PERF-001)", () => {
     expect(hoisted.track).not.toHaveBeenCalled();
     startAnalytics("KEY");
     await settle();
-    expect(hoisted.initAll).toHaveBeenCalledWith("KEY", expect.objectContaining({ analytics: { autocapture: false }, sessionReplay: { sampleRate: 0 } }));
+    expect(hoisted.init).toHaveBeenCalledWith("KEY", expect.objectContaining({ autocapture: expect.objectContaining({ pageViews: true, networkTracking: true, formInteractions: false }) }));
+    expect(hoisted.init.mock.calls[0][1].autocapture.elementInteractions).toBe(false);
     expect(hoisted.track.mock.calls.map((c) => c[0])).toEqual(["first", "second"]);
   });
 

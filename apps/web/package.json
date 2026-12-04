@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@amplitude/unified": "^1.2.9",
+    "@amplitude/analytics-browser": "^2.52.0",
     "@pingo/game-auction": "workspace:*",
     "@pingo/game-cipher": "workspace:*",
     "@pingo/game-board-quiz": "workspace:*",
