@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
 
+// Sign-up is limited to 10 accounts per hour per address (SEC-004). This file uses its own address.
+test.use({ extraHTTPHeaders: { "cf-connecting-ip": `10.${1 + Math.floor(Math.random() * 254)}.${1 + Math.floor(Math.random() * 254)}.${1 + Math.floor(Math.random() * 254)}` } });
+
 // A signed-in player sees their name in the top bar on the home page, and can sign out to the login screen.
 test("the signed-in user's name shows in the top bar, and sign-out returns to login", async ({ page }) => {
   const suffix = Math.random().toString(36).slice(2, 8);

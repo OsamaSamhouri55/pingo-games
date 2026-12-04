@@ -6,7 +6,11 @@ export async function newPlayerContext(browser, lang = "en") {
   // The consent banner would cover the page in every test. The tests decline analytics, so it never appears.
   await context.addInitScript(() => localStorage.setItem("pingo.analytics", "no"));
   const suffix = Math.random().toString(36).slice(2, 10);
+  // Each test account registers from its own address, as players on separate networks would. Sign-up is limited
+  // to 10 accounts per hour per address (SEC-004), so one shared address would starve the whole suite.
+  const octet = () => 1 + Math.floor(Math.random() * 254);
   const res = await context.request.post("/api/auth/register", {
+    headers: { "cf-connecting-ip": `10.${octet()}.${octet()}.${octet()}` },
     data: { username: "pw" + suffix, password: "pw-test-pass-1", displayName: "PW " + suffix },
   });
   if (res.status() !== 201) throw new Error(`register failed: ${res.status()}`);

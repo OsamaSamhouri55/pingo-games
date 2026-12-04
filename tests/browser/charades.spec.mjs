@@ -31,7 +31,11 @@ test("charades: only the actor sees the word, and a right guess scores the team"
   const actor = actors[0];
   const word = (await actor.page.locator(".word-card strong").textContent()).trim();
   expect(word.length).toBeGreaterThan(0);
-  expect(await host.page.content()).not.toContain(word);
+  // The TV page source must not contain the word as a whole word (hidden DOM and attributes included).
+  // Whole-word match only: a plain substring check failed on "car" inside class="card".
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const wholeWord = new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "u");
+  expect(await host.page.content()).not.toMatch(wholeWord);
 
   // The host marks the word as guessed: the acting team scores.
   await host.page.getByRole("button", { name: "✅ Got it" }).click();

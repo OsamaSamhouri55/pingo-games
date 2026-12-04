@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
 
+// Sign-up is limited to 10 accounts per hour per address (SEC-004). This file uses its own address.
+test.use({ extraHTTPHeaders: { "cf-connecting-ip": `10.${1 + Math.floor(Math.random() * 254)}.${1 + Math.floor(Math.random() * 254)}.${1 + Math.floor(Math.random() * 254)}` } });
+
 // Delete my data: typing DELETE removes the account; the same username and password can no longer sign in.
 test("delete my data removes the account and its sign-in", async ({ page }) => {
   const suffix = Math.random().toString(36).slice(2, 8);
