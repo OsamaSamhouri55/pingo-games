@@ -1,0 +1,1281 @@
+[
+  {
+    "id": "A11Y-001",
+    "role": "a11y-i18n",
+    "title": "Arabic (default): scale target and team markers are mirrored relative to the words on the line",
+    "severity": "High",
+    "confidence": "Likely",
+    "category": "RTL mirroring / WCAG 2.2 1.3.2 Meaningful Sequence (A)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/scale.tsx",
+      "line": 16,
+      "url": "",
+      "screen": "The Scale (المقياس): TV reveal and phone guess and spectrum",
+      "endpoint": ""
+    },
+    "also_at": [
+      "apps/web/src/scale.tsx:19 (marker left: %)",
+      "apps/web/src/scale.tsx:106-121 (phone line and word row)",
+      "apps/web/src/index.css:241-243 (.scale-words flex, .scale-track relative, .scale-mark)"
+    ],
+    "evidence": ".scale-words is display:flex with space-between, so in dir=rtl the first word (words[0], the 0% end) renders on the RIGHT. Each marker is positioned with a physical `left: ${at}%` (scale.tsx:19), so the 0% marker renders on the LEFT. The target and team marks therefore sit at the mirror position of the word they describe in Arabic. The English build is not affected. Code trace only; not rendered.",
+    "impact": "In the default Arabic UI, the reveal shows the secret target and each team's guess on the wrong side of the line. Players and the host read the result wrong, which changes who wins the round. Affects every Arabic player of The Scale.",
+    "repro_steps": [
+      "Open the app in Arabic (default) and start The Scale with at least 3 players, one as the giver.",
+      "Give a clue and let both teams place markers, then reach the reveal stage on the TV.",
+      "Note which word is on the right of the line (the word from spectrum.ar[0]).",
+      "Compare with the marker for the secret target: it sits at the physical left end of the track, which is under the other word.",
+      "Expected: the target and markers sit under the word they belong to (0% under the word on the right in RTL). Actual: they sit mirrored."
+    ],
+    "expected": "Marker at 0% sits under words[0] in both directions (logical start in RTL).",
+    "actual": "Markers use physical left, the word row uses flex order, so in RTL the two disagree.",
+    "fix": {
+      "summary": "Use logical positioning: put the track in a dir-aware container and position markers with inset-inline-start (or flip the percentage when dir=rtl). Keep the range input and the word row in the same direction so they agree. Add a dir=rtl unit test for the marker position.",
+      "effort": "S",
+      "patch_hint": ".scale-mark { inset-inline-start: calc(var(--at) * 1%); } and set --at from the marker value; or compute left = dir==='rtl' ? 100-at : at."
+    },
+    "test": {
+      "path": "apps/web/src/scale.test.tsx",
+      "status": "passing"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence.html",
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_logical_properties_and_values"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-002",
+    "role": "a11y-i18n",
+    "title": "Light theme: gold accent and some team colours used as text fail 4.5:1 (2.06 to 2.94:1)",
+    "severity": "Medium",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 1.4.3 Contrast (Minimum) (AA)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/index.css",
+      "line": 329,
+      "url": "",
+      "screen": "TV room code tiles; game headlines and scores in light theme (device light, or chosen light)",
+      "endpoint": ""
+    },
+    "also_at": [
+      "index.css:96 .hint (mafia, fill-the-list, games)",
+      "index.css:101 .role (drawing.tsx:101, charades.tsx:84)",
+      "index.css:162 .sj-hint",
+      "index.css:169 .sh-title",
+      "index.css:457 .card-row.correct",
+      "index.css:464 .chain-word",
+      "index.css:546 .podium-score",
+      "index.css:115-199 other accent-as-text rules",
+      "index.css:158 .fl-slot.missed (team-4 text at 4.20 on bg)"
+    ],
+    "evidence": "Computed from design-tokens.json and tokens.css (evidence/a11y-i18n/contrast-results.txt, contrast2-results.txt): light accent #D9A441 on bg #FBF4E8 = 2.06:1, on surface #FFFFFF = 2.25:1. Light team-1 (same value) and team-8 #CA8A04 (2.69 on bg, 2.94 on surface) fail even for large text. Team-2, 3, 6, 7, 10 pass large text only (3:1). Dark theme passes (7.68 to 12.93:1). Light is the default for devices in light mode.",
+    "impact": "Low-vision players in light mode cannot read the room code tiles on the TV, the role or word, the phase hint, or the scores. The room code is needed to join.",
+    "repro_steps": [
+      "Set the device to light mode (or choose light with the theme button) and open a host screen with a room code.",
+      "Read the room code tiles (.tv-tile, colour accent on surface).",
+      "Start The Drawing game and read the word card on the drawer's phone (.role, accent on surface, 40px).",
+      "Expected: at least 4.5:1 for body text and 3:1 for large text. Actual: 2.25:1 for the code and word."
+    ],
+    "expected": "Text in accent colour meets 4.5:1 on the light surfaces, or uses the dark text colour with the accent as a background.",
+    "actual": "Accent gold text on white and cream is 2.06 to 2.25:1.",
+    "fix": {
+      "summary": "Add a light-theme text colour for accents (for example a darker gold, about #8A5A00, which passes on white), and keep the gold for fills only. Replace text uses of var(--color-accent) and team colours below 4.5:1 on light surfaces with a text token. Run the contrast script in CI.",
+      "effort": "M",
+      "patch_hint": "--color-accent-text: #8A5A00 (light); --color-accent-text: #E7B65A (dark)"
+    },
+    "test": {
+      "path": "apps/web/src/contrast.test.ts",
+      "status": "passing"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-003",
+    "role": "a11y-i18n",
+    "title": "Turns, results and connection changes are not announced (no live region for game state)",
+    "severity": "Medium",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 4.1.3 Status Messages (AA)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/App.tsx",
+      "line": 386,
+      "url": "",
+      "screen": "Phone join: reconnect screen; TV and phone game screens (turn chips, results)",
+      "endpoint": ""
+    },
+    "also_at": [
+      "App.tsx:380-381 kicked screen (plain paragraph, no role)",
+      "App.tsx:264-266, 354-362 lobby and error state updates",
+      "fill-the-list.tsx:130 'your turn' hint (.hint)",
+      "games.tsx turn and result messages (flYourTurn, cpYourTurn, wcYourTurn, ltChipYourTurn)",
+      "App.tsx:65 connection status text in top bar (no live region)"
+    ],
+    "evidence": "Only role=alert (errors) and role=status (share note) exist in apps/web/src, plus aria-live=polite on some error paragraphs in games.tsx. grep finds no aria-live for turns, round results, the phase chip, the connection state (App.tsx:63-66), or the reconnect and kicked screens (App.tsx:380-396). The phase timer is aria-live=off (correct).",
+    "impact": "A screen-reader player on a phone is not told when it becomes their turn, when a round ends, or that the connection dropped and the seat is being restored. They must re-read the screen to find out.",
+    "repro_steps": [
+      "Turn on a screen reader (VoiceOver or TalkBack) on a phone and join a room; start a turn-based game (Fill the list, turns mode, or Word chain).",
+      "When the server gives your turn, stay on the same screen without moving focus.",
+      "Expected: the 'your turn' text is announced. Actual: nothing is announced; the text only changes visually.",
+      "Turn off Wi-Fi for 5 seconds; expected: 'reconnecting' is announced. Actual: the screen is replaced silently."
+    ],
+    "expected": "Status changes that matter to the player (your turn, round result, connection lost or restored, kicked) are announced with role=status or aria-live=polite, and only once per change.",
+    "actual": "Silent DOM changes; only errors are announced.",
+    "fix": {
+      "summary": "Add one polite live region per screen (for example in TopBar and in each game phone view) that receives the turn and result text. Announce connection changes from the connection status. Do not put the per-second timer in a live region.",
+      "effort": "M",
+      "patch_hint": "<p role=\"status\" aria-live=\"polite\" className=\"sr-only\">{turnText}</p>"
+    },
+    "test": {
+      "path": "",
+      "status": "none"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "resolution": "Phase and result lines are read out when they change, on every game screen (PR #91). Timers are not announced.",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-004",
+    "role": "a11y-i18n",
+    "title": "Host seat menu opens as a dialog without moving focus; no Escape or focus return; list items turned into buttons",
+    "severity": "Medium",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 2.4.3 Focus Order (A); 4.1.2 Name, Role, Value (A)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/App.tsx",
+      "line": 455,
+      "url": "/join/CODE (host of the phone lobby)",
+      "screen": "Phone lobby seat list and seat sheet (host only)",
+      "endpoint": ""
+    },
+    "also_at": [
+      "App.tsx:440-443 li role=button tabIndex=0 inside ol.seat-list (list semantics removed)"
+    ],
+    "evidence": "Selecting a row calls setPicked; the seat sheet is a div role=dialog aria-label=... rendered after the list (App.tsx:454-462). There is no focus move into the dialog, no Escape handler, no focus trap or return, and no aria-modal. The sheet is position:sticky at the bottom (index.css:369).",
+    "impact": "A keyboard or screen-reader host presses Enter on a seat and nothing is announced; focus stays on the row. Reaching Kick or Make host requires tabbing through the list. Host controls (kick, move seat) are a core journey.",
+    "repro_steps": [
+      "As host on a phone in the lobby, Tab to a player row (not your own).",
+      "Press Enter.",
+      "Expected: focus moves to the dialog title or first action, and the dialog is announced. Actual: focus stays on the row and no dialog is announced.",
+      "Press Escape. Expected: the sheet closes and focus returns to the row. Actual: nothing happens."
+    ],
+    "expected": "A dialog takes focus on open, closes with Escape, and returns focus to the trigger on close.",
+    "actual": "Focus stays on the trigger; no Escape; list semantics removed by role=button on li.",
+    "fix": {
+      "summary": "Move focus to the sheet heading on open (tabIndex=-1), handle Escape, return focus to the row on close. Use a button element inside the li (or keep the li as listitem with a button child) so list semantics stay.",
+      "effort": "S",
+      "patch_hint": "useEffect(() => { if (target) sheetRef.current?.focus(); }, [target]); onKeyDown Escape -> setPicked(null) and focus row"
+    },
+    "test": {
+      "path": "",
+      "status": "none"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html",
+      "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "resolution": "Seat sheet takes focus on open, Escape closes it, focus returns to the seat; seats are real buttons (PR #62, a11y-seat-sheet.spec.mjs).",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-005",
+    "role": "a11y-i18n",
+    "title": "Join-by-code input has no visible focus indicator (the field is hidden under the four boxes)",
+    "severity": "Medium",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 2.4.7 Focus Visible (AA)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/index.css",
+      "line": 363,
+      "url": "/join",
+      "screen": "Phone: join with a room code",
+      "endpoint": ""
+    },
+    "also_at": [
+      "apps/web/src/App.tsx:503-510 (input.code-hidden with autoFocus; four aria-hidden spans)"
+    ],
+    "evidence": ".code-hidden { position:absolute; inset:0; opacity:0 } covers the four .code-box spans. No rule styles .code-boxes:focus-within or .code-box for focus. The only visible result of focus is nothing. The input has autoFocus, so it is focused on load.",
+    "impact": "A keyboard user (external keyboard, or a switch user) types the code without seeing which box is active. Typing still works, so the workaround is partial.",
+    "repro_steps": [
+      "Open /join on a desktop browser with a keyboard.",
+      "The code input is focused on load. Type A.",
+      "Expected: the active box shows a focus ring or caret. Actual: the boxes do not change except the filled box."
+    ],
+    "expected": "A visible focus indication on the current box.",
+    "actual": "No focus indication from the hidden input.",
+    "fix": {
+      "summary": "Mark the box at index code.length as the current box (a class set while the hidden input has focus) and give it a visible outline. Keep the hidden input for typing.",
+      "effort": "S",
+      "patch_hint": ".code-box.current { outline: 3px solid var(--color-focus); outline-offset: 2px; }"
+    },
+    "test": {
+      "path": "",
+      "status": "none"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "resolution": "The next code box is outlined while the input has focus (PR #62, a11y-seat-sheet.spec.mjs).",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-006",
+    "role": "a11y-i18n",
+    "title": "Phone controls below the project's 48 px target rule (36 to 44 px), including the top-bar sign-out and language controls",
+    "severity": "Medium",
+    "confidence": "Likely",
+    "category": "Project rule: player tap targets at least 48 px (CLAUDE.md). WCAG 2.2 2.5.8 Target Size (Minimum) (AA) passes at 24 px, so this is a project-rule failure, not a WCAG one",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/index.css",
+      "line": 566,
+      "url": "",
+      "screen": "Phone top bar on every screen; sign-in; game phone screens",
+      "endpoint": ""
+    },
+    "also_at": [
+      "index.css:563-564 .topbar-controls > * and .seg (44 px)",
+      "index.css:567 .icon-btn (44 px theme button)",
+      "index.css:568-569 .seg-btn (44 px language toggle)",
+      "index.css:248 and 268 .session-out (40 px, 14 px text)",
+      "index.css:258 .linklike (44 px): sign-up and login switch, sheet close",
+      "index.css:452-454 .pen-dot and .draw-tools .tool (44 px, drawer phone)",
+      "index.css:294 .land-faq summary (44 px, landing)"
+    ],
+    "evidence": ".topbar .session-out { min-height:36px; height:36px } (index.css:566). .topbar-controls > * { height:44px } (563). .icon-btn 44 px (567). .seg-btn inside .seg 44 px (568-569). .linklike min-height 44 px (258). .pen-dot 44 px (452). These are on phone player screens. Measured widths were not taken in this run; these are declared sizes.",
+    "impact": "Players with motor impairment, and anyone tapping in a dim room on a moving phone, miss the small controls (sign-out, language, drawing pens). The project rule is 48 px.",
+    "repro_steps": [
+      "Open the phone join screen (/join/ABCD) while signed in, at 390 px width.",
+      "Inspect the session sign-out button, the language segment and the theme button.",
+      "Expected: at least 48 x 48 CSS px. Actual: sign-out 36 px tall, language and theme 44 px."
+    ],
+    "expected": "48 px minimum for player controls.",
+    "actual": "36 to 44 px.",
+    "fix": {
+      "summary": "Raise the top-bar controls and .linklike to min-height 48px (the top bar can wrap); raise .pen-dot and .draw-tools .tool to 48px.",
+      "effort": "S",
+      "patch_hint": ".topbar .session-out { min-height: 48px; height: 48px; } .linklike { min-height: 48px; } .pen-dot { width: 48px; height: 48px; }"
+    },
+    "test": {
+      "path": "apps/web/src/a11y-css.test.ts",
+      "status": "passing"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-007",
+    "role": "a11y-i18n",
+    "title": "Letters board on the phone: 225 unnamed cell buttons of about 20 px, with no coordinates",
+    "severity": "Medium",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 2.5.8 Target Size (Minimum) (AA); WCAG 4.1.2 Name, Role, Value (A)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/letters.tsx",
+      "line": 24,
+      "url": "",
+      "screen": "Letters (حروف): phone board placement",
+      "endpoint": ""
+    },
+    "also_at": [
+      "apps/web/src/index.css:211-212 (.lt-grid gap 2px, .lt-cell aspect-ratio 1, font clamp 10px to 18px)",
+      "index.css:220 (gap 1px, padding 2px)"
+    ],
+    "evidence": "Grid renders 15 x 15 <button> cells (letters.tsx:19-25). An empty cell has no text (shown ?? \"\"), so its accessible name is empty. No row or column is given. Cell width on a 360 to 390 px phone is about 20 px (aspect-ratio 1, 1 px gaps, 2 px padding, shell padding 20 px each side; estimated, not measured). Target size is below the 24 px WCAG minimum and far below the project's 48 px rule. Spacing exception does not apply (1 px gaps).",
+    "impact": "The board is the main phone input of the Letters game. Motor-impaired players cannot reliably tap the right cell. Screen-reader users hear 225 unnamed buttons and cannot tell where a letter goes.",
+    "repro_steps": [
+      "Start Letters with 2 players and open the phone for the player whose turn it is.",
+      "Tap a cell in the 15 x 15 grid on a 360 px wide phone.",
+      "Expected: cells at least 24 px (and ideally 48 px) with a name such as 'Row 8, column 8, empty'. Actual: about 20 px cells with no name when empty."
+    ],
+    "expected": "Targets at least 24 px with spacing, and each empty cell named with its coordinate.",
+    "actual": "About 20 px targets; empty cells with no name.",
+    "fix": {
+      "summary": "On phones, let the player pick a square by row and column controls, or pinch-zoom the board to 48 px cells. Give each cell aria-label with its coordinate and letter or 'empty'. Keep a text status with the pending word (already present as lt-word).",
+      "effort": "M",
+      "patch_hint": "<button aria-label={`${r+1}, ${c+1}: ${shown ?? 'empty'}`}>"
+    },
+    "test": {
+      "path": "apps/web/src/a11y-labels.test.ts",
+      "status": "passing"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html",
+      "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html"
+    ],
+    "status": "open",
+    "owner": "frontend",
+    "note": "Partial. Cells are 26 px with names and the board scrolls sideways. The 48 px project target is not met: 15 squares at 48 px need about 760 px. Needs a zoom or a row-and-column picker (owner design decision)."
+  },
+  {
+    "id": "A11Y-008",
+    "role": "a11y-i18n",
+    "title": "Icon-only buttons without accessible names: judge buttons (check and cross emoji) and the wager plus and minus",
+    "severity": "Medium",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 4.1.2 Name, Role, Value (A)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/seen-jeem.tsx",
+      "line": 137,
+      "url": "",
+      "screen": "Answer Right (جاوب صح): final judging (host and TV) and final wager (phone)",
+      "endpoint": ""
+    },
+    "also_at": [
+      "seen-jeem.tsx:138 (cross button)",
+      "seen-jeem.tsx:221-222 (TV judge buttons)",
+      "seen-jeem.tsx:271-272 (wager minus and plus, no aria-label; value not linked to a label)"
+    ],
+    "evidence": "<button className=\"primary\" ...>✅</button> and <button className=\"ghost\" ...>❌</button> have no aria-label. The team name is in a sibling span (line 133) that is not linked to the button. The wager buttons contain only − and + with no label. Screen readers read 'white heavy check mark', 'cross mark', 'minus', 'plus', without the team or amount.",
+    "impact": "A screen-reader host cannot tell which team they are judging; a screen-reader player cannot tell what the wager buttons change.",
+    "repro_steps": [
+      "Reach final judging with a screen reader on the host.",
+      "Move to the first check button. Expected: 'Mark <team> correct'. Actual: 'white heavy check mark, button'.",
+      "On the phone at the wager stage, move to the plus button. Expected: 'Increase wager by 100'. Actual: 'plus, button'."
+    ],
+    "expected": "Each button names its action and target, in both languages.",
+    "actual": "Emoji or sign names with no context.",
+    "fix": {
+      "summary": "Add aria-label with the team name and action (new i18n keys judgeCorrectFor / judgeWrongFor / wagerUp / wagerDown in both ar and en). Keep the emoji with aria-hidden.",
+      "effort": "S",
+      "patch_hint": "<button aria-label={fmt(t.judgeCorrectFor, {team})}><span aria-hidden=\"true\">✅</span></button>"
+    },
+    "test": {
+      "path": "apps/web/src/a11y-labels.test.ts",
+      "status": "passing"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-009",
+    "role": "a11y-i18n",
+    "title": "Game text inputs have only a placeholder as their label (the hint disappears on typing)",
+    "severity": "Medium",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 3.3.2 Labels or Instructions (A); 1.3.1 Info and Relationships (A)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/charades.tsx",
+      "line": 93,
+      "url": "",
+      "screen": "Charades guess; Drawing guess; One hint; Word chain; Five right; Who am I; Fill the list; Board quiz team names",
+      "endpoint": ""
+    },
+    "also_at": [
+      "drawing.tsx:134",
+      "one-hint.tsx:86 and :99 (style minHeight 48 only)",
+      "word-chain.tsx:83",
+      "five-right.tsx:64",
+      "who-am-i.tsx:113 and :144 (aria-label present on :125 and :144 only)",
+      "fill-the-list.tsx:131",
+      "games.tsx:385-387 (label class muted, no htmlFor, input placeholder only)"
+    ],
+    "evidence": "<input value={guess} placeholder={t.chTypeGuess} onChange=...> with no id, no label, no aria-label. Where a placeholder exists, browsers use it as a fallback name, but it is not a label. The placeholder colour is not set in index.css, so the default browser colour applies (not measured; needs verification on the target browsers).",
+    "impact": "The instruction ('type a guess', 'a word starting with ...') disappears as soon as the user types, so a player who has forgotten it, or a screen-reader user who relies on the label, has no visible instruction. Affects every free-text answer in the game set.",
+    "repro_steps": [
+      "Start Charades with a guesser phone. Read the guess field's label with a screen reader.",
+      "Expected: a persistent label. Actual: the field is named only by its placeholder (or unnamed in browsers that do not fall back).",
+      "Type one character. Expected: the instruction stays. Actual: it disappears."
+    ],
+    "expected": "A visible label (or visually hidden label) associated with each field, and a placeholder used only as an example.",
+    "actual": "Placeholder-only fields.",
+    "fix": {
+      "summary": "Add aria-label (or a visible label above) to each free-text input, using the same i18n string. For games.tsx:385-387, link the label with htmlFor or wrap it. Set an explicit ::placeholder colour that meets 4.5:1 on the field background.",
+      "effort": "S",
+      "patch_hint": "<input aria-label={t.chTypeGuess} placeholder={t.chTypeGuess} />"
+    },
+    "test": {
+      "path": "apps/web/src/a11y-labels.test.ts",
+      "status": "passing"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-010",
+    "role": "a11y-i18n",
+    "title": "Drawing pad accepts pointer input only; the drawer role has no keyboard or screen-reader route",
+    "severity": "Medium",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 2.1.1 Keyboard (A)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/drawing.tsx",
+      "line": 109,
+      "url": "",
+      "screen": "Drawing (ارسم وخمّن): drawer phone",
+      "endpoint": ""
+    },
+    "also_at": [
+      "drawing.tsx:110-112 (onPointerDown, onPointerMove, onPointerUp, onPointerLeave only)"
+    ],
+    "evidence": "The canvas div is driven only by pointer events. There is no keyboard handler, no focusable canvas, and no alternative such as a text description or a keyboard cursor. The pen, erase, undo and clear buttons are keyboard-reachable, but they only change the pen, not the strokes.",
+    "impact": "A player who cannot use a pointer (keyboard, switch or screen-reader user) cannot play the drawer role of this game.",
+    "repro_steps": [
+      "Start Drawing; be the drawer; tap Start, then try to draw with only the keyboard (Tab and Enter).",
+      "Expected: a keyboard route to add strokes or to choose a shape. Actual: no way to add a stroke."
+    ],
+    "expected": "A keyboard-operable alternative, or a clear, accessible skip with a text-only drawer option.",
+    "actual": "Pointer-only drawing.",
+    "fix": {
+      "summary": "Add a keyboard mode: a focusable canvas with arrow-key cursor, Space to start or end a stroke; or offer a 'describe the word' skip that the server accepts. Decide with the product owner.",
+      "effort": "M",
+      "patch_hint": "tabIndex=0 on .draw-pad; onKeyDown arrows move cursor point; Space toggles stroke."
+    },
+    "test": {
+      "path": "apps/web/src/a11y-labels.test.ts",
+      "status": "passing"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "note": "Keyboard route only (arrows, Space, Escape). Not a shape tool."
+  },
+  {
+    "id": "A11Y-011",
+    "role": "a11y-i18n",
+    "title": "English UI shows the Arabic word to the drawer and the charade actor",
+    "severity": "Medium",
+    "confidence": "Likely",
+    "category": "i18n (wrong-language content); WCAG 2.2 3.1.2 Language of Parts (AA) as a related check",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/drawing.tsx",
+      "line": 101,
+      "url": "",
+      "screen": "Drawing: drawer word card and drawing chip; Charades: actor word",
+      "endpoint": ""
+    },
+    "also_at": [
+      "drawing.tsx:108 (chip shows v.word.ar)",
+      "charades.tsx:84 (<strong className=\"role\">{v.word.ar}</strong>)"
+    ],
+    "evidence": "The word object carries both ar and en (drawing.tsx:82 uses v.word?.en as a dependency), but the UI renders v.word.ar in every language (drawing.tsx:101, 108; charades.tsx:84). Nothing selects by lang.",
+    "impact": "An English-speaking drawer or actor is shown an Arabic word they may not read, so they cannot play. Affects every English session of these two games.",
+    "repro_steps": [
+      "Switch the app to English (EN). Start Drawing; be the drawer; tap Start.",
+      "Expected: the word in English. Actual: the word card and the chip show the Arabic word."
+    ],
+    "expected": "word.en when lang is en, word.ar when lang is ar.",
+    "actual": "word.ar in both languages.",
+    "fix": {
+      "summary": "Select the word by lang (v.word[lang]) in both games; if the English word can be missing, fall back and show a note.",
+      "effort": "S",
+      "patch_hint": "const wordText = lang === 'en' ? v.word.en : v.word.ar;"
+    },
+    "test": {
+      "path": "apps/web/src/a11y-labels.test.ts",
+      "status": "passing"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-012",
+    "role": "a11y-i18n",
+    "title": "Colour-only encoding: cipher key cards (red and green), and scale markers identified by colour and a tooltip",
+    "severity": "Medium",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 1.4.1 Use of Colour (A)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/cipher.tsx",
+      "line": 16,
+      "url": "",
+      "screen": "Cipher (شفرة) spymaster key and revealed cards; The Scale reveal markers",
+      "endpoint": ""
+    },
+    "also_at": [
+      "cipher.tsx:25 (key red / green / neutral / assassin class)",
+      "cipher.tsx:28 (aria-pressed only)",
+      "index.css:479-489 (.cp-word.key.red, .green, .neutral, .assassin)",
+      "scale.tsx:19 (team mark: colour plus title attribute)"
+    ],
+    "evidence": "Cipher keys are shown only by background and border colour (red #B3202A and green #2F6B3A for the two teams, neutral, and assassin). The button text is the word. Team identity on the scale is a background colour; the team name appears only in a title attribute, which touch and most screen readers do not expose. The cipher summary line (cpKeySummary) gives counts but not which word is which.",
+    "impact": "Colour-blind players (red and green is the most common confusion) cannot tell the teams' cards apart on the spymaster board or the scale. Screen-reader users get no key at all.",
+    "repro_steps": [
+      "Start Cipher; open the spymaster phone. Look at the board colours with a deuteranopia simulator.",
+      "Expected: each card is also identified by text, a pattern or an icon. Actual: only colour distinguishes red and green cards.",
+      "Open The Scale reveal; expected: each marker has a visible team label or a shape. Actual: colour dot only."
+    ],
+    "expected": "Colour plus a second cue (letter, icon or pattern) on key cards and markers.",
+    "actual": "Colour only.",
+    "fix": {
+      "summary": "Add a short text suffix (for example a letter R, G, N, X) or an icon to each key card, and visible team names next to each scale marker. Add aria-label for each card with its key.",
+      "effort": "M",
+      "patch_hint": "<span className=\"sr-only\">{keyLabel}</span> and a visible glyph in each .cp-word.key"
+    },
+    "test": {
+      "path": "apps/web/src/a11y-labels.test.ts",
+      "status": "passing"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-013",
+    "role": "a11y-i18n",
+    "title": "TV: labels, chips and captions set at 13 to 18 px (below the 20 px the app uses for TV copy)",
+    "severity": "Medium",
+    "confidence": "Likely",
+    "category": "Project rule: TV text readable from 3 m (CLAUDE.md, large type, high contrast). Not a WCAG SC",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/index.css",
+      "line": 343,
+      "url": "",
+      "screen": "TV: game phase chip, player tags, game picker option sub-labels, QR caption, connection status, settings notes",
+      "endpoint": ""
+    },
+    "also_at": [
+      "index.css:343 .chip 13px (PhaseBar on TV game screens, drawing.tsx:51)",
+      "index.css:334 .tv-player .tag 13px (host badge, offline)",
+      "index.css:599 .og-sub 13px (TV game settings)",
+      "index.css:578 .qr-card figcaption 16px (scan caption on TV)",
+      "index.css:49 .status 15px (connection state on TV)",
+      "index.css:336 .tv-player .small-btn 14px (kick on TV)",
+      "index.css:382 .setting-note 14px",
+      "index.css:582 .share-note 14px",
+      "index.css:592 .og-label 17px, .stepper-label 17-18px (TV settings)"
+    ],
+    "evidence": "Declared sizes (not rendered). The app itself uses 20 to 22 px for TV copy (.tv-sub 20px, .tv-chip 20px, .tv-player .name 22px), so 20 px is used as the floor here. At 3 m on a 55-inch 1920-px-wide screen, 1 CSS px is about 0.73 arcmin, so 13 px text is about 9.5 arcmin per em. This threshold is a judgement, not a standard.",
+    "impact": "Players sitting 3 m from the TV cannot read the phase name, the host badge, the QR caption or the connection state. These are the cues that tell the room what to do next.",
+    "repro_steps": [
+      "Open the TV at 1920 x 1080 with a 55-inch screen (or emulate with the same CSS width) and start a game with a phase chip.",
+      "Read the chip and the QR caption from 3 m.",
+      "Expected: at least 20 px (about 24 px for the chip). Actual: 13 to 16 px."
+    ],
+    "expected": "TV text at 20 px or more, and the high-contrast tokens applied.",
+    "actual": "13 to 18 px in several TV classes.",
+    "fix": {
+      "summary": "Add a tv-scope override: .tv .chip, .tv .tag, .tv .og-sub, .tv .share-note, .tv .setting-note, .tv .status, .qr-card figcaption at 20-24px, with the same contrast.",
+      "effort": "S",
+      "patch_hint": ".tv .chip { font-size: 22px } .tv .og-sub { font-size: 18px } .tv .tag { font-size: 18px }"
+    },
+    "test": {
+      "path": "apps/web/src/a11y-css.test.ts",
+      "status": "passing"
+    },
+    "references": [
+      "CLAUDE.md project rule: TV readable from 3 m"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-014",
+    "role": "a11y-i18n",
+    "title": "Arabic plural forms are not handled; counts use one form for every number",
+    "severity": "Medium",
+    "confidence": "Likely",
+    "category": "i18n: Arabic plurals (zero, one, two, few, many, other)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/lib/i18n.ts",
+      "line": 409,
+      "url": "",
+      "screen": "Auction coins, Word chain lives, lobby count, Letters and Scale points",
+      "endpoint": ""
+    },
+    "also_at": [
+      "i18n.ts:410 auPoints '{n} نقطة'",
+      "i18n.ts:485 wcLivesLeft 'ضايلك {n} أرواح' (1 life shows 'أرواح')",
+      "i18n.ts:621 playersOf '{n} من {max} لاعبين' (fixed form for every n)",
+      "i18n.ts:661 ltSentHint '+{n} نقطة'",
+      "apps/web/src/ui.tsx:101 fmt() substitutes the number only"
+    ],
+    "evidence": "fmt() (ui.tsx:101) substitutes {n} and never picks a plural category. auCoins '{n} عملة' gives '2 عملة' (should be عملتان) and '3 عملة' (should be عملات). wcLivesLeft gives 'ضايلك 1 أرواح' for one life. English strings have no equivalent problem.",
+    "impact": "Arabic players see ungrammatical counts for 1, 2, 3 to 10 and 11+ values. It is a visible defect in the default language on common screens.",
+    "repro_steps": [
+      "Open Auction in Arabic; start with 2 coins (auStartCoins can be set to 20, so use an outbid of 2 coins if reachable, or read auCoins from a 2-coin result).",
+      "Expected: 'عملتان'. Actual: '2 عملة'.",
+      "Open Word chain with 1 life left; expected 'روح واحدة'. Actual 'ضايلك 1 أرواح'."
+    ],
+    "expected": "Correct Arabic plural for each count (zero, one, two, few 3 to 10, many 11 to 99, other).",
+    "actual": "One form for every count.",
+    "fix": {
+      "summary": "Add an Arabic plural helper (Intl.PluralRules('ar') returns zero, one, two, few, many, other) and make counted strings keyed by category (auCoins_one, auCoins_two, auCoins_few, auCoins_many, auCoins_other). Add a test per category.",
+      "effort": "M",
+      "patch_hint": "const cat = new Intl.PluralRules('ar').select(n); t[`auCoins_${cat}`]"
+    },
+    "test": {
+      "path": "apps/web/src/lib/plural.test.ts",
+      "status": "passing"
+    },
+    "references": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/PluralRules"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-015",
+    "role": "a11y-i18n",
+    "title": "Control boundaries in light and dark themes are below 3:1 (1.44:1 light, 1.62:1 dark) on selectable cards and rows",
+    "severity": "Low",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 1.4.11 Non-text Contrast (AA)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/index.css",
+      "line": 409,
+      "url": "",
+      "screen": "Pick rows, role cards, seat rows, card rows (phone and TV)",
+      "endpoint": ""
+    },
+    "also_at": [
+      "index.css:47 .card border (token --color-border)",
+      "index.css:346 .seat-row",
+      "index.css:392 .role-card",
+      "index.css:442 .card-row",
+      "design-tokens.json color.light.border #E2D6C2 on #FFFFFF = 1.44:1; color.dark.border #4A4A4A on #2A2A2A = 1.62:1"
+    ],
+    "evidence": "The border token is used as the only boundary of selectable rows (pick-row, role-card, seat-row). Text inside identifies each control, so the impact is limited, but the boundary is the visual affordance that a row is tappable. The selected state (primary border, 6.65:1) passes.",
+    "impact": "Low-vision players may not see that rows are tappable. Limited because the labels are visible text.",
+    "repro_steps": [
+      "Open a role selection or a pick row in light theme. Measure the boundary of an unselected row against the surface.",
+      "Expected: at least 3:1 for the boundary of a control. Actual: 1.44:1."
+    ],
+    "expected": "Control boundaries at least 3:1, or a non-border affordance.",
+    "actual": "1.44:1 (light), 1.62:1 (dark).",
+    "fix": {
+      "summary": "Introduce --color-control-border with at least 3:1 on surface for selectable controls (for example #8A7F6E in light, #8F8577 in dark). Keep the decorative card border as is.",
+      "effort": "S",
+      "patch_hint": "--color-control-border: #8A7F6E"
+    },
+    "test": {
+      "path": "apps/web/src/contrast.test.ts",
+      "status": "passing"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-016",
+    "role": "a11y-i18n",
+    "title": "Sign-up username error is an alert that is re-announced on every keystroke while the name is invalid",
+    "severity": "Low",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 4.1.3 Status Messages (AA); 3.3.1 Error Identification (A)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/App.tsx",
+      "line": 612,
+      "url": "/start (create account)",
+      "screen": "Create account form",
+      "endpoint": ""
+    },
+    "also_at": [
+      "App.tsx:591 invalidUser is true from the first character"
+    ],
+    "evidence": "invalidUser = username.length > 0 && !usernameOk (App.tsx:591). The message is rendered with role=alert on each change while invalid, so each keystroke re-announces the rule text.",
+    "impact": "Screen-reader users hear the rule again on every typed character, which makes typing a valid name slow and noisy.",
+    "repro_steps": [
+      "Turn on a screen reader and open Create account.",
+      "Type 'a' then '!' then 'b'.",
+      "Expected: the rule is announced once when it first becomes invalid. Actual: announced on every change while invalid."
+    ],
+    "expected": "One announcement per error state change; the rule stays readable via aria-describedby.",
+    "actual": "Re-announcement on every keystroke.",
+    "fix": {
+      "summary": "Keep aria-invalid and aria-describedby (already present). Remove role=alert from the field message (or announce only when the error first appears, or on blur).",
+      "effort": "S",
+      "patch_hint": "<p id=\"su-user-err\" className=\"field-error\">...</p> without role=alert; announce on blur."
+    },
+    "test": {
+      "path": "",
+      "status": "none"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "resolution": "Username rule tied to its field, not announced per keystroke (PR #63).",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-017",
+    "role": "a11y-i18n",
+    "title": "Language switch: names are 'EN' and 'ع' (one Arabic letter) and are hard-coded, not from i18n",
+    "severity": "Low",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 4.1.2 Name, Role, Value (A); 3.1.2 Language of Parts (AA)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/App.tsx",
+      "line": 78,
+      "url": "",
+      "screen": "Top bar, every screen",
+      "endpoint": ""
+    },
+    "also_at": [
+      "App.tsx:80 (ع button)",
+      "apps/web/src/lib/i18n.ts:26 langSwitch 'EN' and :806 langSwitch 'ع' (keys exist but are not used)"
+    ],
+    "evidence": "<button className=\"seg-btn ...\" aria-pressed=...>EN</button> and <button ...>ع</button> are literals. The i18n key langSwitch is defined in both locales and never read (grep). Each button has no lang attribute, so a screen reader reads 'ع' with the page language.",
+    "impact": "A screen-reader user cannot tell which button switches to which language. In English mode, the Arabic letter is read as a letter, not as 'Arabic'.",
+    "repro_steps": [
+      "Turn on a screen reader and move to the language group in the top bar.",
+      "Expected: 'English' and 'العربية' (each in its own language). Actual: 'EN' and 'ع'."
+    ],
+    "expected": "Accessible names 'English' and 'العربية' with lang attributes, from i18n.",
+    "actual": "Literal 'EN' and 'ع'.",
+    "fix": {
+      "summary": "Use the langSwitch keys as visible text and aria-label per button, with lang=\"en\" on the English button and lang=\"ar\" on the Arabic button. Or use a single button named with the target language.",
+      "effort": "S",
+      "patch_hint": "<button lang=\"en\" aria-label=\"English\">EN</button>"
+    },
+    "test": {
+      "path": "",
+      "status": "none"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "resolution": "Language buttons name their language and carry lang (PR #63).",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-018",
+    "role": "a11y-i18n",
+    "title": "Sign-in and sign-up forms: password hint and error not tied to the field; login fields lack dir; username Enter does nothing",
+    "severity": "Low",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 3.3.1 Error Identification (A); 3.3.2 Labels or Instructions (A); 1.3.1 Info and Relationships (A)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/App.tsx",
+      "line": 615,
+      "url": "/start",
+      "screen": "Sign in and create account",
+      "endpoint": "POST /api/auth/login, /api/auth/register"
+    },
+    "also_at": [
+      "App.tsx:618 field-hint not linked with aria-describedby on #su-pass",
+      "App.tsx:620 and :655 generic error below the form, no aria-invalid on the field",
+      "App.tsx:651-654 LoginScreen inputs have no dir=ltr (SignupForm has dir on #su-user and #su-pass)",
+      "App.tsx:644-656 no <form>; Enter submits only from the password field"
+    ],
+    "evidence": "The password rule (8+ characters and one digit) appears as a plain paragraph (App.tsx:618) with no id, and the password input has no aria-describedby. Server errors (wrong_credentials, bad_password) appear in a generic alert (App.tsx:620, 642) with no field association. Login inputs omit dir=ltr, so usernames typed in the Arabic page can reorder with punctuation.",
+    "impact": "Screen-reader users do not hear the password rule when they focus the password field. A wrong password is announced, but not tied to the field. Typing a username and pressing Enter does nothing, which is unexpected for a form.",
+    "repro_steps": [
+      "Open Create account with a screen reader and focus the password field.",
+      "Expected: 'Password, edit, at least 8 characters with one digit'. Actual: 'Password, edit' (the hint is not read).",
+      "On Sign in, type a username and press Enter. Expected: focus moves to the password field or the form submits. Actual: nothing."
+    ],
+    "expected": "Hints and errors programmatically associated with the field; a native form so Enter submits.",
+    "actual": "Unassociated hint and error; no form element.",
+    "fix": {
+      "summary": "Give the hint an id and aria-describedby on the password input; set aria-invalid and aria-describedby on the field when the server rejects it; wrap each form in <form onSubmit>; add dir=\"ltr\" to the login inputs.",
+      "effort": "S",
+      "patch_hint": "<form onSubmit={e=>{e.preventDefault();submit();}}> <input aria-describedby=\"su-pass-hint\" dir=\"ltr\" />"
+    },
+    "test": {
+      "path": "",
+      "status": "none"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html",
+      "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "resolution": "Enter submits from the username field; hint and error linked to the field; login fields LTR (PR #63).",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-019",
+    "role": "a11y-i18n",
+    "title": "Repeated generic names: TV kick buttons are all 'Kick' with no player; picker cards use aria-pressed on a navigation button",
+    "severity": "Low",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 2.4.6 Headings and Labels (AA); 4.1.2 Name, Role, Value (A)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/App.tsx",
+      "line": 320,
+      "url": "/host/CODE (lobby)",
+      "screen": "TV lobby player row",
+      "endpoint": "WS host command kick"
+    },
+    "also_at": [
+      "apps/web/src/games.tsx:174 picker-card has aria-pressed={false} and navigates (setGame) rather than toggling",
+      "App.tsx:103 PlayerList kick is defined but not rendered (dead code)"
+    ],
+    "evidence": "Each TV player row ends with <button className=\"ghost small-btn\">{t.kick}</button> with no aria-label. Five rows give five identical 'طرد' or 'Kick' buttons. The picker-card uses aria-pressed=false, which announces a toggle button that is never pressed.",
+    "impact": "A screen-reader host cannot tell which player a kick button removes. A picker-card announced as a toggle confuses users about whether choosing it has an effect.",
+    "repro_steps": [
+      "As host on the TV lobby with 3 players, move through the kick buttons with a screen reader.",
+      "Expected: 'Kick <name>'. Actual: 'Kick, button' three times."
+    ],
+    "expected": "Each kick names its player; picker cards are plain buttons.",
+    "actual": "Identical names; aria-pressed on a non-toggle.",
+    "fix": {
+      "summary": "Use fmt(t.kickName, { name }) as the aria-label (the key kickName already exists). Remove aria-pressed from picker-card.",
+      "effort": "S",
+      "patch_hint": "<button aria-label={fmt(t.kickName, { name: p.name })}>"
+    },
+    "test": {
+      "path": "",
+      "status": "none"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "resolution": "Kick buttons name the player; picker cards lose aria-pressed (PR #63).",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-020",
+    "role": "a11y-i18n",
+    "title": "Settings groups have no group semantics; the Reveal control is a div inside a button without aria-expanded",
+    "severity": "Low",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 1.3.1 Info and Relationships (A); 4.1.2 Name, Role, Value (A)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/ui.tsx",
+      "line": 95,
+      "url": "",
+      "screen": "Reveal (private role or word, phone); TV game setup option cards and choices",
+      "endpoint": ""
+    },
+    "also_at": [
+      "ui.tsx:47-60 Choice (span label, aria-pressed chips, no role=group)",
+      "ui.tsx:107-136 OptionGroup (span label not associated with the cards)",
+      "ui.tsx:29-35 Stepper value span not announced on change",
+      "ui.tsx:95-97 Reveal (block div inside button, no aria-expanded)"
+    ],
+    "evidence": "Choice and OptionGroup render a span label and a set of toggle buttons with aria-pressed, but no role=group and no aria-labelledby. Reveal is a button that contains a div and changes its name when open; it has no aria-expanded. Stepper values are not announced when they change.",
+    "impact": "A screen-reader user hears 'Yes, toggle button, not pressed, 2 of 4' without the question. The Reveal state (role hidden or shown) is not announced, and the content of the button changes.",
+    "repro_steps": [
+      "On the TV game setup, move to 'Who answers' with a screen reader; expected a group named by the question, actual an unnamed toggle.",
+      "Press Reveal on the phone; expected 'expanded'. Actual: no state announced."
+    ],
+    "expected": "role=group with aria-labelledby for choice groups; aria-expanded on Reveal; live announcement for Stepper value changes.",
+    "actual": "Missing grouping and states.",
+    "fix": {
+      "summary": "Wrap each choice in role=group aria-labelledby the label id; give Reveal aria-expanded and use span (not div) inside; use role=status for Stepper value or announce on change.",
+      "effort": "S",
+      "patch_hint": "<div role=\"group\" aria-labelledby=\"lbl-x\">"
+    },
+    "test": {
+      "path": "apps/web/src/a11y-labels.test.ts",
+      "status": "passing"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-021",
+    "role": "a11y-i18n",
+    "title": "English words and room codes inside Arabic pages have no language markup; the TV room code tiles use aria-label on a plain div",
+    "severity": "Low",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 3.1.2 Language of Parts (AA); 4.1.2 Name, Role, Value (A)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/App.tsx",
+      "line": 299,
+      "url": "/host/CODE (lobby)",
+      "screen": "TV lobby room code tiles; sign-in Google button; phone room code",
+      "endpoint": ""
+    },
+    "also_at": [
+      "App.tsx:283 and :401 (codes in dir=ltr, no lang)",
+      "App.tsx:658 Google sign-in link (text in Arabic with 'Google', no lang span)",
+      "App.tsx:299 aria-label on div.tv-code-tiles with no role (naming a generic element is prohibited in ARIA 1.2)"
+    ],
+    "evidence": "grep for lang= in apps/web/src shows only the landing language link. dir=ltr keeps the direction but not the language, so the Arabic voice may read Latin letters with Arabic pronunciation. The aria-label on a generic div is ignored by most screen readers, so the code is read as four separate letters.",
+    "impact": "A room code is read in Arabic pronunciation or letter by letter, which slows joining. The Google label is read in Arabic pronunciation.",
+    "repro_steps": [
+      "With an Arabic screen-reader voice, open the TV lobby and read the room code tiles.",
+      "Expected: the code read as a unit in English letters. Actual: four separate letters, possibly in Arabic pronunciation."
+    ],
+    "expected": "lang=\"en\" on the code and on the Google label; the code group has role=group or is one text node.",
+    "actual": "No language on code or Google; aria-label on div.",
+    "fix": {
+      "summary": "Put the code in one <span lang=\"en\" dir=\"ltr\">{code}</span> with aria-label on a role=group, or use visually hidden text. Wrap 'Google' in <span lang=\"en\">.",
+      "effort": "S",
+      "patch_hint": "<span lang=\"en\" dir=\"ltr\">{code}</span>"
+    },
+    "test": {
+      "path": "",
+      "status": "none"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "resolution": "English words and room codes marked lang=en; TV code is a labelled group (PR #63).",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-022",
+    "role": "a11y-i18n",
+    "title": "Page title is the same on every app screen (static Arabic title; only the landing page changes it)",
+    "severity": "Low",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 2.4.2 Page Titled (A)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/landing.tsx",
+      "line": 122,
+      "url": "/",
+      "screen": "All app screens (home, sign in, join, host, games)",
+      "endpoint": ""
+    },
+    "also_at": [
+      "apps/web/index.html:11 static title 'Pingo · بينجو'"
+    ],
+    "evidence": "document.title is set only inside Landing (landing.tsx:122). The app routes are pushState changes (App.tsx:528-531) that do not update the title. grep finds one document.title assignment.",
+    "impact": "Screen-reader users switching between Home, Host and Join hear the same title; they cannot tell which screen they are on from the window title.",
+    "repro_steps": [
+      "Sign in, open Home, then open /host/CODE in the same tab through the app.",
+      "Expected: a title that names the screen. Actual: 'Pingo · بينجو' on both."
+    ],
+    "expected": "A unique, descriptive title per route in the current language.",
+    "actual": "Static title.",
+    "fix": {
+      "summary": "Set document.title from the router (a short string per screen, in i18n, for example 'Host room CODE · Pingo'), and update it when lang changes.",
+      "effort": "S",
+      "patch_hint": "useEffect(() => { document.title = `${t.screenTitle} · ${t.appName}`; }, [path, lang]);"
+    },
+    "test": {
+      "path": "",
+      "status": "none"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "resolution": "Page title names the screen and room code (PR #63).",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-023",
+    "role": "a11y-i18n",
+    "title": "No skip link; the top bar (up to 6 controls) is repeated on every screen before the content",
+    "severity": "Low",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 2.4.1 Bypass Blocks (A)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/App.tsx",
+      "line": 56,
+      "url": "",
+      "screen": "All app screens with the top bar (TopBar)",
+      "endpoint": ""
+    },
+    "also_at": [
+      "apps/web/src/App.tsx:59 header landmark (present, good)",
+      "apps/web/src/App.tsx:166, 277, 293, 400 main landmark (present, good)"
+    ],
+    "evidence": "TopBar (App.tsx:56-85) renders the brand, status, session name, sign-out, theme and language controls before <main>. There is no skip link to main. Landmarks exist (header, main) but not a bypass for keyboard users.",
+    "impact": "Keyboard and switch users tab through the session controls on every screen. Limited because the top bar is short on phones.",
+    "repro_steps": [
+      "Open the app with a keyboard, sign in, and press Tab once.",
+      "Expected: a 'Skip to content' link. Actual: the first focus goes to the top-bar controls."
+    ],
+    "expected": "A skip link to main, visible on focus.",
+    "actual": "No skip link.",
+    "fix": {
+      "summary": "Add a visually hidden 'Skip to main content' link (i18n key) as the first element, targeting #main with tabIndex=-1.",
+      "effort": "S",
+      "patch_hint": "<a className=\"skip\" href=\"#main\">{t.skipToMain}</a>"
+    },
+    "test": {
+      "path": "",
+      "status": "none"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "resolution": "Skip link to the main content, first stop on every page, both languages (PR #84, skip-link.spec.mjs).",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-024",
+    "role": "a11y-i18n",
+    "title": "Landing page strings sit in an inline dictionary outside lib/i18n.ts, so the parity test does not cover them; the count of games is out of date",
+    "severity": "Low",
+    "confidence": "Likely",
+    "category": "i18n: missing translation guard; content accuracy",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/landing.tsx",
+      "line": 28,
+      "url": "/ and /en",
+      "screen": "Landing (signed out)",
+      "endpoint": ""
+    },
+    "also_at": [
+      "apps/web/src/landing.tsx:44 gamesTitle '١٤ لعبة...' / '14 games...' (static)",
+      "apps/web/src/lib/games-catalog.ts:1-3 says 16 games",
+      "apps/web/src/lib/i18n.test.ts (checks only lib/i18n.ts keys)",
+      "apps/web/src/landing.tsx inline aria-label ternary at the 'Video: platform tour' media slot (duplicates T)"
+    ],
+    "evidence": "T = { ar: {...}, en: {...} } (landing.tsx:28) is a second translation table. The parity test covers only STRINGS in lib/i18n.ts. The landing copy states 14 games; games-catalog.ts lists 16.",
+    "impact": "Future string changes on the landing can drop a language without a failing test, and the public page can misstate the number of games.",
+    "repro_steps": [
+      "Remove one key from the en block of T in landing.tsx.",
+      "Run pnpm --filter web test. Expected: a failing test. Actual: no test fails."
+    ],
+    "expected": "One translation table (or a parity test over T).",
+    "actual": "Two tables; only one tested.",
+    "fix": {
+      "summary": "Move the landing strings into lib/i18n.ts (or add a parity test for T) and derive the game count from GAMES.length.",
+      "effort": "S",
+      "patch_hint": "expect(Object.keys(T.ar)).toEqual(Object.keys(T.en))"
+    },
+    "test": {
+      "path": "",
+      "status": "none"
+    },
+    "references": [],
+    "status": "fixed",
+    "owner": "frontend",
+    "resolution": "Landing strings live in lib/i18n/landing.ts, covered by a parity test (PR #73).",
+    "note": "Landing copy moved into the string table in both languages; game list now has 16 entries. The Scale and One Hint descriptions are new copy: owner to review the wording."
+  },
+  {
+    "id": "A11Y-025",
+    "role": "a11y-i18n",
+    "title": "Numerals: static Arabic copy uses Arabic-Indic digits, live counts use Western digits, and dates depend on the browser",
+    "severity": "Low",
+    "confidence": "Likely",
+    "category": "i18n: number formats (Arabic digits policy)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/lib/i18n.ts",
+      "line": 16,
+      "url": "",
+      "screen": "Sign-up name placeholder; landing heading; saved-game dates in Home",
+      "endpoint": ""
+    },
+    "also_at": [
+      "apps/web/src/landing.tsx:44 '١٤ لعبة'",
+      "apps/web/src/App.tsx:190 toLocaleDateString(lang === 'ar' ? 'ar' : 'en') (digits and calendar depend on the browser)",
+      "i18n.ts:621 '{n} من {max}' uses Western digits from the variable"
+    ],
+    "evidence": "namePlaceholder '٢ إلى ١٦ حرف' (line 16) and the landing heading use Arabic-Indic digits, while fmt() output uses Western digits. The app has no stated policy. toLocaleDateString('ar') may return Arabic-Indic digits or the Hijri calendar, depending on the engine.",
+    "impact": "The same Arabic screen mixes digit styles, which looks inconsistent and can confuse readers who expect one style. Dates may show a different calendar on some devices.",
+    "repro_steps": [
+      "Open sign-up or the join name field in Arabic: the placeholder shows ٢ and ١٦.",
+      "Start a game with 2 players: the 'needMin' message shows 2 with a Western digit.",
+      "Expected: one digit policy. Actual: both."
+    ],
+    "expected": "One documented digit and calendar policy, applied through Intl with an explicit numberingSystem and calendar.",
+    "actual": "Mixed.",
+    "fix": {
+      "summary": "Pick one policy (Western digits are the simplest; keep them everywhere). Replace hard-coded Arabic-Indic copy with interpolated numbers. For dates, use Intl.DateTimeFormat('ar', { calendar: 'gregory', numberingSystem: 'latn' }).",
+      "effort": "S",
+      "patch_hint": "new Intl.DateTimeFormat('ar', { calendar: 'gregory', numberingSystem: 'latn' })"
+    },
+    "test": {
+      "path": "",
+      "status": "none"
+    },
+    "references": [],
+    "status": "open",
+    "owner": "frontend",
+    "resolution": "Mostly fixed (PRs #87, #92): filled-in text and the numbers on game screens use Arabic-Indic digits in Arabic. Still open: the countdown timers show Western digits.",
+    "note": "Partial. Arabic-Indic digits are used in every Arabic string-table value, in fmt() for numbers and in the numeric JSX children converted with nd(). Other numeric expressions in JSX were not audited."
+  },
+  {
+    "id": "A11Y-026",
+    "role": "a11y-i18n",
+    "title": "Arabic register and address form are mixed (singular 'افتح' and plural 'افتحوا'; dialect and MSA in the same screens)",
+    "severity": "Low",
+    "confidence": "Likely",
+    "category": "i18n: translation quality and consistency (owner decision)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/lib/i18n.ts",
+      "line": 9,
+      "url": "",
+      "screen": "Lobby TV and phone join hint",
+      "endpoint": ""
+    },
+    "also_at": [
+      "i18n.ts:462 lobbySub 'افتحوا الرابط أو امسحوا الرمز بهواتفكم' (plural address)",
+      "i18n.ts:237 flYourTurn 'دورك! اكتب جواب واحد' (singular address)",
+      "i18n.ts:422 auOutbid 'زايد عليك' (dialect) beside 'أعلى مزايدة' (MSA)",
+      "landing.tsx Arabic copy mixes 'شي' (dialect) with MSA elsewhere in the same page"
+    ],
+    "evidence": "The TV and phone copy use singular 'افتح' (joinHint) and plural 'افتحوا' (lobbySub) on the same lobby screen. Dialect forms ('شي', 'زايد', 'بدّل', 'خلّي') appear next to MSA forms ('تحتاج', 'أعلى'). The app's own tone is informal, so a single register is the goal.",
+    "impact": "Arabic readers see an inconsistent voice and address form. This is a quality issue for a first-class language, not a defect of meaning.",
+    "repro_steps": [
+      "Open the TV lobby in Arabic. Read the subtitle (plural) and the phone join hint (singular).",
+      "Expected: one address form per screen. Actual: both."
+    ],
+    "expected": "One register (for example informal singular 'أنت' everywhere, or formal plural) and one dialect or MSA choice, set in a style note.",
+    "actual": "Mixed.",
+    "fix": {
+      "summary": "Write a short Arabic style note (register, address form, dialect or MSA) and review the strings against it. Owner decision required; this finding is not a bug fix.",
+      "effort": "M",
+      "patch_hint": "Style note in docs; review pass over ~770 Arabic strings."
+    },
+    "test": {
+      "path": "",
+      "status": "none"
+    },
+    "references": [],
+    "status": "open",
+    "owner": "frontend",
+    "resolution": "Plural commands in the Arabic copy are singular, in formal Arabic (PR #87).",
+    "note": "Partial. Plural and formal address (such as أنتم, دوركم and جوابكم) changed to أنت. Dialect and MSA are still mixed in some strings (for example بدك, بتقدر); a full style pass is still needed."
+  },
+  {
+    "id": "A11Y-027",
+    "role": "a11y-i18n",
+    "title": "RTL results: rank '1.' renders after the name in Arabic, and the podium is read 2nd, 1st, 3rd",
+    "severity": "Low",
+    "confidence": "Likely",
+    "category": "WCAG 2.2 1.3.2 Meaningful Sequence (A); bidi text",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/results.tsx",
+      "line": 39,
+      "url": "",
+      "screen": "Results (TV and phone); saved-game history (Home)",
+      "endpoint": ""
+    },
+    "also_at": [
+      "results.tsx:57 (phone ranked list)",
+      "App.tsx:208 (history detail)",
+      "results.tsx:17-18, 23 (podium DOM order 2nd, 1st, 3rd)"
+    ],
+    "evidence": "Text '{placeOf}. {name}' starts with a Latin digit and a period, followed by an Arabic name. Under the Unicode bidi algorithm the period is neutral and resolves to the Arabic direction, so the rank renders after the name ('اسم .1'). The podium DOM order (2nd, 1st, 3rd) is read in that order by screen readers. Analysis only; not rendered.",
+    "impact": "The rank is harder to read at a glance on the results screen in Arabic. A screen-reader user hears the podium out of order.",
+    "repro_steps": [
+      "Finish a game with 4 players with Arabic names; open the results on the TV.",
+      "Expected: '1. اسم' with the rank before the name. Actual (predicted): the rank after the name.",
+      "Listen to the podium with a screen reader: it reads the 2nd place first."
+    ],
+    "expected": "Rank first, in logical order, with the isolation of the number (bdi or dir on the number).",
+    "actual": "Predicted mixed order; podium read 2-1-3.",
+    "fix": {
+      "summary": "Wrap the rank in <bdi dir=\"ltr\">{rank}</bdi> followed by a separator, and render the podium in DOM order 1st, 2nd, 3rd with CSS order for the visual layout.",
+      "effort": "S",
+      "patch_hint": "<bdi dir=\"ltr\">{place}</bdi>. {r.name}"
+    },
+    "test": {
+      "path": "apps/web/src/a11y-labels.test.ts",
+      "status": "passing"
+    },
+    "references": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence.html"
+    ],
+    "status": "fixed",
+    "owner": "frontend",
+    "note": "Fixed on assurance-fixes/20261201-0145."
+  },
+  {
+    "id": "A11Y-028",
+    "role": "a11y-i18n",
+    "title": "Arabic typography: negative letter-spacing on the Arabic app name, 1.1 line height on Arabic headlines, body line height not set",
+    "severity": "Low",
+    "confidence": "Likely",
+    "category": "i18n: Arabic typography (line height, letter spacing)",
+    "platform": "web",
+    "location": {
+      "file": "apps/web/src/index.css",
+      "line": 44,
+      "url": "",
+      "screen": "Top bar brand (Arabic: بينجو); TV headlines; body text",
+      "endpoint": ""
+    },
+    "also_at": [
+      "index.css:324 .tv-headline line-height 1.1 (Arabic lobby headline)",
+      "index.css:66 .tv-code line-height 1 (code: LTR, fine)",
+      "index.css:18-22 body: no line-height (browser normal); the reference asks for at least 1.5 for Arabic body text"
+    ],
+    "evidence": ".brand { letter-spacing: -0.01em } applies to the Arabic brand 'بينجو' in the top bar (index.css:44). Arabic letters are joined; negative letter spacing can break joins and look cramped. .tv-headline (324) sets line-height 1.1 on Arabic text with diacritics. The body rule (18-22) sets no line-height. Values are from CSS, not rendered.",
+    "impact": "Arabic headlines can clip diacritics or look cramped; body text is denser than the Arabic reference recommends. Low impact on comprehension.",
+    "repro_steps": [
+      "Open the TV lobby in Arabic and look at the headline with tashkeel or long words.",
+      "Expected: no clipping of diacritics and comfortable spacing. Actual: cannot be confirmed without rendering; declared line-height 1.1."
+    ],
+    "expected": "No letter-spacing on Arabic; line height at least 1.5 for Arabic body text and at least 1.3 for headings.",
+    "actual": "Negative spacing on the Arabic brand; 1.1 on headlines; body unset.",
+    "fix": {
+      "summary": "Set letter-spacing: 0 on Arabic brand (or use :lang(ar) rules); set body line-height 1.5 and :lang(ar) headings 1.3; verify on device.",
+      "effort": "S",
+      "patch_hint": ":lang(ar) { letter-spacing: 0; line-height: 1.5; }"
+    },
+    "test": {
+      "path": "",
+      "status": "none"
+    },
+    "references": [],
+    "status": "fixed",
+    "owner": "frontend",
+    "resolution": "Arabic typography: no negative tracking on the name; Arabic line heights (PR #63).",
+    "note": "Applied on this branch (not from the other session branch)."
+  }
+]

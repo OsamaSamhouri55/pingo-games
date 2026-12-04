@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Choice, countOf, fmt, OptionGroup, Reveal, SettingNote, Stepper, Toggle, useCountdown } from "./ui";
+import { Choice, countOf, fmt, OptionGroup, Reveal, SettingNote, Stepper, Toggle, useCountdown, nd } from "./ui";
 import { Podium, StandingsList, standings } from "./results";
 import { MafiaAppPhone, MafiaAppTable } from "./mafia-app";
 import { reloadForNewVersion } from "./lib/version";
@@ -171,7 +171,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
       {game === null ? (
         <div className="picker-grid">
           {PICKER.map(({ id, cover }) => (
-            <button key={id} data-game={id} className="picker-card" aria-pressed={false} onClick={() => setGame(id)}>
+            <button key={id} data-game={id} className="picker-card" onClick={() => setGame(id)}>
               <img src={`/covers/${cover}.svg`} alt="" width={480} height={300} loading="lazy" />
               <strong>{STRINGS[lang][id]}</strong>
 
@@ -563,7 +563,7 @@ function GameTableBody({ view, t, lang, send }: { view: MafiaHostView | AppHostV
       <section className="stack">
         <div className={`phase ${view.phase}`}>
           <p className="phase-title">{view.ended ? (view.winner === "mafia" ? t.mafiaWin : view.winner === "citizens" ? t.citizensWin : t.endGame) : view.phase === "night" ? `🌙 ${t.night}` : `☀️ ${t.day}`}</p>
-          <p className="muted">{t.round} {view.round} · {t.narrator}: {view.narratorName}</p>
+          <p className="muted">{nd(t.round, t)} {nd(view.round, t)} · {t.narrator}: {view.narratorName}</p>
         </div>
         <div className="card tv-players">
           {view.players.map((p) => (
@@ -609,7 +609,7 @@ function GamePhoneBody({ view, t, lang, send }: {
       <div className="stack">
         <div className={`phase ${view.phase}`}>
           <p className="phase-title small-title">{t.youAreNarrator}</p>
-          <p className="muted">{t.round} {view.round} · {view.phase === "night" ? t.night : t.day}</p>
+          <p className="muted">{nd(t.round, t)} {nd(view.round, t)} · {view.phase === "night" ? t.night : t.day}</p>
           {view.winner && !view.ended && <p className="hint">{t.winHint}: {view.winner === "mafia" ? t.mafiaWin : t.citizensWin}</p>}
         </div>
         <div className="row-gap">

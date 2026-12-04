@@ -17,7 +17,7 @@ export function TimerChip({ endsAt, t }: { endsAt: number; t: Strings }) {
 export function PhaseBar({ chip, endsAt, t }: { chip: string; endsAt?: number | null; t: Strings }) {
   return (
     <div className="row-between">
-      <span className="chip">{chip}</span>
+      <span className="chip" role="status" aria-live="polite">{chip}</span>
       {endsAt ? <TimerChip endsAt={endsAt} t={t} /> : null}
     </div>
   );

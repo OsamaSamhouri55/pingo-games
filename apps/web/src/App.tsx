@@ -8,7 +8,7 @@ import { getPlayerId } from "./lib/session";
 import { currentTheme, toggleTheme, type Theme } from "./lib/theme";
 import { Landing } from "./landing";
 import { GamePhone, GameSetup, GameTable } from "./games";
-import { fmt } from "./ui";
+import { fmt, nd } from "./ui";
 
 type LobbyMsg = Extract<ServerMessage, { type: "lobby" }>;
 type Strings = (typeof STRINGS)[Lang];
@@ -60,7 +60,7 @@ function TopBar({ t, toggle, status }: { t: Strings; toggle: () => void; status?
       <h1 className="brand">{t.appName}</h1>
       <div className="topbar-controls">
         {status && (
-          <span className="status">
+          <span className="status" role="status">
             <span className={`dot ${status === "open" ? "open" : ""}`} />
             {status === "open" ? t.connected : t.reconnecting}
           </span>
@@ -74,9 +74,9 @@ function TopBar({ t, toggle, status }: { t: Strings; toggle: () => void; status?
         <ThemeButton t={t} />
         {/* Language: a two-segment control; the active one is shown filled. */}
         <div className="seg" role="group" aria-label={t.langLabel}>
-          <button className={`seg-btn ${t.appName === "Pingo" ? "on" : ""}`} aria-pressed={t.appName === "Pingo"}
+          <button className={`seg-btn ${t.appName === "Pingo" ? "on" : ""}`} aria-pressed={t.appName === "Pingo"} lang="en" aria-label="English"
             onClick={() => t.appName !== "Pingo" && toggle()}>EN</button>
-          <button className={`seg-btn ${t.appName !== "Pingo" ? "on" : ""}`} aria-pressed={t.appName !== "Pingo"}
+          <button className={`seg-btn ${t.appName !== "Pingo" ? "on" : ""}`} aria-pressed={t.appName !== "Pingo"} lang="ar" aria-label="العربية"
             onClick={() => t.appName === "Pingo" && toggle()}>ع</button>
         </div>
       </div>
@@ -100,7 +100,7 @@ function PlayerList({ lobby, t, meId, canKick, onKick }: {
           {p.playerId === meId && <span className="tag">{t.you}</span>}
           {!p.connected && <span className="tag">{t.offline}</span>}
           {canKick && p.playerId !== meId && (
-            <button className="danger" onClick={() => onKick?.(p.playerId)}>{t.kick}</button>
+            <button className="danger" aria-label={fmt(t.kickName, { name: p.name })} onClick={() => onKick?.(p.playerId)}>{t.kick}</button>
           )}
         </div>
       ))}
@@ -162,7 +162,7 @@ function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggle: () =
   }, []);
   const gameName = (id: string) => (t as unknown as Record<string, string>)[id] ?? id;
   return (
-    <main className="shell">
+    <main id="main" className="shell">
       <TopBar t={t} toggle={toggle} />
       <div className="stack">
         <h2 className="home-title">{t.homeTitle}</h2>
@@ -205,7 +205,7 @@ function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggle: () =
                     )}
                     {rows ? rows.map((r) => (
                       <div key={r.id} className="card-row">
-                        <span className="name">{placeOf(rows, r)}. {r.name}</span><strong>{r.score}</strong>
+                        <span className="name">{placeOf(rows, r)}. {r.name}</span><strong>{nd(r.score, t)}</strong>
                       </div>
                     )) : <p className="muted">{t.historyNoScores}</p>}
                   </div>
@@ -273,14 +273,14 @@ function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
 
   if (game) {
     return (
-      <main className="tv tv-game">
+      <main id="main" className="tv tv-game">
         <TopBar t={t} toggle={toggle} status={status} />
         <div className="stack">
           {error && <p className="error card" role="alert">{errorText(t, error)}</p>}
           <GameTable view={game} t={t} lang={lang} send={send} />
         </div>
         <section className="card tv-players">
-          <h2>{t.roomCode}: <span dir="ltr">{code}</span></h2>
+          <h2>{t.roomCode}: <span dir="ltr" lang="en">{code}</span></h2>
           {qr && <img className="qr" src={qr} alt={joinUrl} style={{ width: 180 }} />}
         </section>
       </main>
@@ -289,14 +289,14 @@ function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
 
   const players = lobby?.players ?? [];
   return (
-    <main className="tv tv-lobby">
+    <main id="main" className="tv tv-lobby">
       <TopBar t={t} toggle={toggle} status={status} />
       <section className="tv-hero">
         <div className="tv-copy">
           <span className="tv-chip">{fmt(t.playersOf, { n: players.length, max: LOBBY_MAX })}</span>
           <h2 className="tv-headline">{t.lobbyHeadline}</h2>
           <p className="tv-sub">{t.lobbySub}</p>
-          <div className="tv-code-tiles" dir="ltr" aria-label={t.roomCode}>
+          <div className="tv-code-tiles" dir="ltr" lang="en" role="group" aria-label={t.roomCode}>
             {[...code].map((c, i) => <span key={i} className="tv-tile">{c}</span>)}
           </div>
         </div>
@@ -317,7 +317,7 @@ function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
             <span className="name">{p.name}</span>
             {p.playerId === lobby?.hostId && <span className="tag">{t.hostBadge}</span>}
             {!p.connected && <span className="tag">{t.offline}</span>}
-            <button className="ghost small-btn" onClick={() => conn.current?.send({ type: "host", command: "kick", playerId: p.playerId })}>{t.kick}</button>
+            <button className="ghost small-btn" aria-label={fmt(t.kickName, { name: p.name })} onClick={() => conn.current?.send({ type: "host", command: "kick", playerId: p.playerId })}>{t.kick}</button>
           </div>
         ))}
       </section>
@@ -378,14 +378,14 @@ function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
   };
 
   if (kicked) {
-    return <main className="shell"><TopBar t={t} toggle={toggle} /><p className="card">{t.kicked}</p></main>;
+    return <main id="main" className="shell"><TopBar t={t} toggle={toggle} /><p className="card">{t.kicked}</p></main>;
   }
 
   const inLobby = joined && myId !== null && lobby?.players.some((p) => p.playerId === myId);
   // Lost the connection after joining: the seat is kept while the phone reconnects.
   if (joined && lobby && status !== "open") {
     return (
-      <main className="shell">
+      <main id="main" className="shell">
         <TopBar t={t} toggle={toggle} status={status} />
         <div className="state-screen">
           <img src="/pingo/expr-sad.svg" alt="" width={120} height={150} />
@@ -396,9 +396,9 @@ function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang:
     );
   }
   return (
-    <main className="shell">
+    <main id="main" className="shell">
       <TopBar t={t} toggle={toggle} status={status} />
-      {!inLobby && <p className="muted" style={{ marginTop: 0 }}>{t.roomCode}: <strong dir="ltr">{code}</strong></p>}
+      {!inLobby && <p className="muted" style={{ marginTop: 0 }}>{t.roomCode}: <strong dir="ltr" lang="en">{code}</strong></p>}
       {!inLobby ? (
         <div className="card stack">
           <label htmlFor="name">{t.name}</label>
@@ -424,6 +424,13 @@ function PhoneLobby({ lobby, t, code, meId, send }: { lobby: LobbyMsg | null; t:
   const [picked, setPicked] = useState<string | null>(null);
   const target = players.find((p) => p.playerId === picked) ?? null;
   const next = target ? players.find((p) => p.seat === target.seat + 1) ?? null : null;
+  // Focus moves into the sheet when it opens and back to the row when it closes (A11Y-004).
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const lastPicked = useRef<string | null>(null);
+  useEffect(() => {
+    if (picked) { lastPicked.current = picked; sheetRef.current?.focus(); }
+    else if (lastPicked.current) { document.getElementById(`seat-${lastPicked.current}`)?.focus(); lastPicked.current = null; }
+  }, [picked]);
   const host = (command: "kick" | "move" | "makeHost", toSeat?: number) => {
     if (!target) return;
     send({ type: "host", command, playerId: target.playerId, ...(toSeat !== undefined ? { toSeat } : {}) });
@@ -432,27 +439,37 @@ function PhoneLobby({ lobby, t, code, meId, send }: { lobby: LobbyMsg | null; t:
   return (
     <div className="phone-lobby">
       <div className="chips-row">
-        <span className="chip" dir="auto">{t.lobbyChip} · <bdi dir="ltr">{code}</bdi></span>
+        <span className="chip" dir="auto">{t.lobbyChip} · <bdi dir="ltr" lang="en">{code}</bdi></span>
       </div>
       {me && <h2 className="seat-title">{fmt(t.seatTitle, { n: me.seat + 1 })}</h2>}
       <ol className="seat-list">
-        {players.map((p) => (
-          <li key={p.playerId} className={`seat-row ${p.playerId === meId ? "me" : ""} ${p.connected ? "" : "offline"} ${isHost && p.playerId !== meId ? "pickable" : ""}`}
-            onClick={isHost && p.playerId !== meId ? () => setPicked(p.playerId) : undefined}
-            role={isHost && p.playerId !== meId ? "button" : undefined} tabIndex={isHost && p.playerId !== meId ? 0 : undefined}
-            onKeyDown={isHost && p.playerId !== meId ? (e) => { if (e.key === "Enter" || e.key === " ") setPicked(p.playerId); } : undefined}>
-            <span className="seat-num">{p.seat + 1}</span>
-            <span className="avatar" style={{ background: COLOURS[p.seat % COLOURS.length] }}>{[...p.name][0]}</span>
-            <span className="name">{p.playerId === meId ? t.you : p.name}</span>
-            {p.playerId === lobby?.hostId && <span className="tag">{t.hostBadge}</span>}
-            {!p.connected && <span className="tag">{t.offline}</span>}
-          </li>
-        ))}
+        {players.map((p) => {
+          const pickable = isHost && p.playerId !== meId;
+          const cls = `seat-row ${p.playerId === meId ? "me" : ""} ${p.connected ? "" : "offline"} ${pickable ? "pickable" : ""}`;
+          const inner = (
+            <>
+              <span className="seat-num">{nd(p.seat + 1, t)}</span>
+              <span className="avatar" style={{ background: COLOURS[p.seat % COLOURS.length] }}>{[...p.name][0]}</span>
+              <span className="name">{p.playerId === meId ? t.you : p.name}</span>
+              {p.playerId === lobby?.hostId && <span className="tag">{t.hostBadge}</span>}
+              {!p.connected && <span className="tag">{t.offline}</span>}
+            </>
+          );
+          // Host rows are real buttons inside the list item, so the list keeps its semantics (A11Y-004).
+          return (
+            <li key={p.playerId}>
+              {pickable
+                ? <button id={`seat-${p.playerId}`} className={cls} aria-haspopup="dialog" onClick={() => setPicked(p.playerId)}>{inner}</button>
+                : <div className={cls}>{inner}</div>}
+            </li>
+          );
+        })}
       </ol>
       <p className="muted small">{t.hostStarts}</p>
       {!isHost && <button className="sign-cta waiting" disabled>{t.waitingHost}</button>}
       {target && (
-        <div className="seat-sheet card" role="dialog" aria-label={fmt(t.seatOf, { name: target.name, n: target.seat + 1 })}>
+        <div className="seat-sheet card" role="dialog" aria-modal="false" tabIndex={-1} ref={sheetRef} aria-label={fmt(t.seatOf, { name: target.name, n: target.seat + 1 })}
+          onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setPicked(null); } }}>
           <h3>{fmt(t.seatOf, { name: target.name, n: target.seat + 1 })}</h3>
           {next && <button className="ghost" onClick={() => host("move", target.seat + 1)}>{fmt(t.swapWith, { name: next.name })}</button>}
           <button className="ghost" onClick={() => host("makeHost")}>{fmt(t.makeHostOf, { name: target.name })}</button>
@@ -467,6 +484,7 @@ function PhoneLobby({ lobby, t, code, meId, send }: { lobby: LobbyMsg | null; t:
 // Join with a code (design: phone join states): four code boxes, a room check, and the wrong-code state.
 function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
   const [code, setCode] = useState("");
+  const [focused, setFocused] = useState(true);
   const [bad, setBad] = useState(false);
   const [checking, setChecking] = useState(false);
   const valid = RoomCode.safeParse(code).success;
@@ -482,7 +500,7 @@ function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
   // Design: "Room no longer exists" (states): a full screen with Pingo, the reason and a way to try another code.
   if (bad) {
     return (
-      <main className="shell auth-signup">
+      <main id="main" className="shell auth-signup">
         <TopBar t={t} toggle={toggle} />
         <div className="state-screen" role="alert">
           <img src="/pingo/expr-sad.svg" alt="" width={120} height={150} />
@@ -496,17 +514,17 @@ function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
     );
   }
   return (
-    <main className="shell auth-signup">
+    <main id="main" className="shell auth-signup">
       <TopBar t={t} toggle={toggle} />
       {!bad && <div className="auth-hero"><img src="/pingo/pose-wave.svg" alt="" width={110} height={138} /></div>}
       <h2 className="auth-title" style={{ textAlign: "center" }}>{t.joinCodeTitle}</h2>
-      <label className="code-boxes" dir="ltr">
+      <label className="code-boxes" dir="ltr" lang="en">
         {[0, 1, 2, 3].map((i) => (
-          <span key={i} className={`code-box ${bad ? "bad" : ""} ${code[i] ? "filled" : ""}`} aria-hidden="true">{code[i] ?? "·"}</span>
+          <span key={i} className={`code-box ${bad ? "bad" : ""} ${code[i] ? "filled" : ""} ${focused && i === Math.min(code.length, 3) ? "current" : ""}`} aria-hidden="true">{code[i] ?? "·"}</span>
         ))}
         <input className="code-hidden" value={code} maxLength={4} autoFocus autoComplete="off" autoCapitalize="characters" aria-label={t.enterCode}
           onChange={(e) => { setBad(false); setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4)); }}
-          onKeyDown={(e) => e.key === "Enter" && join()} />
+          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onKeyDown={(e) => e.key === "Enter" && join()} />
       </label>
       {bad && (
         <div className="code-error" role="alert">
@@ -551,6 +569,13 @@ export function App() {
       .then((u) => setMe(u ?? "out"))
       .catch(() => setMe("out"));
   }, []);
+  // The page title names the screen, so tabs and screen readers can tell app screens apart (A11Y-022).
+  // The landing and privacy pages set their own titles.
+  useEffect(() => {
+    if (path === "/" || path === "/en" || path.endsWith("/privacy")) return;
+    const room = path.match(/^\/(host|join)\/([A-Za-z0-9]{4})$/);
+    document.title = room ? `${t.appName} · ${room[2].toUpperCase()}` : t.appName;
+  }, [path, lang, t.appName]);
   // Old test links (?room=ABCD) go to the join page.
   useEffect(() => {
     const legacy = new URLSearchParams(location.search).get("room");
@@ -563,8 +588,8 @@ export function App() {
     user: typeof me === "object" ? me : null,
     signOut: () => { fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).finally(() => setMe("out")); },
   };
-  const screen = (node: JSX.Element) => <SessionContext.Provider value={session}>{node}</SessionContext.Provider>;
-  if (me === "loading") return screen(<main className="shell"><TopBar t={t} toggle={toggle} /></main>);
+  const screen = (node: JSX.Element) => <SessionContext.Provider value={session}><a className="skip-link" href="#main">{t.skipToContent}</a>{node}</SessionContext.Provider>;
+  if (me === "loading") return screen(<main id="main" className="shell"><TopBar t={t} toggle={toggle} /></main>);
   // Signed-out visitors see the landing page at "/" (Arabic) and "/en" (English); "Start a game" opens sign-in at /start.
   if (me === "out" && (path === "/" || path === "/en")) return <Landing lang={path === "/en" ? "en" : "ar"} onStart={() => location.assign("/start")} />;
   const join = path.match(/^\/join\/([A-Za-z0-9]{4})$/);
@@ -601,21 +626,22 @@ function SignupForm({ t, toggle, onDone, onSwitch }: { t: Strings; toggle: () =>
     setError(body.error === "username_taken" ? t.loginTaken : body.error === "bad_password" ? t.loginBadPass : body.error === "bad_username" ? t.usernameRuleText : t.error);
   };
   return (
-    <main className="shell auth-signup">
+    <main id="main" className="shell auth-signup">
       <TopBar t={t} toggle={toggle} />
       <h2 className="auth-title">{t.signupTitle}</h2>
       <div className="auth-form">
         <div className="field">
           <label htmlFor="su-user">{t.loginUser}</label>
           <input id="su-user" className={invalidUser ? "invalid" : ""} aria-invalid={invalidUser} aria-describedby={invalidUser ? "su-user-err" : undefined}
-            value={username} autoComplete="username" dir="ltr" onChange={(e) => setUsername(e.target.value)} />
-          {invalidUser && <p id="su-user-err" className="field-error" role="alert">{t.usernameRuleText}</p>}
+            value={username} autoComplete="username" dir="ltr" onChange={(e) => setUsername(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
+          {/* The rule is tied to the field (aria-describedby) and not announced on every keystroke (A11Y-016). */}
+          {invalidUser && <p id="su-user-err" className="field-error">{t.usernameRuleText}</p>}
         </div>
         <div className="field">
           <label htmlFor="su-pass">{t.loginPass}</label>
-          <input id="su-pass" type="password" value={password} autoComplete="new-password" dir="ltr"
+          <input id="su-pass" type="password" value={password} autoComplete="new-password" dir="ltr" aria-describedby="su-pass-hint"
             onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
-          <p className="field-hint">{t.passwordHint}</p>
+          <p id="su-pass-hint" className="field-hint">{t.passwordHint}</p>
         </div>
         <p className="error" role="alert">{error}</p>
       </div>
@@ -643,19 +669,20 @@ function LoginScreen({ t, toggle, onDone }: { t: Strings; toggle: () => void; on
   };
   if (mode === "signup") return <SignupForm t={t} toggle={toggle} onDone={onDone} onSwitch={() => setMode("login")} />;
   return (
-    <main className="shell">
+    <main id="main" className="shell">
       <TopBar t={t} toggle={toggle} />
       <div className="auth-hero"><img src="/pingo/pose-wave.svg" alt="" width={130} height={163} /></div>
       <div className="card stack">
         <h2 className="auth-title">{mode === "login" ? t.loginTitle : t.signupTitle}</h2>
         <label htmlFor="user">{t.loginUser}</label>
-        <input id="user" value={username} autoComplete="username" onChange={(e) => setUsername(e.target.value)} />
+        <input id="user" value={username} autoComplete="username" dir="ltr" onChange={(e) => setUsername(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
         <label htmlFor="pass">{t.loginPass}</label>
-        <input id="pass" type="password" value={password} autoComplete={mode === "login" ? "current-password" : "new-password"} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
-        <p className="error" role="alert">{error}</p>
+        <input id="pass" type="password" value={password} autoComplete={mode === "login" ? "current-password" : "new-password"} dir="ltr"
+          aria-invalid={!!error} aria-describedby={error ? "login-error" : undefined} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
+        <p id="login-error" className="error" role="alert">{error}</p>
         <button className="primary" disabled={!username || !password} onClick={submit}>{mode === "login" ? t.loginDo : t.signupDo}</button>
         <div className="divider"><span>{t.orLabel}</span></div>
-        <a className="google" href="/api/auth/google">{t.loginGoogle}</a>
+        <a className="google" href="/api/auth/google">{t.loginGoogle.split("Google")[0]}<span lang="en">Google</span>{t.loginGoogle.split("Google")[1]}</a>
         <button className="linklike" onClick={() => setMode(mode === "login" ? "signup" : "login")}>{mode === "login" ? t.signupSwitch : t.loginSwitch}</button>
       </div>
     </main>

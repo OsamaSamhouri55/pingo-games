@@ -1,4 +1,5 @@
 import { placeOf, type Standing } from "@pingo/shared";
+import { nd } from "./ui";
 import type { STRINGS } from "./lib/i18n";
 
 // Final result (design: results). When a game ends, the TV shows a podium of the top three, and the phone shows
@@ -26,9 +27,9 @@ export function Podium({ rows, t }: { rows: Standing[]; t: Strings }) {
           return (
             <div key={r.id} className={`podium-col place-${place} ${place === 1 ? "first" : ""}`}>
               <span className="podium-name">{r.name}</span>
-              <strong className="podium-score">{r.score}</strong>
+              <strong className="podium-score">{nd(r.score, t)}</strong>
               <div className="podium-bar" style={{ height: `${Math.max(72, (r.score / max) * 200)}px` }}>
-                <span>{place}</span>
+                <span>{nd(place, t)}</span>
               </div>
             </div>
           );
@@ -37,7 +38,7 @@ export function Podium({ rows, t }: { rows: Standing[]; t: Strings }) {
       {sorted.length > 3 && (
         <div className="stack">
           {sorted.slice(3).map((r) => (
-            <div key={r.id} className="card-row"><span className="name"><bdi dir="ltr">{placeOf(sorted, r)}.</bdi> {r.name}</span><strong>{r.score}</strong></div>
+            <div key={r.id} className="card-row"><span className="name"><bdi dir="ltr">{placeOf(sorted, r)}.</bdi> {r.name}</span><strong>{nd(r.score, t)}</strong></div>
           ))}
         </div>
       )}
@@ -55,7 +56,7 @@ export function StandingsList({ rows, t }: { rows: Standing[]; t: Strings }) {
       <p className="muted" style={{ margin: 0, textAlign: "center" }}>{t.resultsWinner}: {winners}</p>
       {sorted.map((r) => (
         <div key={r.id} className={`card-row ${r.score === sorted[0].score ? "correct" : ""}`}>
-          <span className="name"><bdi dir="ltr">{placeOf(sorted, r)}.</bdi> {r.name}</span><strong>{r.score}</strong>
+          <span className="name"><bdi dir="ltr">{placeOf(sorted, r)}.</bdi> {r.name}</span><strong>{nd(r.score, t)}</strong>
         </div>
       ))}
     </section>

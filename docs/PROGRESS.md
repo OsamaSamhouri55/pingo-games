@@ -71,4 +71,14 @@ Last updated: 1 Dec 2026 (accessibility fixes, see below)
 - Owner playtests on real phones (The Scale, One Hint, no-repeat rules, Letters, board quiz, Answer Right).
 - Owner review of flagged facts; Secret Hitler and board game rule notes; flags licence; logo approach.
 - Remaining games (auction, Codenames-style, Telestrations-style, Jackbox-style), admin PIN, phones-only and pass-and-play modes, saved setups,
-  www redirect, first git commit (repository initialised, nothing committed).
+  www redirect.
+- Source code is on GitHub (private repo `pingo-games`, `main` pushed 4 Dec). Other branches stay local. Branch protection on `main`
+  (block force pushes and deletion) is not set yet.
+- UTM tracking: record where a user opened the app (utm_source, utm_medium, utm_campaign and the referrer), and send these to Amplitude
+  as user or event properties.
+- Metabase: connect it to a read replica of the database so the data can be analysed without touching the live database.
+- Analytics choice: decide between Google Analytics and Firebase (Amplitude is already in use for product events).
+- SEO: page titles and descriptions for each public page (Arabic and English), a sitemap, robots.txt, canonical links, and Open Graph
+  and Twitter card images for link previews.
+- AEO and GEO (answer and generative engine optimisation): clear, factual copy on the landing page and a short FAQ, so AI assistants and
+  answer engines can quote Pingo accurately. Structured data (JSON-LD for the site and the games) and a note on what AI crawlers may read.
