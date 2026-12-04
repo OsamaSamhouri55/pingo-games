@@ -48,25 +48,28 @@ const login = (ip: string, username: string) =>
   );
 
 describe("login rate limit", () => {
-  it("refuses the sixth failed sign-in for the same username", async () => {
+  // QA-007: a lock is per username and address. The same username from another address is not locked.
+  it("refuses the sixth failed sign-in for the same username from the same address", async () => {
     const { db } = fakeDb();
     const env = { DB: db as unknown as D1Database, LIMITER: fakeLimiter().LIMITER };
     const url = new URL("https://pingoapp.me/api/auth/login");
     const attempt = (ip: string) =>
       handleAccount(new Request(url, { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": ip }, body: JSON.stringify({ username: "ali", password: "wrong-password-1" }) }), env, url);
     const codes: number[] = [];
-    for (let i = 0; i < 6; i++) codes.push((await attempt(`10.0.0.${i}`))!.status);
+    for (let i = 0; i < 6; i++) codes.push((await attempt("10.0.0.1"))!.status);
     expect(codes).toEqual([401, 401, 401, 401, 401, 429]);
+    // the same username from other addresses is not locked
+    expect((await attempt("10.0.0.2"))!.status).toBe(401);
   });
 
-  it("refuses sign-in from an IP that failed five times, even for another username", async () => {
+  it("does not refuse another username from an address whose failures were for someone else", async () => {
     const { db } = fakeDb();
     const env = { DB: db as unknown as D1Database, LIMITER: fakeLimiter().LIMITER };
     const url = new URL("https://pingoapp.me/api/auth/login");
     const attempt = (username: string) =>
       handleAccount(new Request(url, { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.5" }, body: JSON.stringify({ username, password: "x" }) }), env, url);
     for (let i = 0; i < 5; i++) await attempt(`user${i}`);
-    expect((await attempt("someone-new"))!.status).toBe(429);
+    expect((await attempt("someone-new"))!.status).toBe(401);
   });
 
   it("does not lock out a normal number of failures", async () => {

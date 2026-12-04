@@ -1,9 +1,9 @@
-import { clearFailures, reserveAttempt } from "./login-limiter";
+import { clearFailures, lockSince, reserveAttempt, resetLock, SIGN_IN, SIGN_UP_PER_ADDRESS } from "./login-limiter";
 import { clearCookie, hashPassword, hashToken, newSessionToken, normaliseUsername, sessionCookie, SESSION_DAYS, tokenFromCookie, validPassword, validUsername, verifyPassword } from "./auth";
 
 // Account routes: /api/auth/*. Passwords are hashed; sessions are HTTP-only cookies whose tokens are stored hashed.
 
-export interface AccountEnv { DB: D1Database; LIMITER: DurableObjectNamespace; ROOM?: DurableObjectNamespace; ADMIN_PIN?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string }
+export interface AccountEnv { DB: D1Database; LIMITER: DurableObjectNamespace; SIGNUP_PER_ADDRESS_PER_HOUR?: string; ROOM?: DurableObjectNamespace; ADMIN_PIN?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string }
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
@@ -81,7 +81,8 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     const body = (await request.json().catch(() => null)) as { username?: string; pin?: string } | null;
     if (!body?.pin || !sameText(body.pin, env.ADMIN_PIN)) return json({ error: "wrong_pin" }, 403);
     const username = (body.username ?? "").trim().toLowerCase();
-    await clearFailures(env, [`u:${username}`, ...adminKeys]);
+    await resetLock(env, username);
+    await clearFailures(env, adminKeys);
     return json({ ok: true, username });
   }
 
@@ -89,6 +90,11 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   const path = url.pathname;
 
   if (path === "/api/auth/register" && request.method === "POST") {
+    // 50 new accounts an hour per address by default (QA-007). The browser suite runs from one address, so its server raises it.
+    const signUps = { ...SIGN_UP_PER_ADDRESS, max: Number(env.SIGNUP_PER_ADDRESS_PER_HOUR) || SIGN_UP_PER_ADDRESS.max };
+    if (!(await reserveAttempt(env, [`reg:ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`], signUps))) {
+      return json({ error: "too_many_attempts" }, 429);
+    }
     const body = (await request.json().catch(() => null)) as { username?: string; password?: string; displayName?: string } | null;
     const username = body?.username?.trim() ?? "";
     const password = body?.password ?? "";
@@ -112,9 +118,10 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   if (path === "/api/auth/login" && request.method === "POST") {
     const body = (await request.json().catch(() => null)) as { username?: string; password?: string } | null;
     const username = normaliseUsername(body?.username ?? "");
-    const keys = [`u:${username}`, `ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`];
+    // A lock is per username and address (QA-007): one stranger's guesses from one network do not lock the owner elsewhere.
+    const keys = [`ua:${username}|ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`];
     // Reserve this attempt before checking the password, so parallel guesses share one counter (SEC-003).
-    if (!(await reserveAttempt(env, keys))) return json({ error: "too_many_attempts" }, 429);
+    if (!(await reserveAttempt(env, keys, SIGN_IN, await lockSince(env, username)))) return json({ error: "too_many_attempts" }, 429);
     const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE username = ? COLLATE NOCASE")
       .bind(username).first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null }>();
     // same answer whether the username or the password is wrong
@@ -207,7 +214,7 @@ async function deleteAccount(env: AccountEnv, userId: string, username: string |
   }
   // The failed sign-in counter for this username is personal data too: remove it with the account (BIZ-004, OPS-018).
   // Rows from before the counters moved to the LIMITER object are removed from D1 as well.
-  if (username) await clearFailures(env, [`u:${normaliseUsername(username)}`]);
+  if (username) await resetLock(env, normaliseUsername(username));
   const loginKeys = username ? [env.DB.prepare("DELETE FROM login_attempts WHERE key = ?").bind(`u:${normaliseUsername(username)}`)] : [];
   await env.DB.batch([
     ...loginKeys,

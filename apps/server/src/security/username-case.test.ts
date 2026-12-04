@@ -44,8 +44,8 @@ describe("username normalisation (ARCH-012)", () => {
     await post("/api/auth/register", { username: "Osama01", password: "secret123" });
     for (const u of ["Osama01", "osama01", " OSAMA01 "]) await post("/api/auth/login", { username: u, password: "wrong-pass-1" });
     // The counter is the normalised username (OPS-018: the counters live in the LIMITER object).
-    expect(counters.has("u:osama01")).toBe(true);
-    expect(counters.has("u:Osama01")).toBe(false);
-    expect(counters.has("u: osama01 ")).toBe(false);
+    expect(counters.has("ua:osama01|ip:198.51.100.77")).toBe(true);
+    expect(counters.has("ua:Osama01|ip:198.51.100.77")).toBe(false);
+    expect(counters.has("ua: osama01 |ip:198.51.100.77")).toBe(false);
   });
 });

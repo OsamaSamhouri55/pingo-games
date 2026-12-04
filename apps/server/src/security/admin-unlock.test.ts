@@ -122,8 +122,9 @@ const cookieFrom = (res: Response | null) => {
 };
 const unlock = (s: ReturnType<typeof setup>, body: object, ip = "198.51.100.90") =>
   s.call("/api/admin/unlock", { method: "POST", body, headers: { "cf-connecting-ip": ip } });
-const fail = (s: ReturnType<typeof setup>, username: string, i: number) =>
-  s.call("/api/auth/login", { body: { username, password: "wrong-pass-1" }, headers: { "cf-connecting-ip": `203.0.113.${i + 1}` } });
+// Failures come from one address (a lock is per username and address, QA-007).
+const fail = (s: ReturnType<typeof setup>, username: string, _i: number) =>
+  s.call("/api/auth/login", { body: { username, password: "wrong-pass-1" }, headers: { "cf-connecting-ip": "203.0.113.99" } });
 
 describe("owner unlocks a locked username (BIZ-002)", () => {
   it("a locked username can be unlocked with the admin PIN, then signs in", async () => {
