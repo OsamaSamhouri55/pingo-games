@@ -12,8 +12,7 @@ initTheme();
 watchForUpdates();
 
 // Amplitude analytics starts after the first paint (see lib/analytics.ts). The project key is public (ingestion-only).
-// Autocapture and session replay are on (the Amplitude setup defaults). Replay masks text inputs by default,
-// so passwords and typed text are not recorded.
+// Session replay is off and autocapture is off (SEC-013): only the events the code sends are recorded.
 startAnalytics(import.meta.env.VITE_AMPLITUDE_API_KEY);
 
 createRoot(document.getElementById("root")!).render(

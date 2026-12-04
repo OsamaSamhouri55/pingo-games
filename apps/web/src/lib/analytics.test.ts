@@ -1,3 +1,4 @@
+// SEC-013: session replay is off (sample rate 0) and autocapture is off; only the events the code sends are recorded.
 // PERF-001: the Amplitude SDK loads after the first paint. Events sent before it loads are queued and sent in order,
 // with the same settings as before (autocapture on, session replay at 100%).
 import { describe, expect, it, vi } from "vitest";
@@ -16,7 +17,7 @@ describe("analytics (PERF-001)", () => {
     expect(hoisted.track).not.toHaveBeenCalled();
     startAnalytics("KEY");
     await settle();
-    expect(hoisted.initAll).toHaveBeenCalledWith("KEY", expect.objectContaining({ analytics: { autocapture: true }, sessionReplay: { sampleRate: 1 } }));
+    expect(hoisted.initAll).toHaveBeenCalledWith("KEY", expect.objectContaining({ analytics: { autocapture: false }, sessionReplay: { sampleRate: 0 } }));
     expect(hoisted.track.mock.calls.map((c) => c[0])).toEqual(["first", "second"]);
   });
 
