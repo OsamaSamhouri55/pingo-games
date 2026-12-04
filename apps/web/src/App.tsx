@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { RoomCode } from "@pingo/shared";
 import { STRINGS } from "./lib/i18n";
+import { identify } from "./lib/analytics";
 import { Landing } from "./landing";
 import { Session, SessionContext, TopBar, go, useLang, usePath } from "./screens/chrome";
 import { LoginScreen } from "./screens/account";
@@ -12,13 +13,17 @@ export function App() {
   const [lang, toggle] = useLang();
   const t = STRINGS[lang];
   const path = usePath();
-  const [me, setMe] = useState<"loading" | "out" | { displayName: string }>("loading");
+  const [me, setMe] = useState<"loading" | "out" | { id: string; displayName: string }>("loading");
   useEffect(() => {
     fetch("/api/auth/me", { credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
       .then((u) => setMe(u ?? "out"))
       .catch(() => setMe("out"));
   }, []);
+  // Every analytics event carries the signed-in account's ID from now on, and none after sign-out.
+  useEffect(() => {
+    identify(typeof me === "object" ? me.id : undefined);
+  }, [me]);
   // Old test links (?room=ABCD) go to the join page.
   useEffect(() => {
     const legacy = new URLSearchParams(location.search).get("room");

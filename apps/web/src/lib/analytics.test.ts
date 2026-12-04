@@ -1,8 +1,8 @@
 // SEC-013 and the owner's consent decision: no event is sent unless the player accepts; a decline sends nothing.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const hoisted = vi.hoisted(() => ({ init: vi.fn(), track: vi.fn() }));
-vi.mock("@amplitude/analytics-browser", () => ({ init: hoisted.init, track: hoisted.track }));
+const hoisted = vi.hoisted(() => ({ init: vi.fn(), track: vi.fn(), setUserId: vi.fn() }));
+vi.mock("@amplitude/analytics-browser", () => ({ init: hoisted.init, track: hoisted.track, setUserId: hoisted.setUserId }));
 
 // The test runs without a browser: a small in-memory localStorage stands in for the real one.
 const store = new Map<string, string>();
@@ -23,6 +23,7 @@ beforeEach(() => {
   store.clear();
   hoisted.init.mockClear();
   hoisted.track.mockClear();
+  hoisted.setUserId.mockClear();
 });
 
 describe("analytics consent", () => {
@@ -63,5 +64,39 @@ describe("analytics consent", () => {
     fresh.setupAnalytics("KEY");
     await settle();
     expect(hoisted.init).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("analytics identity", () => {
+  it("sends the account ID once the player is signed in, and clears it on sign-out", async () => {
+    vi.resetModules();
+    store.set("pingo.analytics", "yes");
+    const fresh = await import("./analytics");
+    fresh.setupAnalytics("KEY");
+    fresh.identify("acct-1");
+    await settle();
+    expect(hoisted.setUserId).toHaveBeenCalledWith("acct-1");
+    fresh.identify(undefined);
+    expect(hoisted.setUserId).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it("applies an ID set before the SDK has loaded", async () => {
+    vi.resetModules();
+    store.set("pingo.analytics", "yes");
+    const fresh = await import("./analytics");
+    fresh.setupAnalytics("KEY");
+    fresh.identify("acct-2");
+    await settle();
+    expect(hoisted.setUserId).toHaveBeenCalledWith("acct-2");
+  });
+
+  it("sends no identity without consent", async () => {
+    vi.resetModules();
+    const fresh = await import("./analytics");
+    fresh.setupAnalytics("KEY");
+    fresh.identify("acct-3");
+    await settle();
+    expect(hoisted.init).not.toHaveBeenCalled();
+    expect(hoisted.setUserId).not.toHaveBeenCalled();
   });
 });
