@@ -113,3 +113,21 @@ describe("ARCH-005 + ARCH-019: a failed finish write is retried by the room's al
     expect(writes.filter((w) => w.sql.startsWith("INSERT INTO saved_games")).length).toBe(1);
   });
 });
+
+describe("OPS-010: a pending history write survives the game being replaced", () => {
+  it("the game ends, its write fails, the game is replaced before the retry: the old history is still written once", async () => {
+    const store = new Map<string, unknown>([["lobby", lobbyWithOnePlayer()]]);
+    const { room, writes, store: s } = makeRoom({ store, failFirstSavedGame: true });
+    (room as unknown as { viewFor: () => unknown }).viewFor = () => ({});
+    const saveGame = (g: unknown) => (room as unknown as { saveGame: (g: unknown) => Promise<void> }).saveGame(g);
+
+    await saveGame(finishedCharades()); // ends the game; the history write fails and is kept as a plan
+    expect(s.get("finishPending")).toBe(true);
+    expect(s.get("finishPlan")).toBeDefined();
+
+    await saveGame(null); // the game is replaced before the retry runs
+    expect(writes.filter((w) => w.sql.startsWith("INSERT INTO saved_games")).length).toBe(1);
+    expect(s.get("finishPending")).toBeUndefined();
+    expect(s.get("finishPlan")).toBeUndefined();
+  });
+});

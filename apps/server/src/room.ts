@@ -27,6 +27,12 @@ const GAME_KEY = "game";
 // ARCH-019: a finished game whose history write failed is retried by the alarm after this many milliseconds.
 const FINISH_PENDING_KEY = "finishPending";
 const FINISH_RETRY_MS = 5000;
+// The history write of a finished game, stored before it runs, so a failed write can be retried without the game (OPS-010).
+const FINISH_PLAN_KEY = "finishPlan";
+interface FinishPlan {
+  historyId: string; gameId: string; roomCode: string; playersJson: string; endedAt: number; standingsJson: string | null;
+  seats: { seat: number; name: string; userId: string | null }[]; accounts: string[]; keys: string[];
+}
 const LAST_ACTIVE_KEY = "lastActive";
 const OPEN = 1; // WebSocket.readyState OPEN
 
@@ -64,9 +70,7 @@ export class Room {
   }
   // Every change to the game goes through here, so the finish write happens on the change that ends the game (ARCH-019).
   private async saveGame(game: Game | null) {
-    if (game) { await this.state.storage.delete("finished"); await this.state.storage.delete("finishId"); } // a new game may be saved when it ends
-    // A retry for the previous game cannot be written once that game is replaced or ended (its state is gone).
-    await this.state.storage.delete(FINISH_PENDING_KEY);
+    if (game) await this.state.storage.delete("finished"); // a new game may be saved when it ends. A pending history plan is kept (OPS-010).
     this.game = game;
     if (game) await this.state.storage.put({ [GAME_KEY]: game, [LAST_ACTIVE_KEY]: Date.now() });
     else await this.state.storage.delete(GAME_KEY);
@@ -74,18 +78,49 @@ export class Room {
     await this.finishGame();
   }
 
-  // Writes the finished game's history (once). A failed write is kept and retried by the alarm (ARCH-005, ARCH-019).
+  // Writes the finished game's history (once). The history write is kept as a plan before it runs, so a failed write is
+  // retried from the plan (OPS-010), even after a new game has started. Failures are retried by the alarm (ARCH-005, ARCH-019).
   private async finishGame(): Promise<void> {
-    const game = await this.loadGame();
-    if (!game || !isDoneGame(game)) return;
     try {
-      await this.maybeFinish(await this.load(), game);
+      // A plan from an earlier failed write goes first. It needs no game state, so the game may have changed since.
+      const game = await this.loadGame();
+      const pending = await this.state.storage.get<FinishPlan>(FINISH_PLAN_KEY);
+      if (pending) {
+        await this.writeFinish(pending);
+        await this.state.storage.delete(FINISH_PLAN_KEY);
+        // The plan is this game's history: it is now written, so the game is finished and must not be written again.
+        if (game && pending.gameId === game.id) await this.state.storage.put("finished", true);
+      }
+      if (game && isDoneGame(game) && !(await this.state.storage.get<boolean>("finished"))) {
+        const lobby = await this.load();
+        if (lobby.players.length === 0) await this.state.storage.put("finished", true);
+        else {
+          const plan = await this.buildFinish(lobby, game);
+          await this.state.storage.put(FINISH_PLAN_KEY, plan);
+          await this.writeFinish(plan);
+          await this.state.storage.delete(FINISH_PLAN_KEY);
+          await this.state.storage.put("finished", true);
+        }
+      }
       await this.state.storage.delete(FINISH_PENDING_KEY);
     } catch (e) {
       console.error("saving the finished game failed; will retry", e);
       await this.state.storage.put(FINISH_PENDING_KEY, true);
       await this.state.storage.setAlarm(Date.now() + FINISH_RETRY_MS);
     }
+  }
+
+  // Writes a stored plan. Every write repeats safely: ON CONFLICT DO NOTHING, INSERT OR IGNORE and an upsert.
+  private async writeFinish(plan: FinishPlan): Promise<void> {
+    await this.env.DB.prepare("INSERT INTO saved_games (id, game, room_code, players_json, ended_at, standings_json) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING")
+      .bind(plan.historyId, plan.gameId, plan.roomCode, plan.playersJson, plan.endedAt, plan.standingsJson).run();
+    if (plan.seats.length > 0) {
+      await this.env.DB.batch(plan.seats.map((s) =>
+        this.env.DB.prepare("INSERT OR IGNORE INTO saved_game_players (saved_game_id, seat, name, user_id) VALUES (?, ?, ?, ?)")
+          .bind(plan.historyId, s.seat, s.name, s.userId)));
+    }
+    // One row per player per game (ARCH-008): the keys are added to what that player has seen.
+    await recordSeen(this.env.DB, plan.accounts, plan.gameId, plan.keys);
   }
 
   // The room has one alarm (ARCH-020). It wakes at the earliest of: the running round's deadline, a retry of a failed
@@ -221,18 +256,9 @@ export class Room {
     return att.screen ? hostViewOf(game) : playerViewOf(game, att.playerId!);
   }
 
-  // Saves a finished game once: for each logged-in player, the game is recorded and (for Answer Right) the
-  // questions used are marked as seen, so they never repeat for that player.
-  private async maybeFinish(lobby: Lobby, game: Game | null) {
-    if (!game || !isDoneGame(game)) return;
-    if (await this.state.storage.get<boolean>("finished")) return;
-    const ids = lobby.players.map((p) => p.playerId);
-    if (ids.length === 0) { await this.state.storage.put("finished", true); return; }
-    // One history id per finished game, kept until every write has succeeded. A retry after a failed write reuses it,
-    // so the history row is never added twice. The game is marked finished only after all the writes (ARCH-005).
-    let historyId = await this.state.storage.get<string>("finishId");
-    if (!historyId) { historyId = crypto.randomUUID(); await this.state.storage.put("finishId", historyId); }
-    // ARCH-017: the history is keyed by account. A seat resolves to its account here, on the server only.
+  // Builds the history plan for a finished game: each seat's account (ARCH-017), the standings, and the questions
+  // used. Those are read once and stored, so a retry does not depend on the game still being the current one.
+  private async buildFinish(lobby: Lobby, game: Game): Promise<FinishPlan> {
     const accountOf = new Map<string, string>();
     for (const p of lobby.players) { const u = await this.userOf(p.playerId); if (u) accountOf.set(p.playerId, u); }
     const accounts = [...new Set(accountOf.values())];
@@ -244,20 +270,17 @@ export class Room {
     }
     const kept = (playerId: string) => { const u = accountOf.get(playerId); return u && loggedIn.has(u) ? u : null; };
     const rows = standings(this.viewFor(game, { playerId: null, screen: true }));
-    await this.env.DB.prepare("INSERT INTO saved_games (id, game, room_code, players_json, ended_at, standings_json) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING")
-      .bind(historyId, game.id, lobby.roomCode,
-        JSON.stringify(lobby.players.map((p) => ({ name: p.name, userId: kept(p.playerId) }))), Date.now(),
-        rows ? JSON.stringify(rows) : null).run();
-    // One row per seat (ARCH-006). Keyed by the history id, so a retry after a failed write adds nothing twice.
-    const seats = lobby.players.map((p, seat) =>
-      this.env.DB.prepare("INSERT OR IGNORE INTO saved_game_players (saved_game_id, seat, name, user_id) VALUES (?, ?, ?, ?)")
-        .bind(historyId, seat, p.name, kept(p.playerId)));
-    if (seats.length > 0) await this.env.DB.batch(seats);
-    const keys = loggedIn.size > 0 ? this.usedKeysOf(game) : [];
-    // One row per player per game (ARCH-008): the keys are added to what that player has seen.
-    await recordSeen(this.env.DB, [...loggedIn], game.id, keys);
-    await this.state.storage.put("finished", true);
-    await this.state.storage.delete("finishId");
+    return {
+      historyId: crypto.randomUUID(),
+      gameId: game.id,
+      roomCode: lobby.roomCode,
+      playersJson: JSON.stringify(lobby.players.map((p) => ({ name: p.name, userId: kept(p.playerId) }))),
+      endedAt: Date.now(),
+      standingsJson: rows ? JSON.stringify(rows) : null,
+      seats: lobby.players.map((p, seat) => ({ seat, name: p.name, userId: kept(p.playerId) })),
+      accounts: [...loggedIn],
+      keys: loggedIn.size > 0 ? this.usedKeysOf(game) : [],
+    };
   }
 
   // Keys of the questions, words, cards, prompts, lists and items a finished game used (stored as "seen" per player).
