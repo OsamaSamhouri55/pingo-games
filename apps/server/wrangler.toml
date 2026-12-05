@@ -38,6 +38,10 @@ migrations_dir = "migrations"
 [observability]
 enabled = true
 
+# Daily cleanup of expired sessions (OPS-009), 03:17 UTC: the scheduled() handler in src/index.ts.
+[triggers]
+crons = ["17 3 * * *"]
+
 # Staging (OPS-002): a separate Worker on workers.dev with its own D1 database. Deploy with `--env staging`.
 # Bindings are not inherited from the top level, so they are repeated here.
 [env.staging]

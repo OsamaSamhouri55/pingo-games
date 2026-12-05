@@ -25,10 +25,14 @@ export default {
     const account = await handleAccount(request, env, url);
     if (account) return account;
 
-    // GET /api/health — liveness and D1 connectivity.
+    // GET /api/health — liveness and D1 connectivity. A D1 failure is a 503, not a bare 500 (OPS-012).
     if (url.pathname === "/api/health") {
-      const row = await env.DB.prepare("SELECT 1 AS ok").first<{ ok: number }>();
-      return Response.json({ ok: row?.ok === 1, service: "pingo", at: Date.now() });
+      try {
+        const row = await env.DB.prepare("SELECT 1 AS ok").first<{ ok: number }>();
+        return Response.json({ ok: row?.ok === 1, service: "pingo", at: Date.now() }, { status: row?.ok === 1 ? 200 : 503 });
+      } catch {
+        return Response.json({ ok: false, service: "pingo", at: Date.now() }, { status: 503 });
+      }
     }
 
     // GET /ws/:code — WebSocket into a room's Durable Object.
@@ -55,6 +59,13 @@ export default {
       return env.ROOM.get(id).fetch(new Request(request, { headers }));
     }
 
+    // Unknown API paths answer in JSON like every other API error (OPS-014).
+    if (url.pathname.startsWith("/api/")) return Response.json({ error: "not_found" }, { status: 404 });
     return new Response("Not found", { status: 404 });
+  },
+
+  // Daily cleanup (OPS-009): sessions past their expiry are deleted, so they do not pile up when nobody signs in.
+  async scheduled(_event: ScheduledController, env: Env): Promise<void> {
+    await env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(Math.floor(Date.now() / 1000)).run();
   },
 } satisfies ExportedHandler<Env>;
