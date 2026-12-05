@@ -97,14 +97,14 @@ export function Reveal({ hiddenLabel, hideLabel, children }: { hiddenLabel: stri
 export const fmt = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
 
 // Option cards (host settings, brief Screen 1): a label row, then a grid of cards. The chosen card shows a tick and is
-// announced as pressed. Icons come from public/host/icons.
+// announced as pressed. Icons come from public/host/icons-v2.
 export interface OptionItem<T extends string> { value: T; title: string; sub?: string; icon?: string }
 // iconFolder: a game's own icon folder with dark/ and light/ inside (default: the shared host icons).
 export function OptionGroup<T extends string>({ label, value, options, onChange, iconFolder }: {
   label: string; value: T; options: OptionItem<T>[]; onChange: (v: T) => void; iconFolder?: string;
 }) {
-  const darkDir = iconFolder ? `${iconFolder}/dark` : "/host/icons";
-  const lightDir = iconFolder ? `${iconFolder}/light` : "/host/icons-light";
+  const darkDir = iconFolder ? `${iconFolder}/dark` : "/host/icons-v2";
+  const lightDir = iconFolder ? `${iconFolder}/light` : "/host/icons-v2";
   return (
     <div className="og">
       <span className="og-label">{label}</span>

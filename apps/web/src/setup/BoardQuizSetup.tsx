@@ -26,7 +26,7 @@ export function BoardQuizSetup({ t, lang, players, send, error }: SetupProps) {
                       onClick={() => setBqCats(on ? bqCats.filter((x) => x !== c.id) : [...bqCats, c.id])}>
                       {on && (
                         <span className="bq-tick" aria-hidden="true">
-                          <img src="/host/icons/check.svg" alt="" width={16} height={16} />
+                          <img src="/host/icons-v2/check.svg" alt="" width={16} height={16} />
                         </span>
                       )}
                       {icon && (

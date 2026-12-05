@@ -6,7 +6,7 @@ import settings from "./host-settings.json";
 import { GAMES } from "./games-catalog";
 import { settingsFor } from "./host-settings-lookup";
 
-const iconDir = join(__dirname, "../../public/host/icons");
+const iconDir = join(__dirname, "../../public/host/icons-v2");
 
 describe("host game settings", () => {
   it("has an entry for each of the 16 games, by engine id", () => {
