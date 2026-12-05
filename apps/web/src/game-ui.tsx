@@ -17,7 +17,8 @@ export function TimerChip({ endsAt, t }: { endsAt: number; t: Strings }) {
 export function PhaseBar({ chip, endsAt, t }: { chip: string; endsAt?: number | null; t: Strings }) {
   return (
     <div className="row-between">
-      <span className="chip">{chip}</span>
+      {/* The phase is announced when it changes (A11Y-003). The timer beside it is not announced: it would speak every second. */}
+      <span className="chip" role="status" aria-live="polite">{chip}</span>
       {endsAt ? <TimerChip endsAt={endsAt} t={t} /> : null}
     </div>
   );

@@ -67,7 +67,7 @@ export function LettersTable({ view: v, t, send }: { view: LettersHostView; t: S
   return (
     <section className="stack mafia-tv">
       <div className="row-between">
-        <span className="chip">{v.done ? t.ltOver : fmt(t.ltChipTurn, { name: current?.name ?? "" })}</span>
+        <span className="chip" role="status" aria-live="polite">{v.done ? t.ltOver : fmt(t.ltChipTurn, { name: current?.name ?? "" })}</span>
         {lastMove && <span className="chip chip-accent">{fmt(t.ltLastPlay, { word: iso(lastMove.words[0]), n: lastMove.points })}</span>}
       </div>
       {v.done && <h2 className="tv-headline">🏆 {fmt(t.ltWins, { name: winnerNames(v) })}</h2>}
