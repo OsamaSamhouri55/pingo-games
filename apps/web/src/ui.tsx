@@ -76,6 +76,13 @@ export function SettingNote({ children }: { children: ReactNode }) {
   return <p className="setting-note">{children}</p>;
 }
 
+// m:ss for a time left in ms, in Arabic-Indic digits on Arabic pages (A11Y-025).
+export function clockText(left: number, t?: { appName: string }) {
+  const m = Math.floor(left / 60000);
+  const s = Math.floor((left % 60000) / 1000);
+  return num(`${m}:${s.toString().padStart(2, "0")}`, t);
+}
+
 export function useCountdown(endsAt: number) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -83,9 +90,7 @@ export function useCountdown(endsAt: number) {
     return () => window.clearInterval(id);
   }, []);
   const left = Math.max(0, endsAt - now);
-  const m = Math.floor(left / 60000);
-  const s = Math.floor((left % 60000) / 1000);
-  return { left, text: `${m}:${s.toString().padStart(2, "0")}` };
+  return { left, text: clockText(left) };
 }
 
 // Private info stays hidden until the player taps (hold the phone close first).
