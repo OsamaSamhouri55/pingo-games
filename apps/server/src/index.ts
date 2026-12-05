@@ -2,6 +2,7 @@ import { PROTOCOL_VERSION, RoomCode } from "@pingo/shared";
 export { Room } from "./room";
 export { LoginLimiter } from "./login-limiter";
 import { currentUser, handleAccount } from "./accounts";
+import { reserveAttempt } from "./login-limiter";
 
 export interface Env {
   ROOM: DurableObjectNamespace;
@@ -41,7 +42,10 @@ export default {
     if (exists && request.method === "GET") {
       const code = RoomCode.safeParse(exists[1].toUpperCase());
       if (!code.success) return Response.json({ exists: false });
-      if (!(await currentUser(env, request))) return Response.json({ error: "login_required" }, { status: 401 });
+      const me = await currentUser(env, request);
+      if (!me) return Response.json({ error: "login_required" }, { status: 401 });
+      // SEC-007: a code check is limited per account (30 a minute), so codes cannot be tried quickly.
+      if (!(await reserveAttempt(env, [`roomcheck:${me.id}`], { max: 30, windowMs: 60_000 }))) return Response.json({ error: "too_many_attempts" }, { status: 429 });
       return env.ROOM.get(env.ROOM.idFromName(code.data)).fetch(new Request("https://room/exists"));
     }
     const match = url.pathname.match(/^\/ws\/([A-Za-z0-9]{4})$/);
