@@ -141,6 +141,15 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
 
   if (path === "/api/auth/logout" && request.method === "POST") {
     const token = tokenFromCookie(request.headers.get("cookie"));
+    // Sockets this account has open are closed: it is no longer signed in (SEC-006).
+    const user = await currentUser(env, request);
+    if (user && env.ROOM) {
+      const rooms = await env.DB.prepare("SELECT room_code AS code FROM room_members WHERE user_id = ?").bind(user.id).all<{ code: string }>();
+      for (const r of rooms.results ?? []) {
+        try { await env.ROOM.get(env.ROOM.idFromName(r.code)).fetch(new Request("https://room/signout", { method: "POST", body: JSON.stringify({ userId: user.id }) })); }
+        catch { /* an unreachable room closes its sockets when they next check in */ }
+      }
+    }
     if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await hashToken(token)).run();
     return json({ ok: true }, 200, { "set-cookie": clearCookie() });
   }
