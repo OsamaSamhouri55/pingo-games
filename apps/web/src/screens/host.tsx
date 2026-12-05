@@ -110,7 +110,8 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
   }, [game, pingo.react]);
   // Pingo sleeps through the Mafia night, whoever is acting: the same pose for every player, nothing about who acts.
   useEffect(() => {
-    if (!game || game.game !== "mafia") return;
+    // "mafiaApp" is the app-narrated Mafia (the id the engine uses); "mafia" is the human-narrated one.
+    if (!game || (game.game !== "mafia" && game.game !== "mafiaApp")) return;
     const phase = (game as unknown as { phase?: string }).phase;
     if (phase === "night") pingo.react("nightStart");
     else if (phase === "day") pingo.react("nightEnd");
