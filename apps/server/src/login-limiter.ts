@@ -9,9 +9,10 @@ export const SIGN_IN: Limit = { max: 5, windowMs: 15 * 60 * 1000 };
 export const SIGN_UP_PER_ADDRESS: Limit = { max: 50, windowMs: 60 * 60 * 1000 };
 
 // One attempt at time `now`, counted first. Over the limit when the window holds more than `max` attempts. Counts from
-// before `since` (an owner unlock) are ignored.
+// before `since` (an owner unlock) are ignored. A count started in the same millisecond as the unlock is also ignored:
+// that was the race that made the owner-unlock test fail now and then.
 export function applyAttempt(c: Counter | undefined, now: number, limit: Limit, since = 0): { counter: Counter; locked: boolean } {
-  const live = c && c.windowStart >= since && now - c.windowStart < limit.windowMs ? c : undefined;
+  const live = c && c.windowStart > since && now - c.windowStart < limit.windowMs ? c : undefined;
   const counter: Counter = live
     ? { fails: live.fails + 1, windowStart: live.windowStart, windowMs: limit.windowMs }
     : { fails: 1, windowStart: now, windowMs: limit.windowMs };

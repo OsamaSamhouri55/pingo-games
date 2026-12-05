@@ -2,7 +2,7 @@ import { hashToken } from "./auth";
 import { ClientMessage, GAME_MANIFEST, standings, type ServerMessage } from "@pingo/shared";
 import type { GameView } from "@pingo/shared";
 import {
-  canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, roomExpired, setConnected, type Lobby,
+  canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, ROOM_TTL_MS, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
 import { actOn, deadlineOfGame, hostViewOf, isDoneGame, letterWordsFrom, playerViewOf, REGISTRY, usedKeysOfGame, type Game } from "./games";
 
@@ -59,6 +59,8 @@ export class Room {
   private async save(lobby: Lobby) {
     this.lobby = lobby;
     await this.state.storage.put({ [LOBBY_KEY]: lobby, [LAST_ACTIVE_KEY]: Date.now() });
+    // The idle check needs an alarm even when no game is running (PERF-016).
+    await this.armAlarm();
   }
   // Every change to the game goes through here, so the finish write happens on the change that ends the game (ARCH-019).
   private async saveGame(game: Game | null) {
@@ -86,26 +88,53 @@ export class Room {
     }
   }
 
-  // One alarm per room, at the running round's deadline (ARCH-020). No timed round, no alarm.
-  private async scheduleTimer(game: Game | null): Promise<void> {
-    const at = game ? deadlineOfGame(game) : null;
-    if (at !== null) await this.state.storage.setAlarm(at);
-    else await this.state.storage.deleteAlarm();
+  // The room has one alarm (ARCH-020). It wakes at the earliest of: the running round's deadline, a retry of a failed
+  // history write, or the idle check (PERF-016). A room with none of these has no alarm.
+  private async scheduleTimer(_game: Game | null): Promise<void> {
+    await this.armAlarm();
+  }
+
+  // Sets the one alarm for the next thing the room has to do.
+  // `allowOverdue`: a deadline already past still wakes the room at once. The alarm handler passes false, because a
+  // timeout it has just refused would otherwise wake the room again at once, forever.
+  private async armAlarm(allowOverdue = true): Promise<void> {
+    const now = Date.now();
+    // Open sockets keep the room alive, so the idle check is due 12 hours from now, not from the old last activity.
+    const last = (await this.state.storage.get<number>(LAST_ACTIVE_KEY)) ?? now;
+    const idleAt = this.state.getWebSockets().length > 0 ? now + ROOM_TTL_MS : last + ROOM_TTL_MS;
+    const wakes = [idleAt];
+    const game = await this.loadGame();
+    const roundAt = game ? deadlineOfGame(game) : null;
+    if (roundAt !== null && (allowOverdue || roundAt > now)) wakes.push(roundAt);
+    if (await this.state.storage.get<boolean>(FINISH_PENDING_KEY)) wakes.push(now + FINISH_RETRY_MS);
+    await this.state.storage.setAlarm(Math.min(...wakes));
+  }
+
+  // The alarm: first the idle check (a room nobody has used for 12 hours is wiped), then the due work, then the next wake-up.
+  async alarm(): Promise<void> {
+    const last = await this.state.storage.get<number>(LAST_ACTIVE_KEY);
+    if (roomExpired(last, Date.now(), this.state.getWebSockets().length)) {
+      await this.state.storage.deleteAll();
+      this.lobby = null;
+      this.game = undefined;
+      return;
+    }
+    await this.runDueWork();
+    await this.armAlarm(false);
   }
 
   // The deadline passed: the server ends the round, as the host would, without waiting for a client's timeout report.
   // The game's own clock check decides whether the timeout is valid; a refused timeout starts no new timer.
-  async alarm(): Promise<void> {
+  private async runDueWork(): Promise<void> {
     // A finished game's history write failed: retry it. A finished game has no round timer, so nothing else waits on this alarm.
     if (await this.state.storage.get<boolean>(FINISH_PENDING_KEY)) { await this.finishGame(); return; }
     const game = await this.loadGame();
     if (!game) return;
     const at = deadlineOfGame(game);
-    if (at === null) return;
-    if (Date.now() < at) { await this.state.storage.setAlarm(at); return; }
+    if (at === null || Date.now() < at) return;
     const lobby = await this.load();
     const next = actOn(game, { dictionary: NO_WORDS, actorId: lobby.hostId ?? "", isHost: true, action: "timeout", payload: undefined, now: Date.now(), rng: () => createRng(seed()) });
-    if (!next) { await this.state.storage.deleteAlarm(); return; }
+    if (!next) return;
     await this.saveGame(next);
     await this.broadcast();
   }
