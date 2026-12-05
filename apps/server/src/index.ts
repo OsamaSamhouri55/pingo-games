@@ -48,6 +48,9 @@ export default {
     if (match) {
       const code = RoomCode.safeParse(match[1].toUpperCase());
       if (!code.success) return new Response("Bad room code", { status: 400 });
+      // Only this site may open a room socket. A browser always sends Origin on a WebSocket; a request without one is not a browser (SEC-011).
+      const origin = request.headers.get("origin");
+      if (origin && origin !== (env.PUBLIC_ORIGIN ?? "https://pingoapp.me") && origin !== "https://pingoapp.me") return new Response("Forbidden origin", { status: 403 });
       // Guests can play (PLAN section 2): without a session the room gets no account id, and their guest token is their seat.
       // Any x-user-id the client sent is dropped first, so only the Worker's own session check can set it (BIZ-001, SEC-012).
       const user = await currentUser(env, request);

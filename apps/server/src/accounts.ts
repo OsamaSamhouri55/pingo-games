@@ -126,7 +126,12 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE username = ? COLLATE NOCASE")
       .bind(username).first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null }>();
     // same answer whether the username or the password is wrong
-    if (!user || !user.hash || !user.salt || !(await verifyPassword(body?.password ?? "", user.hash, user.salt))) {
+    if (!user || !user.hash || !user.salt) {
+      // QA-005: an unknown username spends the same hashing time as a wrong password, so the reply cannot reveal which it was.
+      await hashPassword(body?.password ?? "", DUMMY_SALT);
+      return json({ error: "wrong_credentials" }, 401);
+    }
+    if (!(await verifyPassword(body?.password ?? "", user.hash, user.salt))) {
       return json({ error: "wrong_credentials" }, 401);
     }
     await clearFailures(env, keys);
@@ -175,11 +180,18 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
       user = { id };
     }
     const token = await startSession(env, user.id);
-    return new Response(null, { status: 302, headers: { location: "/", "set-cookie": sessionCookie(token) } });
+    // The state cookie is single-use: it is cleared once the sign-in completes (SEC-011).
+    const headers = new Headers({ location: "/" });
+    headers.append("set-cookie", sessionCookie(token));
+    headers.append("set-cookie", "pingo_oauth=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+    return new Response(null, { status: 302, headers });
   }
 
   return json({ error: "not_found" }, 404);
 }
+
+// A fixed salt for hashing an unknown user's password, so the sign-in time does not reveal whether the username exists (QA-005).
+const DUMMY_SALT = "00".repeat(16);
 
 // Constant-time comparison of two strings (the admin PIN).
 function sameText(a: string, b: string): boolean {
