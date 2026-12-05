@@ -6,7 +6,8 @@ import { connectRoom, wsBase, type RoomConnection, type Status } from "../lib/ro
 import { getResumeToken, saveResumeToken } from "../lib/session";
 import { GamePhone } from "../games";
 import { fmt } from "../ui";
-import { Mascot } from "../brand";
+import { Mark, Mascot } from "../brand";
+import "../styles/join.css";
 import { LobbyMsg, SessionContext, Strings, TopBar, go } from "./chrome";
 import { COLOURS } from "./host";
 
@@ -78,9 +79,10 @@ export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings
   return (
     <main className="shell">
       <TopBar t={t} toggle={toggle} status={status} />
-      {!inLobby && <p className="muted" style={{ marginTop: 0 }}>{t.roomCode}: <strong dir="ltr">{code}</strong></p>}
+      {!inLobby && <div className="join-hero"><Mark size={120} /></div>}
+      {!inLobby && <p className="muted join-code">{t.roomCode}: <strong dir="ltr">{code}</strong></p>}
       {!inLobby ? (
-        <div className="card stack">
+        <div className="join-form stack">
           <label htmlFor="name">{t.name}</label>
           <input id="name" value={name} maxLength={32} placeholder={t.namePlaceholder} autoComplete="nickname"
             onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />

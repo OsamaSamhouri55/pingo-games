@@ -1,0 +1,6 @@
+/* Phone join (redesign, page 02): the Pingo mark, the room code, a large name field and a full-width join button. */
+.join-hero { display: flex; justify-content: center; margin-top: 8px; }
+.join-code { margin: 4px 0 0; text-align: center; }
+.join-form { max-width: 420px; width: 100%; margin: 16px auto 0; }
+.join-form input { min-height: 56px; border-radius: 16px; border: 2px solid var(--color-border-strong); font-size: 20px; }
+.join-form .primary { min-height: 52px; border-radius: 16px; font-size: 18px; }
