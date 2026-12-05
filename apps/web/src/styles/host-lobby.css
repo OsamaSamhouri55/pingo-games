@@ -10,3 +10,9 @@
 .picker-title { display: grid; gap: 4px; flex: 1 1 auto; min-width: 0; }
 .picker-title h3 { margin: 0; }
 .picker-title p { margin: 0; }
+
+/* Game settings groups (redesign, page 05): two columns where they fit; the start button, notes and wide lists span both. */
+.setup-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; align-items: start; }
+.setup-groups > .og, .setup-groups > .stepper, .setup-groups > .choice { min-width: 0; }
+.setup-groups > :not(.og):not(.stepper):not(.choice) { grid-column: 1 / -1; }
+@media (max-width: 720px) { .setup-groups { grid-template-columns: minmax(0, 1fr); } }

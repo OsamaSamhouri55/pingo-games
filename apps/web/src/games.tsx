@@ -68,7 +68,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
         </div>
       )}
 
-      {game === null ? null : <SetupFor game={game} t={t} lang={lang} players={players} send={send} error={error} />}
+      {game === null ? null : <div className="setup-groups"><SetupFor game={game} t={t} lang={lang} players={players} send={send} error={error} /></div>}
     </section>
   );
 }
