@@ -1,3 +1,4 @@
+import { MAX_NAME } from "@pingo/shared";
 import { clearFailures, lockSince, reserveAttempt, resetLock, SIGN_IN, SIGN_UP_PER_ADDRESS } from "./login-limiter";
 import { clearCookie, hashPassword, hashToken, newSessionToken, normaliseUsername, sessionCookie, SESSION_DAYS, tokenFromCookie, validPassword, validUsername, verifyPassword } from "./auth";
 
@@ -98,7 +99,7 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     const body = (await request.json().catch(() => null)) as { username?: string; password?: string; displayName?: string } | null;
     const username = body?.username?.trim() ?? "";
     const password = body?.password ?? "";
-    const displayName = (body?.displayName?.trim() || username).slice(0, 20);
+    const displayName = (body?.displayName?.trim() || username).slice(0, MAX_NAME);
     if (!validUsername(username)) return json({ error: "bad_username" }, 400);
     if (!validPassword(password)) return json({ error: "bad_password" }, 400);
     const { hash, salt } = await hashPassword(password);
@@ -170,7 +171,7 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     let user = await env.DB.prepare("SELECT id FROM users WHERE google_sub = ?").bind(info.sub).first<{ id: string }>();
     if (!user) {
       const id = crypto.randomUUID();
-      await env.DB.prepare("INSERT INTO users (id, display_name, google_sub) VALUES (?, ?, ?)").bind(id, (info.name ?? "Player").slice(0, 20), info.sub).run();
+      await env.DB.prepare("INSERT INTO users (id, display_name, google_sub) VALUES (?, ?, ?)").bind(id, (info.name ?? "Player").slice(0, MAX_NAME), info.sub).run();
       user = { id };
     }
     const token = await startSession(env, user.id);

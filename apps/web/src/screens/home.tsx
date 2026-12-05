@@ -55,7 +55,8 @@ export function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggl
       .then((list: SavedGame[]) => setSaved(list))
       .catch(() => setSaved([]));
   }, []);
-  const gameName = (id: string) => (t as unknown as Record<string, string>)[id] ?? id;
+  // Saved games use the internal id "mafiaApp" for the app-narrated Mafia, which shares the Mafia name (BIZ-005).
+  const gameName = (id: string) => (t as unknown as Record<string, string>)[id === "mafiaApp" ? "mafia" : id] ?? id;
   return (
     <main className="shell">
       <TopBar t={t} toggle={toggle} />
