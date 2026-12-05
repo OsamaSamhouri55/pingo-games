@@ -3,6 +3,7 @@ import { type ServerMessage } from "@pingo/shared";
 import { STRINGS, type Lang } from "../lib/i18n";
 import { type Status } from "../lib/room-socket";
 import { currentTheme, toggleTheme, type Theme } from "../lib/theme";
+import { Logo } from "../brand";
 
 export type LobbyMsg = Extract<ServerMessage, { type: "lobby" }>;
 
@@ -39,7 +40,7 @@ export function TopBar({ t, toggle, status }: { t: Strings; toggle: () => void; 
   const { user, signOut } = useContext(SessionContext);
   return (
     <header className="topbar">
-      <h1 className="brand">{t.appName}</h1>
+      <h1 className="brand"><Logo lang={t.appName === "Pingo" ? "en" : "ar"} height={44} /></h1>
       <div className="topbar-controls">
         {status && (
           <span className="status" role="status" aria-live="polite">

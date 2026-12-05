@@ -573,7 +573,6 @@ button.waiting { width: 100%; }
    under the headline, the QR card with its caption. */
 .topbar { align-items: center; padding-bottom: 20px; border-bottom: 2px solid var(--color-border); margin-bottom: 24px; }
 .brand { display: flex; align-items: baseline; gap: 10px; }
-.brand-latin { font-size: 14px; font-weight: 800; letter-spacing: 0.08em; color: var(--color-muted); }
 .topbar-controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .topbar-controls > * { height: 44px; }
 .topbar .status, .topbar .session { height: 44px; padding: 0 14px; border: 2px solid var(--color-border-strong); border-radius: var(--radius-full); }

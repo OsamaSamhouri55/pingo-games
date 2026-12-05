@@ -3,6 +3,7 @@ import { track } from "./lib/analytics";
 import { LANDING_STRINGS as T } from "./lib/i18n/landing";
 // The landing page shows the same names as the game picker (BIZ-012).
 import { GAMES } from "./lib/games-catalog";
+import { Logo, Mascot } from "./brand";
 
 // The public landing page, shown to signed-out visitors at "/" (Arabic) and "/en" (English).
 // Game status drives the "Coming soon" tag. Keep it in step with the games in the app.
@@ -47,7 +48,7 @@ export function Landing({ lang, onStart }: { lang: LandingLang; onStart: () => v
   return (
     <div className="landing" dir={dir}>
       <header className="land-nav">
-        <a className="land-logo" href="/">{t.nav.logo}</a>
+        <a className="land-logo" href="/" aria-label={t.nav.logo}><Logo lang={lang} height={40} /></a>
         <nav aria-label={lang === "ar" ? "القائمة الرئيسية" : "Main menu"} className="land-links">
           <a href="#games">{t.nav.games}</a>
           <a href="#how">{t.nav.how}</a>
@@ -62,6 +63,7 @@ export function Landing({ lang, onStart }: { lang: LandingLang; onStart: () => v
 
       <main>
         <section className="land-hero">
+          <Mascot height={150} />
           <p className="land-kicker">{t.kicker}</p>
           <h1>{t.heroTitle}</h1>
           <p className="land-lead">{t.heroLead}</p>

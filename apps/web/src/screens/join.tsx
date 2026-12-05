@@ -6,6 +6,7 @@ import { connectRoom, wsBase, type RoomConnection, type Status } from "../lib/ro
 import { getResumeToken, saveResumeToken } from "../lib/session";
 import { GamePhone } from "../games";
 import { fmt } from "../ui";
+import { Mascot } from "../brand";
 import { LobbyMsg, SessionContext, Strings, TopBar, go } from "./chrome";
 import { COLOURS } from "./host";
 
@@ -117,6 +118,7 @@ export function PhoneLobby({ lobby, t, code, meId, send }: { lobby: LobbyMsg | n
   };
   return (
     <div className="phone-lobby">
+      <Mascot height={110} />
       <div className="chips-row">
         <span className="chip" dir="auto">{t.lobbyChip} · <bdi dir="ltr">{code}</bdi></span>
       </div>
