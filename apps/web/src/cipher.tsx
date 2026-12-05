@@ -14,7 +14,7 @@ type View = CipherHostView | CipherPlayerView;
 
 const teamName = (team: Team, t: Strings) => (team === 0 ? t.cpTeamRed : t.cpTeamGreen);
 const keyClass = (k: Key | null) => (k === "t0" ? "red" : k === "t1" ? "green" : k === "n" ? "neutral" : k === "x" ? "assassin" : "");
-const iso = (w: string) => `⁨${w}⁩`;
+const iso = (w: string) => `\u2068${w}\u2069`;
 
 function Board({ v, showKey, picked, onPick, big }: { v: View; showKey: Key[] | null; picked?: number | null; onPick?: (i: number) => void; big?: boolean }) {
   return (
