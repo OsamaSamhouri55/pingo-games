@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { track } from "./lib/analytics";
 import { LANDING_STRINGS as T } from "./lib/i18n/landing";
+// The landing page shows the same names as the game picker (BIZ-012).
+import { GAMES } from "./lib/games-catalog";
 
 // The public landing page, shown to signed-out visitors at "/" (Arabic) and "/en" (English).
 // Game status drives the "Coming soon" tag. Keep it in step with the games in the app.
@@ -85,7 +87,7 @@ export function Landing({ lang, onStart }: { lang: LandingLang; onStart: () => v
           <ul className="land-games">
             {LANDING_GAMES.map((g) => (
               <li key={g.id} className="card game-card">
-                <h3>{g.name[lang]}</h3>
+                <h3>{(GAMES.find((c) => c.cover === g.id || c.id === g.id) ?? g).name[lang]}</h3>
                 <p className="muted">{lang === "ar" ? g.description.ar : g.description.en}</p>
                 {g.status === "soon" && <span className="tag">{t.gameSoon}</span>}
               </li>
