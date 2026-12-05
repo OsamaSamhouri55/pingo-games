@@ -11,6 +11,7 @@ import { PingoHost, usePingoHost } from "../pingo-host";
 import { QrCode } from "../brand";
 import { DevPingoPanel } from "../pingo-host/dev-panel";
 import { COSTUME_FOR_GAME } from "../pingo-host/costumes";
+import { isSoundOn, setSoundOn, unlockSound } from "../pingo-host/sound";
 import "../styles/host-lobby.css";
 import { standings } from "../results";
 
@@ -61,6 +62,14 @@ export function screenId(): string {
   return id;
 }
 
+// The sound switch on the TV (default on); the choice is kept on this device.
+function SoundToggle({ t }: { t: Strings }) {
+  const [on, setOn] = useState(isSoundOn());
+  return (
+    <div className="tv-sound"><button className="ghost small-btn" aria-pressed={on} onClick={() => { setSoundOn(!on); setOn(!on); }}>{on ? t.soundOn : t.soundOff}</button></div>
+  );
+}
+
 export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang: Lang; toggle: () => void }) {
   const [lobby, setLobby] = useState<LobbyMsg | null>(null);
   const [status, setStatus] = useState<Status>("connecting");
@@ -73,6 +82,12 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
   const joinUrl = `${location.origin}/join/${code}`;
   // Pingo, the host mascot: reacts to events from this screen only (see pingo-host).
   const pingo = usePingoHost();
+  // Browsers block sound until the page is touched: the host's first press unlocks it.
+  useEffect(() => {
+    const unlock = () => unlockSound();
+    document.addEventListener("pointerdown", unlock, { once: true });
+    return () => document.removeEventListener("pointerdown", unlock);
+  }, []);
   const seenPlayers = useRef(0);
   const seenGame = useRef(false);
   const seenQuestion = useRef<{ id: string; stage: string } | null>(null);
@@ -169,6 +184,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
     return (
       <main className="tv tv-game">
         <TopBar t={t} toggle={toggle} status={status} />
+        <SoundToggle t={t} />
         <DevPingoPanel react={pingo.react} />
         <div className="stack">
           {error && <p className="error card" role="alert">{errorText(t, error)}</p>}
@@ -187,6 +203,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
   return (
     <main className="tv tv-lobby">
       <TopBar t={t} toggle={toggle} status={status} />
+      <SoundToggle t={t} />
       <DevPingoPanel react={pingo.react} />
       <section className="tv-hero">
         <div className="tv-copy">

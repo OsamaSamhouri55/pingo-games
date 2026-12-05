@@ -3,6 +3,7 @@ import "./pingo-host.css";
 import "./pingo-host-batch2.css";
 import "./pingo-host-costumes.css";
 import { applyCostume, type CostumeId } from "./costumes";
+import { playSound, startTicks, stopTicks, type SoundName } from "./sound";
 import idleSvg from "./states/idle.svg?raw";
 import waveSvg from "./states/wave.svg?raw";
 import happySvg from "./states/happy.svg?raw";
@@ -39,6 +40,11 @@ const REACTION_FOR: Partial<Record<PingoEvent, ReactionState>> = {
   answerCorrect: "happy", teamScored: "happy",
   answerWrong: "oops", timeUp: "oops",
   roundWinner: "cheer", gameWinner: "cheer",
+};
+// The sound for each event (the TV only). Ticks and the night sound are handled where their state changes.
+const SOUND_FOR: Partial<Record<PingoEvent, SoundName>> = {
+  playerJoined: "join", gameStart: "join", answerCorrect: "correct", answerWrong: "wrong", timeUp: "timeup",
+  roundWinner: "winner", gameWinner: "winner",
 };
 // Several reactions in the same moment play one, not one each.
 const DEBOUNCE_MS = 400;
@@ -106,18 +112,20 @@ export function usePingoHost() {
   const continuous = useCallback((event: PingoEvent) => {
     switch (event) {
       case "timerStart": timerOn.current = true; if (cur.current !== "waiting") pushRest("waiting"); return;
-      case "timerLow": if (timerOn.current) go("tense"); return;
-      case "timerEnd": timerOn.current = false; if (cur.current === "waiting" || cur.current === "tense") popRest(); return;
+      case "timerLow": if (timerOn.current) { go("tense"); startTicks(); } return;
+      case "timerEnd": timerOn.current = false; stopTicks(); if (cur.current === "waiting" || cur.current === "tense") popRest(); return;
       case "votingStart": pushRest("think"); return;
       case "votingEnd": if (cur.current === "think") popRest(); return;
-      case "idleTooLong": if (cur.current === "idle") pushRest("bored"); return;
+      case "idleTooLong": if (cur.current === "idle") { pushRest("bored"); playSound("bored"); } return;
       case "playerActed": if (cur.current === "bored") popRest(); return;
-      case "nightStart": go("sleep"); return;
+      case "nightStart": if (cur.current !== "sleep") playSound("night"); go("sleep"); return;
       case "nightEnd": if (cur.current === "sleep") go("idle"); return;
     }
   }, [go, pushRest, popRest]);
 
   const react = useCallback((event: PingoEvent) => {
+    const sound = SOUND_FOR[event];
+    if (sound) playSound(sound);
     if (!REACTION_FOR[event]) { continuous(event); return; }
     pending.current = event;
     if (debounce.current !== undefined) return;

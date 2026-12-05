@@ -16,3 +16,4 @@
 .setup-groups > .og, .setup-groups > .stepper, .setup-groups > .choice { min-width: 0; }
 .setup-groups > :not(.og):not(.stepper):not(.choice) { grid-column: 1 / -1; }
 @media (max-width: 720px) { .setup-groups { grid-template-columns: minmax(0, 1fr); } }
+.tv-sound { display: flex; justify-content: flex-end; margin-bottom: 8px; }
