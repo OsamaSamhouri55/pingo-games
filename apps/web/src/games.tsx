@@ -47,7 +47,7 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
       {game === null ? (
         <div className="picker-grid">
           {PICKER.map(({ id, cover }) => (
-            <button key={id} data-game={id} className="picker-card" aria-pressed={false} onClick={() => setGame(id)}>
+            <button key={id} data-game={id} className="picker-card" onClick={() => setGame(id)}>
               <img src={`/covers/${cover}.svg`} alt="" width={480} height={300} loading="lazy" />
               <strong>{STRINGS[lang][id]}</strong>
 

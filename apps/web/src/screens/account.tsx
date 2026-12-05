@@ -30,14 +30,16 @@ export function SignupForm({ t, toggle, onDone, onSwitch }: { t: Strings; toggle
         <div className="field">
           <label htmlFor="su-user">{t.loginUser}</label>
           <input id="su-user" className={invalidUser ? "invalid" : ""} aria-invalid={invalidUser} aria-describedby={invalidUser ? "su-user-err" : undefined}
-            value={username} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} dir="ltr" onChange={(e) => setUsername(e.target.value)} />
-          {invalidUser && <p id="su-user-err" className="field-error" role="alert">{t.usernameRuleText}</p>}
+            value={username} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} dir="ltr" onChange={(e) => setUsername(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && submit()} />
+          {/* The rule is tied to the field (aria-describedby) and not announced on every keystroke (A11Y-016). */}
+          {invalidUser && <p id="su-user-err" className="field-error">{t.usernameRuleText}</p>}
         </div>
         <div className="field">
           <label htmlFor="su-pass">{t.loginPass}</label>
-          <input id="su-pass" type="password" value={password} autoComplete="new-password" dir="ltr"
+          <input id="su-pass" type="password" value={password} autoComplete="new-password" dir="ltr" aria-describedby="su-pass-hint"
             onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
-          <p className="field-hint">{t.passwordHint}</p>
+          <p id="su-pass-hint" className="field-hint">{t.passwordHint}</p>
         </div>
         <p className="error" role="alert">{error}</p>
       </div>
@@ -71,13 +73,16 @@ export function LoginScreen({ t, toggle, onDone }: { t: Strings; toggle: () => v
       <div className="card stack">
         <h2 className="auth-title">{mode === "login" ? t.loginTitle : t.signupTitle}</h2>
         <label htmlFor="user">{t.loginUser}</label>
-        <input id="user" value={username} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} onChange={(e) => setUsername(e.target.value)} />
+        <input id="user" value={username} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} dir="ltr" onChange={(e) => setUsername(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && submit()} />
         <label htmlFor="pass">{t.loginPass}</label>
-        <input id="pass" type="password" value={password} autoComplete={mode === "login" ? "current-password" : "new-password"} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
-        <p className="error" role="alert">{error}</p>
+        <input id="pass" type="password" value={password} autoComplete={mode === "login" ? "current-password" : "new-password"} dir="ltr"
+          aria-invalid={!!error} aria-describedby={error ? "login-error" : undefined}
+          onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
+        <p id="login-error" className="error" role="alert">{error}</p>
         <button className="primary" disabled={!username || !password} onClick={submit}>{mode === "login" ? t.loginDo : t.signupDo}</button>
         <div className="divider"><span>{t.orLabel}</span></div>
-        <a className="google" href="/api/auth/google">{t.loginGoogle}</a>
+        <a className="google" href="/api/auth/google">{t.loginGoogle.split("Google")[0]}<span lang="en">Google</span>{t.loginGoogle.split("Google")[1]}</a>
         <button className="linklike" onClick={() => setMode(mode === "login" ? "signup" : "login")}>{mode === "login" ? t.signupSwitch : t.loginSwitch}</button>
       </div>
     </main>

@@ -189,7 +189,7 @@ export function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
       <TopBar t={t} toggle={toggle} />
       {!bad && <div className="auth-hero"><img src="/pingo/pose-wave.svg" alt="" width={110} height={138} /></div>}
       <h2 className="auth-title" style={{ textAlign: "center" }}>{t.joinCodeTitle}</h2>
-      <label className="code-boxes" dir="ltr">
+      <label className="code-boxes" dir="ltr" lang="en">
         {[0, 1, 2, 3].map((i) => (
           <span key={i} className={`code-box ${bad ? "bad" : ""} ${code[i] ? "filled" : ""} ${focused && i === Math.min(code.length, 3) ? "current" : ""}`} aria-hidden="true">{code[i] ?? "·"}</span>
         ))}
