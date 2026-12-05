@@ -28,6 +28,17 @@ export function Mark({ size = 48, alt = "" }: { size?: number; alt?: string }) {
   );
 }
 
+// The join QR code: the real code (from the qrcode package, error correction H) on a white card, with Pingo's mark in
+// the centre. The mark covers well under the code's error tolerance, so the code still scans.
+export function QrCode({ src, alt, size = 208 }: { src: string; alt: string; size?: number }) {
+  return (
+    <span className="qr-frame" style={{ width: size + 24 }}>
+      <img className="qr" src={src} alt={alt} width={size} height={size} />
+      <img className="qr-mark" src="/brand/logo/mark/pingo-mark-light.svg" alt="" aria-hidden="true" />
+    </span>
+  );
+}
+
 // Mascot: the seated Pingo. Decorative (alt="") when the screen text already explains the state.
 export function Mascot({ height = 160, alt = "" }: { height?: number; alt?: string }) {
   return (

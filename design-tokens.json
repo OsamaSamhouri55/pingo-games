@@ -19,7 +19,8 @@
       "error": "#B3202A",
       "errorBg": "#FFF3F3",
       "skin": "#F2D3A8",
-      "linen": "#FBF4E8"
+      "linen": "#FBF4E8",
+      "qrPaper": "#FFFFFF"
     },
     "dark": {
       "bg": "#1C1C1C",
@@ -38,7 +39,8 @@
       "error": "#F26A6F",
       "errorBg": "#3A2323",
       "skin": "#F2D3A8",
-      "linen": "#FBF4E8"
+      "linen": "#FBF4E8",
+      "qrPaper": "#FFFFFF"
     }
   },
   "font": {

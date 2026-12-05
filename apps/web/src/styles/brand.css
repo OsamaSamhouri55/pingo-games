@@ -11,3 +11,8 @@
   :root:not([data-theme="light"]) .brand-logo .brand-img-light { display: none; }
   :root:not([data-theme="light"]) .brand-logo .brand-img-dark { display: inline-block; }
 }
+
+/* The join QR card: white paper, a 3 px border, rounded corners; the Pingo mark in the centre at most 22% of the width. */
+.qr-frame { position: relative; display: inline-block; padding: 12px; line-height: 0; background: var(--color-qr-paper); border: 3px solid var(--color-text); border-radius: 20px; }
+.qr-frame .qr { display: block; width: auto; height: auto; max-width: 100%; }
+.qr-mark { position: absolute; left: 50%; top: 50%; width: 22%; height: 22%; transform: translate(-50%, -50%); }

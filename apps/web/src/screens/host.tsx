@@ -8,6 +8,7 @@ import { GameSetup, GameTable } from "../games";
 import { fmt } from "../ui";
 import { LobbyMsg, Strings, TopBar } from "./chrome";
 import { PingoHost, usePingoHost } from "../pingo-host";
+import { QrCode } from "../brand";
 import { standings } from "../results";
 
 // Switches light and dark. Shows the mode it will switch to.
@@ -75,7 +76,9 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
   const finished = !!game && standings(game) !== null;   // the results (Podium) are showing
   const seenFinished = useRef(false);
 
-  useEffect(() => { QRCode.toDataURL(joinUrl, { margin: 0, width: 640 }).then(setQr); }, [joinUrl]);
+  // Error correction H: the Pingo mark in the centre still leaves the code scannable.
+  // margin 4: the quiet zone a scanner needs around the code.
+  useEffect(() => { QRCode.toDataURL(joinUrl, { margin: 4, width: 640, errorCorrectionLevel: "H" }).then(setQr); }, [joinUrl]);
   // Pingo: cheer on the results, once per game.
   useEffect(() => {
     if (finished && !seenFinished.current) { seenFinished.current = true; pingo.hold("cheer"); }
@@ -103,6 +106,13 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
     if (!timed) return;
     const low = window.setTimeout(() => pingo.react("timerLow"), Math.max(0, (timed.endsAt ?? 0) - Date.now() - 5000));
     return () => window.clearTimeout(low);
+  }, [game, pingo.react]);
+  // Pingo sleeps through the Mafia night, whoever is acting: the same pose for every player, nothing about who acts.
+  useEffect(() => {
+    if (!game || game.game !== "mafia") return;
+    const phase = (game as unknown as { phase?: string }).phase;
+    if (phase === "night") pingo.react("nightStart");
+    else if (phase === "day") pingo.react("nightEnd");
   }, [game, pingo.react]);
   useEffect(() => {
     if (!game || (game.game !== "boardQuiz" && game.game !== "seenJeem") || finished) return;
@@ -161,7 +171,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
         </div>
         <section className="card tv-players">
           <h2>{t.roomCode}: <span dir="ltr">{code}</span></h2>
-          {qr && <img className="qr" src={qr} alt={joinUrl} style={{ width: 180 }} />}
+          {qr && <QrCode src={qr} alt={joinUrl} size={180} />}
           <div className="tv-pingo"><PingoHost key={pingo.key} state={pingo.state} height={finished ? 220 : 150} onDone={pingo.back} /></div>
         </section>
       </main>
@@ -185,7 +195,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
         </div>
         {qr && (
           <figure className="qr-card">
-            <img className="qr" src={qr} alt={joinUrl} />
+            <QrCode src={qr} alt={joinUrl} size={208} />
             <figcaption>{t.qrCaption}</figcaption>
             <button className="ghost share-btn" onClick={() => shareLink(joinUrl, t, setShareNote)}>{t.share}</button>
             {shareNote && <p className="share-note" role="status">{shareNote}</p>}
