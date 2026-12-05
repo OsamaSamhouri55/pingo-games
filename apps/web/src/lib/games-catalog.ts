@@ -10,7 +10,7 @@ export interface CatalogGame { id: GameId; cover: string; name: { ar: string; en
 const DETAILS: Record<GameId, { cover: string; name: { ar: string; en: string } }> = {
   mafia: { cover: "mafia", name: { ar: "مافيا", en: "Mafia" } },
   dakheel: { cover: "al-dakheel", name: { ar: "الدخيل", en: "Al-Dakheel" } },
-  secretHitler: { cover: "secret-cabinet", name: { ar: "سيكريت هيتلر", en: "Secret Hitler" } },
+  secretHitler: { cover: "secret-cabinet", name: { ar: "الكابينة السرية", en: "The Secret Cabinet" } },
   fillList: { cover: "fill-list", name: { ar: "عبّي القائمة", en: "Fill the List" } },
   charades: { cover: "charades", name: { ar: "مثّل", en: "Charades" } },
   whoAmI: { cover: "who-am-i", name: { ar: "أنا مين", en: "Who am I" } },

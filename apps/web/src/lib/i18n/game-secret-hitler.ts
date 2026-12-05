@@ -1,7 +1,7 @@
 // Strings for Secret Hitler, Arabic and English. Split from games.ts by game (ARCH-009).
 export const SECRET_HITLER_STRINGS = {
   ar: {
-    shName: "سيكريت هيتلر",
+    shName: "الكابينة السرية",
     shLiberal: "ليبراليون",
     shFascist: "فاشيون",
     shHitler: "هتلر",
@@ -88,7 +88,7 @@ export const SECRET_HITLER_STRINGS = {
     shNamesNote: "ليبراليون وفاشيون (الأسماء الأصلية). أسماء الأدوار بدون تغيير.",
   },
   en: {
-    shName: "Secret Hitler",
+    shName: "The Secret Cabinet",
     shLiberal: "Liberals",
     shFascist: "Fascists",
     shHitler: "Hitler",
