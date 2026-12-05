@@ -40,10 +40,10 @@
 @keyframes ph-fall { 0% { transform: translateY(0) rotate(0); } 100% { transform: translateY(300px) rotate(360deg); } }
 
 /* Dark theme: a thin linen outline, and no ground shadow (the reference's dark treatment). */
-:root[data-theme="dark"] .pingo-host svg { filter: drop-shadow(2px 0 0 #FBF4E8) drop-shadow(-2px 0 0 #FBF4E8) drop-shadow(0 2px 0 #FBF4E8) drop-shadow(0 -2px 0 #FBF4E8); }
+:root[data-theme="dark"] .pingo-host svg { filter: drop-shadow(2px 0 0 var(--color-linen)) drop-shadow(-2px 0 0 var(--color-linen)) drop-shadow(0 2px 0 var(--color-linen)) drop-shadow(0 -2px 0 var(--color-linen)); }
 :root[data-theme="dark"] .pingo-host svg > ellipse:first-of-type { display: none; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .pingo-host svg { filter: drop-shadow(2px 0 0 #FBF4E8) drop-shadow(-2px 0 0 #FBF4E8) drop-shadow(0 2px 0 #FBF4E8) drop-shadow(0 -2px 0 #FBF4E8); }
+  :root:not([data-theme="light"]) .pingo-host svg { filter: drop-shadow(2px 0 0 var(--color-linen)) drop-shadow(-2px 0 0 var(--color-linen)) drop-shadow(0 2px 0 var(--color-linen)) drop-shadow(0 -2px 0 var(--color-linen)); }
   :root:not([data-theme="light"]) .pingo-host svg > ellipse:first-of-type { display: none; }
 }
 

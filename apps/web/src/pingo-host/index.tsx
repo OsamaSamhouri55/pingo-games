@@ -1,33 +1,49 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import "./pingo-host.css";
+import "./pingo-host-batch2.css";
 import idleSvg from "./states/idle.svg?raw";
 import waveSvg from "./states/wave.svg?raw";
 import happySvg from "./states/happy.svg?raw";
 import oopsSvg from "./states/oops.svg?raw";
 import cheerSvg from "./states/cheer.svg?raw";
+import waitingSvg from "./states/waiting.svg?raw";
+import tenseSvg from "./states/tense.svg?raw";
+import thinkSvg from "./states/think.svg?raw";
+import boredSvg from "./states/bored.svg?raw";
+import sleepSvg from "./states/sleep.svg?raw";
 
-// Pingo, the host mascot on the TV. The drawings come from the states reference (pingo-states-batch1), inline so the
-// CSS can animate their groups by id. The animation lives in pingo-host.css, scoped to .pingo-host.
+// Pingo, the host mascot on the TV. The drawings come from the states references (batch 1 and batch 2), inline so the
+// CSS can animate their groups by id. The animation lives in the .css files next to this one, scoped to .pingo-host.
 
-export type PingoState = "idle" | "wave" | "happy" | "oops" | "cheer";
-const SVG: Record<PingoState, string> = { idle: idleSvg, wave: waveSvg, happy: happySvg, oops: oopsSvg, cheer: cheerSvg };
-// How long a reaction plays before Pingo returns to idle. Cheer has no timer: it stays until the results screen closes.
+// Continuous states loop while their condition holds. Reactions play on top for about REACTION_MS, then the continuous
+// state that is still active comes back.
+export type ContinuousState = "idle" | "waiting" | "tense" | "think" | "bored" | "sleep";
+export type ReactionState = "wave" | "happy" | "oops" | "cheer";
+export type PingoState = ContinuousState | ReactionState;
+
+const SVG: Record<PingoState, string> = {
+  idle: idleSvg, waiting: waitingSvg, tense: tenseSvg, think: thinkSvg, bored: boredSvg, sleep: sleepSvg,
+  wave: waveSvg, happy: happySvg, oops: oopsSvg, cheer: cheerSvg,
+};
+const REACTION_STATES: ReadonlySet<PingoState> = new Set<PingoState>(["wave", "happy", "oops", "cheer"]);
 export const REACTION_MS = 1800;
 
 // The game events Pingo reacts to. Game code sends events only; it never handles animation.
-export type PingoEvent = "playerJoined" | "gameStart" | "answerCorrect" | "teamScored" | "answerWrong" | "timeUp" | "roundWinner" | "gameWinner";
-const STATE_FOR: Record<PingoEvent, PingoState> = {
+export type PingoEvent =
+  | "playerJoined" | "gameStart" | "answerCorrect" | "teamScored" | "answerWrong" | "timeUp" | "roundWinner" | "gameWinner"
+  | "timerStart" | "timerLow" | "timerEnd" | "votingStart" | "votingEnd" | "idleTooLong" | "playerActed" | "nightStart" | "nightEnd";
+const REACTION_FOR: Partial<Record<PingoEvent, ReactionState>> = {
   playerJoined: "wave", gameStart: "wave",
   answerCorrect: "happy", teamScored: "happy",
   answerWrong: "oops", timeUp: "oops",
   roundWinner: "cheer", gameWinner: "cheer",
 };
-// Several events in the same moment play one reaction, not one each.
+// Several reactions in the same moment play one, not one each.
 const DEBOUNCE_MS = 400;
 
 // The defs ids used by url(#id) references are prefixed per instance, so two Pingos on one page never clash.
 // Element ids (#head, #arm-right, ...) are kept as delivered: the CSS animates them.
-function prefixDefs(svg: string, prefix: string): string {
+export function prefixDefs(svg: string, prefix: string): string {
   const refs = new Set([...svg.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]));
   let out = svg;
   for (const id of refs) {
@@ -37,12 +53,12 @@ function prefixDefs(svg: string, prefix: string): string {
   return out;
 }
 
-// The figure. Decorative: the words on screen say what happened. Remounted (via key) on each reaction, so the pose restarts.
+// The figure. Decorative: the words on screen say what happened. Remounted (via key) on each change, so the pose restarts.
 export function PingoHost({ state, height = 220, onDone }: { state: PingoState; height?: number; onDone?: () => void }) {
   const instance = useId().replace(/[^a-zA-Z0-9]/g, "");
   const markup = useMemo(() => prefixDefs(SVG[state], instance), [state, instance]);
   useEffect(() => {
-    if (state === "cheer" || !onDone) return;
+    if (!REACTION_STATES.has(state) || state === "cheer" || !onDone) return;
     const t = window.setTimeout(onDone, REACTION_MS);
     return () => window.clearTimeout(t);
   }, [state, onDone]);
@@ -56,35 +72,64 @@ export function PingoHost({ state, height = 220, onDone }: { state: PingoState; 
   );
 }
 
-// The controller: one reaction at a time, the newest event wins, a burst plays once, and Pingo returns to idle.
+// The controller. Two layers: a continuous base state (waiting, tense, think, bored, sleep, or idle) and a reaction
+// that plays on top of it. When a reaction ends, the base state that is still active comes back.
 export function usePingoHost() {
-  const [state, setState] = useState<PingoState>("idle");
+  const [base, setBase] = useState<ContinuousState>("idle");
+  const [overlay, setOverlay] = useState<ReactionState | null>(null);
   const [nonce, setNonce] = useState(0);
+  const cur = useRef<ContinuousState>("idle");     // the base state, read synchronously
+  const rest = useRef<ContinuousState>("idle");    // the base state to return to after a timer or a bored spell
+  const timerOn = useRef(false);
   const pending = useRef<PingoEvent | null>(null);
   const debounce = useRef<number | undefined>(undefined);
 
-  const play = useCallback((next: PingoState) => {
-    setState(next);
-    setNonce((n) => n + 1);
-  }, []);
+  const go = useCallback((next: ContinuousState) => { cur.current = next; setBase(next); }, []);
+  // Enter a temporary base state (timer, bored, think) and remember where to return.
+  const pushRest = useCallback((next: ContinuousState) => {
+    if (cur.current !== "waiting" && cur.current !== "tense" && cur.current !== "bored" && cur.current !== "think") rest.current = cur.current;
+    go(next);
+  }, [go]);
+  const popRest = useCallback(() => go(rest.current), [go]);
+
+  const play = useCallback((r: ReactionState) => { setOverlay(r); setNonce((n) => n + 1); }, []);
+
+  const continuous = useCallback((event: PingoEvent) => {
+    switch (event) {
+      case "timerStart": timerOn.current = true; if (cur.current !== "waiting") pushRest("waiting"); return;
+      case "timerLow": if (timerOn.current) go("tense"); return;
+      case "timerEnd": timerOn.current = false; if (cur.current === "waiting" || cur.current === "tense") popRest(); return;
+      case "votingStart": pushRest("think"); return;
+      case "votingEnd": if (cur.current === "think") popRest(); return;
+      case "idleTooLong": if (cur.current === "idle") pushRest("bored"); return;
+      case "playerActed": if (cur.current === "bored") popRest(); return;
+      case "nightStart": go("sleep"); return;
+      case "nightEnd": if (cur.current === "sleep") go("idle"); return;
+    }
+  }, [go, pushRest, popRest]);
 
   const react = useCallback((event: PingoEvent) => {
+    if (!REACTION_FOR[event]) { continuous(event); return; }
     pending.current = event;
     if (debounce.current !== undefined) return;
     debounce.current = window.setTimeout(() => {
       debounce.current = undefined;
       const e = pending.current;
       pending.current = null;
-      if (e) play(STATE_FOR[e]);
+      const r = e ? REACTION_FOR[e] : undefined;
+      if (r) play(r);
     }, DEBOUNCE_MS);
-  }, [play]);
+  }, [continuous, play]);
 
-  // Pingo goes back to idle when a reaction ends (called by PingoHost after REACTION_MS).
-  const back = useCallback(() => setState("idle"), []);
-  // Cheer holds until the results screen is left.
-  const hold = useCallback((next: PingoState) => play(next), [play]);
+  // A reaction ends: PingoHost calls this after REACTION_MS. The base state that is still active shows again.
+  const back = useCallback(() => setOverlay(null), []);
+  // Cheer holds on the results until reset() is called.
+  const hold = useCallback((r: ReactionState) => play(r), [play]);
+  // A new game or the lobby: back to the resting state.
+  const reset = useCallback(() => { timerOn.current = false; go("idle"); rest.current = "idle"; setOverlay(null); }, [go]);
 
   useEffect(() => () => { if (debounce.current !== undefined) window.clearTimeout(debounce.current); }, []);
 
-  return { state, nonce, react, back, hold };
+  const state: PingoState = overlay ?? base;
+  return { state, key: `${state}-${nonce}`, nonce, react, back, hold, reset };
 }

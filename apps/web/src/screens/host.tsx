@@ -79,8 +79,39 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
   // Pingo: cheer on the results, once per game.
   useEffect(() => {
     if (finished && !seenFinished.current) { seenFinished.current = true; pingo.hold("cheer"); }
-    if (!finished) seenFinished.current = false;
-  }, [finished, pingo.hold]);
+    if (!finished && seenFinished.current) { seenFinished.current = false; pingo.reset(); }
+  }, [finished, pingo.hold, pingo.reset]);
+  // Pingo: the timer of a question (started, low at 5 s, ended), and bored after 20 s with nobody acting. Only the
+  // games that judge a question (Board Quiz, Answer Right) have these; the hidden-role games never do.
+  const timerId = useRef<string | null>(null);
+  const seenGameOnce = useRef(false);
+  useEffect(() => {
+    if (!game) return;
+    if (seenGameOnce.current) pingo.react("playerActed");
+    seenGameOnce.current = true;
+  }, [game, pingo.react]);
+  useEffect(() => {
+    if (!game || (game.game !== "boardQuiz" && game.game !== "seenJeem")) return;
+    const cur = (game as unknown as { current: { stage: string; endsAt?: number; question?: { id?: string } } | null }).current;
+    const timed = cur && cur.stage === "answer" && (cur.endsAt ?? 0) > 0 ? cur : null;
+    const id = timed ? String(timed.question?.id ?? "") : null;
+    if (id !== timerId.current) {
+      if (timerId.current !== null) pingo.react("timerEnd");
+      timerId.current = id;
+      if (id !== null) pingo.react("timerStart");
+    }
+    if (!timed) return;
+    const low = window.setTimeout(() => pingo.react("timerLow"), Math.max(0, (timed.endsAt ?? 0) - Date.now() - 5000));
+    return () => window.clearTimeout(low);
+  }, [game, pingo.react]);
+  useEffect(() => {
+    if (!game || (game.game !== "boardQuiz" && game.game !== "seenJeem") || finished) return;
+    const cur = (game as unknown as { current: { stage: string } | null }).current;
+    const waiting = game.game === "seenJeem" ? cur?.stage === "buzz" : !cur;
+    if (!waiting) return;
+    const idle = window.setTimeout(() => pingo.react("idleTooLong"), 20000);
+    return () => window.clearTimeout(idle);
+  }, [game, finished, pingo.react]);
   // Pingo: a correct answer or a wrong or timed-out one, once per question. Only the games that judge a question react;
   // the hidden-role games (Mafia, Al-Dakheel, The Secret Cabinet) never do.
   useEffect(() => {
@@ -131,7 +162,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
         <section className="card tv-players">
           <h2>{t.roomCode}: <span dir="ltr">{code}</span></h2>
           {qr && <img className="qr" src={qr} alt={joinUrl} style={{ width: 180 }} />}
-          <div className="tv-pingo"><PingoHost key={pingo.nonce} state={pingo.state} height={finished ? 220 : 150} onDone={pingo.back} /></div>
+          <div className="tv-pingo"><PingoHost key={pingo.key} state={pingo.state} height={finished ? 220 : 150} onDone={pingo.back} /></div>
         </section>
       </main>
     );
@@ -150,7 +181,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
           <div className="tv-code-tiles" dir="ltr" lang="en" role="group" aria-label={t.roomCode}>
             {[...code].map((c, i) => <span key={i} className="tv-tile">{c}</span>)}
           </div>
-          <div className="tv-pingo"><PingoHost key={pingo.nonce} state={pingo.state} height={220} onDone={pingo.back} /></div>
+          <div className="tv-pingo"><PingoHost key={pingo.key} state={pingo.state} height={220} onDone={pingo.back} /></div>
         </div>
         {qr && (
           <figure className="qr-card">
