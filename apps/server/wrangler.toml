@@ -1,6 +1,8 @@
 name = "pingo-server"
 main = "src/index.ts"
 compatibility_date = "2024-12-01"
+# OPS-017: the Worker is served on the zone only, not on its workers.dev hostname (the staging Worker keeps its own).
+workers_dev = false
 
 # Only /api/* and /ws/* on the custom domain reach the Worker; the rest is the Pages site.
 routes = [
@@ -37,6 +39,10 @@ migrations_dir = "migrations"
 # The Worker logs only the route, status and error name (no cookies, emails or usernames; see index.ts).
 [observability]
 enabled = true
+
+# OPS-017: the public origin is set, so OAuth redirects and the socket origin check never fall back to a default.
+[vars]
+PUBLIC_ORIGIN = "https://pingoapp.me"
 
 # Daily cleanup of expired sessions (OPS-009), 03:17 UTC: the scheduled() handler in src/index.ts.
 [triggers]

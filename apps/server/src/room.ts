@@ -203,6 +203,18 @@ export class Room {
       await this.forget(body.userId);
       return Response.json({ ok: true });
     }
+    // Internal, from the Worker when an account signs out: its sockets here close. Its seat stays, so it can come back (SEC-006).
+    if (new URL(request.url).pathname === "/signout") {
+      const body = (await request.json().catch(() => null)) as { userId?: string } | null;
+      if (!body?.userId) return Response.json({ ok: false }, { status: 400 });
+      for (const peer of this.state.getWebSockets()) {
+        const a = peer.deserializeAttachment() as Attachment;
+        if (a.userId !== body.userId) continue;
+        peer.serializeAttachment({ ...a, userId: null } satisfies Attachment);
+        try { peer.close(1000, "signed out"); } catch { /* already closing */ }
+      }
+      return Response.json({ ok: true });
+    }
     // Join-with-code check: a room exists once it has a host or players (codes are otherwise free to open).
     if (new URL(request.url).pathname === "/exists") {
       await this.expireIfIdle();
