@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // ARCH-011: saved_games.ended_at holds milliseconds (ADR 0002, the web app reads it as ms). The column's DEFAULT is still
 // seconds (unixepoch()), and changing it needs a table rebuild (owner decision). Until then, every insert must pass
 // ended_at itself, so the default is never used.

@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // Test harness: the real migrations on SQLite (node:sqlite), behind a D1-shaped adapter. Foreign keys are on, as on D1.
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";

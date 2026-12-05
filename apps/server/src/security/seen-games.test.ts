@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // ARCH-008: seen history is one row per player per game (not one row per key), written in one atomic statement.
 import { readFileSync } from "node:fs";
 import { fakeLimiter } from "./limiter-fake";

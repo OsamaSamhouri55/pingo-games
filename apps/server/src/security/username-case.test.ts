@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // ARCH-012: one way to normalise a username. Spaces and letter case do not make a second account, and sign-in finds the
 // account the same way registration did.
 import { beforeEach, describe, expect, it } from "vitest";
