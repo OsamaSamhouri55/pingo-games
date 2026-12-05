@@ -137,3 +137,42 @@ describe("kick block (BIZ-017)", () => {
   });
 });
 const KICKED_KEY_TEST = "kickedUntil";
+
+describe("room: host controls (QA-010)", () => {
+  beforeAll(() => {
+    (globalThis as unknown as { WebSocketRequestResponsePair: unknown }).WebSocketRequestResponsePair = class {};
+  });
+
+  it("a non-host cannot kick or end a game; the host can kick", async () => {
+    const { store, connect, send } = makeRoom();
+    const host = connect();
+    await send(host, { type: "join", name: "Ali" });
+    const other = connect();
+    await send(other, { type: "join", name: "Sara" });
+    const third = connect();
+    await send(third, { type: "join", name: "Omar" });
+    const omarSeat = helloOf(third).playerId;
+    // A non-host tries to kick Omar: nobody is removed.
+    await send(other, { type: "host", command: "kick", playerId: omarSeat });
+    expect((store.get("lobby") as { players: unknown[] }).players.length).toBe(3);
+    // The host kicks Omar: the lobby loses one player.
+    await send(host, { type: "host", command: "kick", playerId: omarSeat });
+    expect((store.get("lobby") as { players: unknown[] }).players.length).toBe(2);
+  });
+
+  it("a non-host cannot end a game, and the host can", async () => {
+    const { store, connect, send } = makeRoom();
+    const host = connect();
+    await send(host, { type: "join", name: "Ali" });
+    const other = connect();
+    await send(other, { type: "join", name: "Sara" });
+    const third = connect();
+    await send(third, { type: "join", name: "Omar" });
+    await send(host, { type: "start", game: "dakheel", config: {} });
+    expect(store.has("game")).toBe(true);
+    await send(other, { type: "endGame" });
+    expect(store.has("game")).toBe(true);
+    await send(host, { type: "endGame" });
+    expect(store.has("game")).toBe(false);
+  });
+});
