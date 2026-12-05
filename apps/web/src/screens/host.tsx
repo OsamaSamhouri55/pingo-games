@@ -198,7 +198,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
         <section className="card tv-players">
           <h2>{t.roomCode}: <span dir="ltr">{code}</span></h2>
           {qr && <QrCode src={qr} alt={joinUrl} size={180} />}
-          <div className="tv-pingo"><div className="pingo-bubble-slot">{pingo.bubble && <PingoBubble text={pingo.bubble.text} leaving={pingo.bubble.leaving} />}</div><PingoHost key={pingo.key} state={pingo.state} height={finished ? 220 : 150} onDone={pingo.back} costume={COSTUME_FOR_GAME[game.game] ?? "none"} /></div>
+          <div className="tv-pingo"><div className="pingo-bubble-slot">{pingo.bubble && <PingoBubble text={pingo.bubble.text} leaving={pingo.bubble.leaving} />}</div><PingoHost key={pingo.key} state={pingo.state} height={220} onDone={pingo.back} costume={COSTUME_FOR_GAME[game.game] ?? "none"} /></div>
         </section>
       </main>
     );

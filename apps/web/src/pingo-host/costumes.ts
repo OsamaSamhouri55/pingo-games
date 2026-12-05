@@ -94,8 +94,16 @@ export function applyCostume(root: Element, costume: CostumeId, state: string): 
     const part = costume === "wordchain" ? COSTUME_PARTS.wordChainBody : costume === "fiveright" ? COSTUME_PARTS.fiveRightBody : COSTUME_PARTS.answerRightBody;
     if (body?.parentNode && armLeft) for (const el of elementsOf(part)) body.parentNode.insertBefore(el, armLeft);
   } else if (RESTING_STATES.has(state)) {
+    // The prop arm is drawn last, on top of the head: in the drawing the head covers the right arm, which would hide
+    // a magnifier, a gavel or a mic held up by the face. The group keeps its id, so the costume's arm motion still applies.
     const prop = HAND_PROP[costume];
     const arm = root.querySelector("#arm-right");
-    if (arm && prop) arm.replaceChildren(...elementsOf(prop));
+    if (arm && prop) {
+      const group = document.createElementNS(NS, "g");
+      group.setAttribute("id", "arm-right");
+      group.append(...elementsOf(prop));
+      arm.remove();
+      root.append(group);
+    }
   }
 }
