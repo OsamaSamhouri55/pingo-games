@@ -42,7 +42,7 @@ export function TopBar({ t, toggle, status }: { t: Strings; toggle: () => void; 
       <h1 className="brand">{t.appName}</h1>
       <div className="topbar-controls">
         {status && (
-          <span className="status">
+          <span className="status" role="status" aria-live="polite">
             <span className={`dot ${status === "open" ? "open" : ""}`} />
             {status === "open" ? t.connected : t.reconnecting}
           </span>

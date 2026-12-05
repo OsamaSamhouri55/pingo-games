@@ -57,7 +57,7 @@ export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings
   };
 
   if (kicked) {
-    return <main className="shell"><TopBar t={t} toggle={toggle} /><p className="card">{t.kicked}</p></main>;
+    return <main className="shell"><TopBar t={t} toggle={toggle} /><p className="card" role="alert">{t.kicked}</p></main>;
   }
 
   const inLobby = joined && myId !== null && lobby?.players.some((p) => p.playerId === myId);
@@ -66,7 +66,7 @@ export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings
     return (
       <main className="shell">
         <TopBar t={t} toggle={toggle} status={status} />
-        <div className="state-screen">
+        <div className="state-screen" role="alert">
           <img src="/pingo/expr-sad.svg" alt="" width={120} height={150} />
           <h2>{t.reconnectTitle}</h2>
           <p className="muted">{t.reconnectBody}</p>
@@ -103,6 +103,13 @@ export function PhoneLobby({ lobby, t, code, meId, send }: { lobby: LobbyMsg | n
   const [picked, setPicked] = useState<string | null>(null);
   const target = players.find((p) => p.playerId === picked) ?? null;
   const next = target ? players.find((p) => p.seat === target.seat + 1) ?? null : null;
+  const sheetHeading = useRef<HTMLHeadingElement>(null);
+  const lastPicked = useRef<string | null>(null);
+  // Focus moves into the seat sheet when it opens, and back to the seat it was opened from when it closes (A11Y-004).
+  useEffect(() => {
+    if (picked) { lastPicked.current = picked; sheetHeading.current?.focus(); }
+    else if (lastPicked.current) { document.getElementById(`seat-pick-${lastPicked.current}`)?.focus(); lastPicked.current = null; }
+  }, [picked]);
   const host = (command: "kick" | "move" | "makeHost", toSeat?: number) => {
     if (!target) return;
     send({ type: "host", command, playerId: target.playerId, ...(toSeat !== undefined ? { toSeat } : {}) });
@@ -116,10 +123,11 @@ export function PhoneLobby({ lobby, t, code, meId, send }: { lobby: LobbyMsg | n
       {me && <h2 className="seat-title">{fmt(t.seatTitle, { n: me.seat + 1 })}</h2>}
       <ol className="seat-list">
         {players.map((p) => (
-          <li key={p.playerId} className={`seat-row ${p.playerId === meId ? "me" : ""} ${p.connected ? "" : "offline"} ${isHost && p.playerId !== meId ? "pickable" : ""}`}
-            onClick={isHost && p.playerId !== meId ? () => setPicked(p.playerId) : undefined}
-            role={isHost && p.playerId !== meId ? "button" : undefined} tabIndex={isHost && p.playerId !== meId ? 0 : undefined}
-            onKeyDown={isHost && p.playerId !== meId ? (e) => { if (e.key === "Enter" || e.key === " ") setPicked(p.playerId); } : undefined}>
+          <li key={p.playerId} className={`seat-row ${p.playerId === meId ? "me" : ""} ${p.connected ? "" : "offline"} ${isHost && p.playerId !== meId ? "pickable" : ""}`}>
+            {isHost && p.playerId !== meId && (
+              <button id={`seat-pick-${p.playerId}`} type="button" className="seat-pick" aria-label={fmt(t.seatOf, { name: p.name, n: p.seat + 1 })}
+                onClick={() => setPicked(p.playerId)} />
+            )}
             <span className="seat-num">{p.seat + 1}</span>
             <span className="avatar" style={{ background: COLOURS[p.seat % COLOURS.length] }}>{[...p.name][0]}</span>
             <span className="name">{p.playerId === meId ? t.you : p.name}</span>
@@ -131,8 +139,9 @@ export function PhoneLobby({ lobby, t, code, meId, send }: { lobby: LobbyMsg | n
       <p className="muted small">{t.hostStarts}</p>
       {!isHost && <button className="sign-cta waiting" disabled>{t.waitingHost}</button>}
       {target && (
-        <div className="seat-sheet card" role="dialog" aria-label={fmt(t.seatOf, { name: target.name, n: target.seat + 1 })}>
-          <h3>{fmt(t.seatOf, { name: target.name, n: target.seat + 1 })}</h3>
+        <div className="seat-sheet card" role="dialog" aria-label={fmt(t.seatOf, { name: target.name, n: target.seat + 1 })}
+          onKeyDown={(e) => { if (e.key === "Escape") setPicked(null); }}>
+          <h3 ref={sheetHeading} tabIndex={-1}>{fmt(t.seatOf, { name: target.name, n: target.seat + 1 })}</h3>
           {next && <button className="ghost" onClick={() => host("move", target.seat + 1)}>{fmt(t.swapWith, { name: next.name })}</button>}
           <button className="ghost" onClick={() => host("makeHost")}>{fmt(t.makeHostOf, { name: target.name })}</button>
           <button className="primary" onClick={() => host("kick")}>{fmt(t.kickName, { name: target.name })}</button>
@@ -148,6 +157,7 @@ export function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
   const [code, setCode] = useState("");
   const [bad, setBad] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [focused, setFocused] = useState(false);
   const valid = RoomCode.safeParse(code).success;
   const join = async () => {
     if (!valid) return;
@@ -181,9 +191,10 @@ export function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
       <h2 className="auth-title" style={{ textAlign: "center" }}>{t.joinCodeTitle}</h2>
       <label className="code-boxes" dir="ltr">
         {[0, 1, 2, 3].map((i) => (
-          <span key={i} className={`code-box ${bad ? "bad" : ""} ${code[i] ? "filled" : ""}`} aria-hidden="true">{code[i] ?? "·"}</span>
+          <span key={i} className={`code-box ${bad ? "bad" : ""} ${code[i] ? "filled" : ""} ${focused && i === Math.min(code.length, 3) ? "current" : ""}`} aria-hidden="true">{code[i] ?? "·"}</span>
         ))}
         <input className="code-hidden" value={code} maxLength={4} autoFocus autoComplete="off" autoCapitalize="characters" aria-label={t.enterCode}
+          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           onChange={(e) => { setBad(false); setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4)); }}
           onKeyDown={(e) => e.key === "Enter" && join()} />
       </label>

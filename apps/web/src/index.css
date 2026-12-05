@@ -374,8 +374,13 @@ button.waiting { width: 100%; }
 .code-error { display: grid; gap: 4px; }
 
 /* Host's seat menu on a phone */
-.seat-row.pickable { cursor: pointer; }
-.seat-row.pickable:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.seat-row.pickable { cursor: pointer; position: relative; }
+/* The host's seat button covers its row, so the row keeps its layout and is one tap target (A11Y-004). */
+.seat-pick { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; cursor: pointer; }
+.seat-pick:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.seat-sheet h3:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+/* The code box for the next digit is outlined while the hidden input has focus (A11Y-005). */
+.code-box.current { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 .seat-sheet { position: sticky; bottom: 12px; display: grid; gap: 10px; border: 2px solid var(--color-text); box-shadow: var(--shadow-hard); }
 .seat-sheet h3 { margin: 0; font-size: 20px; font-weight: 800; }
 
