@@ -4,7 +4,7 @@ import type { GameView } from "@pingo/shared";
 import {
   canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, ROOM_TTL_MS, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
-import { actOn, deadlineOfGame, hostViewOf, isDoneGame, letterWordsFrom, playerViewOf, REGISTRY, usedKeysOfGame, type Game } from "./games";
+import { actOn, warmGame, deadlineOfGame, hostViewOf, isDoneGame, letterWordsFrom, playerViewOf, REGISTRY, usedKeysOfGame, type Game } from "./games";
 
 // Letters checks words against the full list, a public file on the site (apps/web/public/dictionary.txt). It is fetched
 // once per isolate and kept (ARCH-024); it is not part of the Worker bundle. Other games check no words.
@@ -63,6 +63,7 @@ export class Room {
   }
   private async loadGame(): Promise<Game | null> {
     if (this.game === undefined) this.game = (await this.state.storage.get<Game>(GAME_KEY)) ?? null;
+    await warmGame(this.game?.id);
     return this.game;
   }
   private async save(lobby: Lobby) {
@@ -472,6 +473,7 @@ export class Room {
       // A public room only offers games whose licence allows it (ARCH-026). Private rooms are not checked.
       if (lobby.visibility === "public" && !GAME_MANIFEST[msg.game].publicAllowed) return this.send(ws, { type: "error", message: "game_not_public" });
       const players = lobby.players.map((p) => ({ id: p.playerId, name: p.name }));
+      await warmGame(msg.game);
       const adapter = REGISTRY[msg.game];
       // Only games whose setup reads the seen set load it (no D1 read for the others).
       const seen = adapter.usesSeen ? await this.seenFor(lobby) : new Set<string>();
