@@ -295,3 +295,14 @@ describe("lifelines (board round)", () => {
     refused(toBoard(), "tv", "lifeline", { kind: "run" }, true);
   });
 });
+
+describe("answer timer (BIZ-015)", () => {
+  it("the answer ends at zero, with nobody scoring, and not before", () => {
+    const s = play(start(), "p0", "buzz");
+    const endsAt = s.current!.endsAt;
+    refused(s, "tv", "timeout", undefined, true); // ctx.now is before the end: refused
+    const late = act(s, "tv", true, "timeout", undefined, { now: endsAt + 1, rng: createRng(1) });
+    expect(late!.current!.stage).toBe("revealed");
+    expect(late!.teams.map((t) => t.score)).toEqual(s.teams.map((t) => t.score));
+  });
+});
