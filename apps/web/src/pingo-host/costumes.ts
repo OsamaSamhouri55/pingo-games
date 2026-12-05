@@ -7,6 +7,10 @@ import dakheelArmSvg from "./costume/dakheel-arm.svg?raw";
 import quizArmSvg from "./costume/quiz-arm.svg?raw";
 import drawingArmSvg from "./costume/drawing-arm.svg?raw";
 import mafiaSleeve from "./costume/mafia-sleeve.json";
+import oneHintHeadSvg from "./costume/one-hint-head.svg?raw";
+import wordChainBodySvg from "./costume/word-chain-body.svg?raw";
+import fiveRightBodySvg from "./costume/five-right-body.svg?raw";
+import answerRightBodySvg from "./costume/answer-right-body.svg?raw";
 
 // A layer is the file's content: the drawing's own elements, without the root <svg>.
 const layer = (svg: string) => svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
@@ -17,13 +21,18 @@ const COSTUME_PARTS = {
   dakheelArm: layer(dakheelArmSvg),
   quizArm: layer(quizArmSvg),
   drawingArm: layer(drawingArmSvg),
+  oneHintHead: layer(oneHintHeadSvg),
+  wordChainBody: layer(wordChainBodySvg),
+  fiveRightBody: layer(fiveRightBodySvg),
+  answerRightBody: layer(answerRightBodySvg),
 } as const;
 
-export type CostumeId = "none" | "mafia" | "whoami" | "dakheel" | "quiz" | "drawing";
+export type CostumeId = "none" | "mafia" | "whoami" | "dakheel" | "quiz" | "drawing" | "onehint" | "wordchain" | "fiveright" | "answerright";
 
 // The game that is on sets the costume; the lobby and the main menu have none (see screens/host.tsx).
 export const COSTUME_FOR_GAME: Record<string, CostumeId> = {
   mafia: "mafia", mafiaApp: "mafia", dakheel: "dakheel", whoAmI: "whoami", boardQuiz: "quiz", drawing: "drawing",
+  oneHint: "onehint", wordChain: "wordchain", fiveRight: "fiveright", seenJeem: "answerright",
 };
 
 // States in which the right arm rests on the knee, so a hand prop can show. The others move the arm (wave, cheer, think, bored).
@@ -51,6 +60,14 @@ export function applyCostume(root: Element, costume: CostumeId, state: string): 
     });
   } else if (costume === "whoami") {
     root.querySelector("#head")?.append(...elementsOf(COSTUME_PARTS.whoamiHead));
+  } else if (costume === "onehint") {
+    root.querySelector("#head")?.append(...elementsOf(COSTUME_PARTS.oneHintHead));
+  } else if (costume === "wordchain" || costume === "fiveright" || costume === "answerright") {
+    // A body piece: it sits over the body and under the arms.
+    const body = root.querySelector("#body") ?? root.querySelector("#legs");
+    const armLeft = root.querySelector("#arm-left");
+    const part = costume === "wordchain" ? COSTUME_PARTS.wordChainBody : costume === "fiveright" ? COSTUME_PARTS.fiveRightBody : COSTUME_PARTS.answerRightBody;
+    if (body?.parentNode && armLeft) for (const el of elementsOf(part)) body.parentNode.insertBefore(el, armLeft);
   } else if (RESTING_STATES.has(state)) {
     const arm = root.querySelector("#arm-right");
     const prop = costume === "dakheel" ? COSTUME_PARTS.dakheelArm : costume === "quiz" ? COSTUME_PARTS.quizArm : COSTUME_PARTS.drawingArm;
