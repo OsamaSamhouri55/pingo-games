@@ -25,6 +25,8 @@ function makeRoom() {
         else for (const [k, val] of Object.entries(o)) store.set(k, val);
       },
       delete: async (k: string) => store.delete(k),
+      setAlarm: async () => {},
+      deleteAlarm: async () => {},
       deleteAll: async () => store.clear(),
     },
     getWebSockets: () => sockets,
