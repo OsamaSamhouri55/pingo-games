@@ -1,0 +1,5 @@
+/* TV lobby (redesign, page 04): player chips in a row, and the library card's player range. */
+.tv-players-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.tv-players-row .tv-player { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border: 2px solid var(--color-border); border-radius: 999px; background: var(--color-surface); }
+.picker-range { display: block; font-size: 14px; color: var(--color-muted); }
+.tv-players-row .tv-player { width: auto; min-width: 0; flex-direction: row; }

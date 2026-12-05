@@ -9,6 +9,7 @@ import { fmt } from "../ui";
 import { LobbyMsg, Strings, TopBar } from "./chrome";
 import { PingoHost, usePingoHost } from "../pingo-host";
 import { QrCode } from "../brand";
+import "../styles/host-lobby.css";
 import { standings } from "../results";
 
 // Switches light and dark. Shows the mode it will switch to.
