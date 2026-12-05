@@ -6,7 +6,8 @@ import { connectRoom, wsBase, type RoomConnection, type Status } from "../lib/ro
 import { getResumeToken, saveResumeToken } from "../lib/session";
 import { GamePhone } from "../games";
 import { fmt } from "../ui";
-import { Mark, Mascot } from "../brand";
+import { Mark } from "../brand";
+import { PingoHost } from "../pingo-host";
 import "../styles/join.css";
 import { LobbyMsg, SessionContext, Strings, TopBar, go } from "./chrome";
 import { COLOURS } from "./host";
@@ -120,11 +121,11 @@ export function PhoneLobby({ lobby, t, code, meId, send }: { lobby: LobbyMsg | n
   };
   return (
     <div className="phone-lobby">
-      <Mascot height={110} />
+      <div className="join-hero"><PingoHost state="waiting" height={200} /></div>
       <div className="chips-row">
         <span className="chip" dir="auto">{t.lobbyChip} · <bdi dir="ltr">{code}</bdi></span>
       </div>
-      {me && <h2 className="seat-title">{fmt(t.seatTitle, { n: me.seat + 1 })}</h2>}
+      {me && <h2 className="seat-title">{fmt(t.waitTitle, { name: me.name })}</h2>}
       <ol className="seat-list">
         {players.map((p) => (
           <li key={p.playerId} className={`seat-row ${p.playerId === meId ? "me" : ""} ${p.connected ? "" : "offline"} ${isHost && p.playerId !== meId ? "pickable" : ""}`}>
@@ -140,7 +141,7 @@ export function PhoneLobby({ lobby, t, code, meId, send }: { lobby: LobbyMsg | n
           </li>
         ))}
       </ol>
-      <p className="muted small">{t.hostStarts}</p>
+      <p className="muted small wait-sub">{t.waitSub}</p>
       {!isHost && <button className="sign-cta waiting" disabled>{t.waitingHost}</button>}
       {target && (
         <div className="seat-sheet card" role="dialog" aria-label={fmt(t.seatOf, { name: target.name, n: target.seat + 1 })}
