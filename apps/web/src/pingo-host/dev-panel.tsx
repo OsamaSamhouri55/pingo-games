@@ -15,14 +15,18 @@ const LINE_EVENTS: PingoEvent[] = [
 export function DevPingoPanel({ react, force }: { react: (event: PingoEvent) => void; force: (event: PingoEvent) => void }) {
   if (!import.meta.env.DEV) return null;
   return (
-    <div role="group" aria-label="Pingo events (dev only)"
-      style={{ position: "fixed", insetInlineEnd: 8, insetBlockEnd: 8, zIndex: 50, display: "flex", flexWrap: "wrap", gap: 4, maxWidth: 360, padding: 6, background: "var(--color-surface)", border: "2px solid var(--color-border-strong)", borderRadius: 10 }}>
+    // Collapsed by default, so it never covers the controls of the game screen.
+    <details aria-label="Pingo events (dev only)"
+      style={{ position: "fixed", insetInlineEnd: 8, insetBlockEnd: 8, zIndex: 50, maxWidth: 360, fontSize: 12, background: "var(--color-surface)", border: "2px solid var(--color-border-strong)", borderRadius: 10, padding: 6 }}>
+      <summary style={{ cursor: "pointer", fontWeight: 700 }}>Pingo events (dev)</summary>
+      <div role="group" aria-label="Pingo events (dev only)" style={{ display: "flex", flexWrap: "wrap", gap: 4, maxWidth: 340, paddingTop: 6 }}>
       {EVENTS.map((e) => (
         <button key={e} type="button" onClick={() => react(e)} style={{ fontSize: 11, padding: "3px 6px", minHeight: 0 }}>{e}</button>
       ))}
       {LINE_EVENTS.map((e) => (
         <button key={"line-" + e} type="button" onClick={() => force(e)} style={{ fontSize: 11, padding: "3px 6px", minHeight: 0, borderStyle: "dashed" }}>line: {e}</button>
       ))}
-    </div>
+      </div>
+    </details>
   );
 }
