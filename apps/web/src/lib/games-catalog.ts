@@ -37,3 +37,8 @@ export function playerRange(id: string): string {
   if (!g || g.minPlayers === undefined) return "";
   return g.maxPlayers ? `${g.minPlayers}–${g.maxPlayers}` : `${g.minPlayers}+`;
 }
+
+// The fewest players a game can start with (from the host settings), or undefined when the game does not say.
+export function minPlayers(id: string): number | undefined {
+  return (hostSettings.games as { id: string; minPlayers?: number }[]).find((x) => x.id === id)?.minPlayers;
+}

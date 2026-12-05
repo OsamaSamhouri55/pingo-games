@@ -3,3 +3,10 @@
 .tv-players-row .tv-player { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border: 2px solid var(--color-border); border-radius: 999px; background: var(--color-surface); }
 .picker-range { display: block; font-size: 14px; color: var(--color-muted); }
 .tv-players-row .tv-player { width: auto; min-width: 0; flex-direction: row; }
+
+/* Game settings header (redesign, page 05): a larger cover, the title and the minimum players line. */
+.picker-head { align-items: center; }
+.picker-thumb { width: 128px; height: 80px; border-radius: 14px; }
+.picker-title { display: grid; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.picker-title h3 { margin: 0; }
+.picker-title p { margin: 0; }
