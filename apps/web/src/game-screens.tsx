@@ -20,7 +20,7 @@ import type { DakheelHostView, DakheelPlayerView } from "@pingo/game-dakheel";
 import { type AppHostView, type AppPlayerView, type MafiaHostView, type MafiaNarratorView, type MafiaPlayerView } from "@pingo/game-mafia";
 import { type Lang } from "./lib/i18n";
 import { MAFIA_TEAM, type Send, type Strings } from "./setup/shared";
-import { Reveal } from "./ui";
+import { Reveal, num } from "./ui";
 
 const MafiaAppPhone = lazy(() => import("./mafia-app").then((m) => ({ default: m.MafiaAppPhone })));
 const MafiaAppTable = lazy(() => import("./mafia-app").then((m) => ({ default: m.MafiaAppTable })));
@@ -69,7 +69,7 @@ export function MafiaTableScreen({ view, t, send }: { view: MafiaHostView; t: St
     <section className="stack">
       <div className={`phase ${view.phase}`}>
         <p className="phase-title">{view.ended ? (view.winner === "mafia" ? t.mafiaWin : view.winner === "citizens" ? t.citizensWin : t.endGame) : view.phase === "night" ? `🌙 ${t.night}` : `☀️ ${t.day}`}</p>
-        <p className="muted">{t.round} {view.round} · {t.narrator}: {view.narratorName}</p>
+        <p className="muted">{num(t.round, t)} {num(view.round, t)} · {t.narrator}: {view.narratorName}</p>
       </div>
       <div className="card tv-players">
         {view.players.map((p) => (
@@ -91,7 +91,7 @@ export function MafiaPhoneScreen({ view, t, lang, send }: { view: MafiaPlayerVie
       <div className="stack">
         <div className={`phase ${view.phase}`}>
           <p className="phase-title small-title">{t.youAreNarrator}</p>
-          <p className="muted">{t.round} {view.round} · {view.phase === "night" ? t.night : t.day}</p>
+          <p className="muted">{num(t.round, t)} {num(view.round, t)} · {view.phase === "night" ? t.night : t.day}</p>
           {view.winner && !view.ended && <p className="hint">{t.winHint}: {view.winner === "mafia" ? t.mafiaWin : t.citizensWin}</p>}
         </div>
         <div className="row-gap">

@@ -100,7 +100,12 @@ export function Reveal({ hiddenLabel, hideLabel, children }: { hiddenLabel: stri
 
 // Arabic text uses Arabic-Indic digits; English keeps Western digits (A11Y-025). Applied to the whole filled-in line.
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
-const arabicDigits = (text: string) => text.replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
+export const arabicDigits = (text: string) => text.replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
+// A number shown on screen: Arabic-Indic digits when the app is in Arabic (A11Y-025).
+export const num = (n: number | string | undefined, t?: { appName: string }) => {
+  const arabic = t ? /[\u0600-\u06FF]/.test(t.appName) : document.documentElement.lang === "ar";
+  return arabic ? arabicDigits(String(n ?? "")) : String(n ?? "");
+};
 export const fmt = (s: string, vars: Record<string, string | number>) => {
   const out = s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
   return /[\u0600-\u06FF]/.test(s) ? arabicDigits(out) : out;

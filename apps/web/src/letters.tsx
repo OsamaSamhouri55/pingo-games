@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { LettersHostView, LettersPlayerView } from "@pingo/game-letters";
 import type { STRINGS } from "./lib/i18n";
 import { PhaseBar, StateCard } from "./game-ui";
-import { fmt, useCountdown } from "./ui";
+import { fmt, useCountdown, num } from "./ui";
 
 // حروف (word tiles), design: letters. A rack of seven letters; tap a letter, then the square to place it, then play.
 // Phone screens: your turn, sent, word not accepted, checking, bingo. TV: the board with the last play lit, scores.
@@ -40,7 +40,7 @@ function Scores({ v, highlight }: { v: LettersHostView | LettersPlayerView; high
     <div className="stack">
       {[...v.players].sort((a, b) => b.score - a.score).map((p) => (
         <div key={p.id} className={`card-row ${highlight && p.turn ? "correct" : ""}`}>
-          <span className="name">{p.name}</span><strong>{p.score}</strong>
+          <span className="name">{p.name}</span><strong>{num(p.score)}</strong>
         </div>
       ))}
     </div>

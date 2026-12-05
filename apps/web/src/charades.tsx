@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CharadesHostView, CharadesPlayerView } from "@pingo/game-charades";
 import type { STRINGS } from "./lib/i18n";
-import { fmt, useCountdown, showTeam } from "./ui";
+import { fmt, useCountdown, showTeam, num } from "./ui";
 import { PhaseBar, StateCard } from "./game-ui";
 
 // مثّل (charades). The word is only ever sent to the acting player's phone.
@@ -29,7 +29,7 @@ export function CharadesTable({ view: v, t, send }: { view: CharadesHostView; t:
         {v.teams.map((tm) => (
           <div key={tm.id} className={`score-chip ${tm.id === v.turn ? "active" : ""}`}>
             <span className="score-name">{tm.name}</span>
-            <span className="score-value">{tm.score}</span>
+            <span className="score-value">{num(tm.score, t)}</span>
           </div>
         ))}
       </div>
@@ -99,7 +99,7 @@ export function CharadesPhone({ view: v, t, send }: { view: CharadesPlayerView; 
   else body = <StateCard img="/pingo/pose-sleep.svg" title={t.chWait} />;
   return (
     <div className="stack">
-      <PhaseBar chip={me ? `${me.name} · ${me.score}` : t.charades} endsAt={v.actor && !v.done ? v.endsAt : null} t={t} />
+      <PhaseBar chip={me ? `${me.name} · ${num(me.score, t)}` : t.charades} endsAt={v.actor && !v.done ? v.endsAt : null} t={t} />
       {v.hint && <p className="card big" style={{ margin: 0, textAlign: "center" }}>{fmt(t.chHintShown, { letter: v.hint })}</p>}
       {body}
     </div>

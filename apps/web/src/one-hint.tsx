@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { HintHostView, HintPlayerView } from "@pingo/game-one-hint";
 import type { STRINGS } from "./lib/i18n";
-import { fmt, useCountdown } from "./ui";
+import { fmt, useCountdown, num } from "./ui";
 
 // تلميح واحد (One Hint): one player guesses the word; everyone else gives one word as a clue.
 
@@ -23,14 +23,14 @@ export function OneHintTable({ view: v, t, send }: { view: HintHostView; t: Stri
     <section className="stack">
       <div className="scoreboard">
         {v.teams.length > 0 ? v.teams.map((tm) => (
-          <div key={tm.id} className="score-chip"><span className="score-name">{tm.name}</span><span className="score-value">{tm.score}</span></div>
+          <div key={tm.id} className="score-chip"><span className="score-name">{tm.name}</span><span className="score-value">{num(tm.score, t)}</span></div>
         )) : (
-          <div className="score-chip"><span className="score-name">{t.ohScore}</span><span className="score-value">{v.score}</span></div>
+          <div className="score-chip"><span className="score-name">{t.ohScore}</span><span className="score-value">{num(v.score, t)}</span></div>
         )}
       </div>
       {v.stage === "guess" && v.endsAt > 0 && <p className="timer small-timer" aria-live="off">{text}</p>}
       {v.done ? (
-        <p className="phase-title">🏆 {v.score} / {v.rounds}</p>
+        <p className="phase-title">🏆 {num(v.score, t)} / {v.rounds}</p>
       ) : (
         <div className="sj-card stack">
           <div className="row-between muted">
@@ -63,7 +63,7 @@ export function OneHintTable({ view: v, t, send }: { view: HintHostView; t: Stri
 
 export function OneHintPhone({ view: v, t, send }: { view: HintPlayerView; t: Strings; send: Send }) {
   const [text, setText] = useState("");
-  if (v.done) return <p className="card big">🏆 {v.score} / {v.rounds}</p>;
+  if (v.done) return <p className="card big">🏆 {num(v.score, t)} / {v.rounds}</p>;
   const sendClue = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = text.trim();
@@ -73,7 +73,7 @@ export function OneHintPhone({ view: v, t, send }: { view: HintPlayerView; t: St
   };
   return (
     <div className="stack">
-      <p className="big" style={{ margin: 0 }}>{t.ohScore}: {v.score}</p>
+      <p className="big" style={{ margin: 0 }}>{t.ohScore}: {num(v.score, t)}</p>
       {v.me.isGuesser ? (
         <p className="card">{t.ohYouGuess}</p>
       ) : v.word && (

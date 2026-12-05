@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CipherHostView, CipherPlayerView, Key, Team } from "@pingo/game-cipher";
 import type { STRINGS } from "./lib/i18n";
 import { PhaseBar, StateCard } from "./game-ui";
-import { Stepper } from "./ui";
+import { Stepper, num } from "./ui";
 import { fmt, useCountdown } from "./ui";
 
 // شفرة (Cipher), design: shifra. Spymasters see the key on their phone; operatives tap words; the TV shows the board.
@@ -36,7 +36,7 @@ function ClueLine({ v, t }: { v: View; t: Strings }) {
   if (!v.clue) return null;
   return (
     <div className="cp-clue">
-      <span className="cp-clue-row"><bdi className="cp-clue-word">{v.clue.word}</bdi><span className="cp-n">{v.clue.n}</span></span>
+      <span className="cp-clue-row"><bdi className="cp-clue-word">{v.clue.word}</bdi><span className="cp-n">{num(v.clue.n, t)}</span></span>
       <span className="muted small">{t.cpClue}</span>
     </div>
   );
@@ -54,7 +54,7 @@ function Result({ v, t }: { v: View; t: Strings }) {
         {v.winReason === "assassin" ? fmt(t.cpWhyAssassin, { team: teamName(loser, t) }) : t.cpWhyWords}
       </p>
       <p className="cp-score">
-        {t.cpRed} {v.teams[0].total - v.teams[0].left}/{v.teams[0].total} · {t.cpGreen} {v.teams[1].total - v.teams[1].left}/{v.teams[1].total}
+        {t.cpRed} {v.teams[0].total - v.teams[0].left}/{num(v.teams[0].total, t)} · {t.cpGreen} {v.teams[1].total - v.teams[1].left}/{num(v.teams[1].total, t)}
       </p>
     </>
   );
@@ -74,13 +74,13 @@ export function CipherTable({ view: v, t, send }: { view: CipherHostView; t: Str
   return (
     <section className="stack mafia-tv">
       <div className="cp-head">
-        <span className="chip chip-accent cp-team red">{t.cpRed} {v.teams[0].left}</span>
+        <span className="chip chip-accent cp-team red">{t.cpRed} {num(v.teams[0].left, t)}</span>
         <span className="cp-head-clue">
           {v.done ? t.cpOver : v.clue
-            ? <>{t.cpClue}: <bdi className="cp-clue-word">{v.clue.word}</bdi> <span className="cp-n">{v.clue.n}</span></>
+            ? <>{t.cpClue}: <bdi className="cp-clue-word">{v.clue.word}</bdi> <span className="cp-n">{num(v.clue.n, t)}</span></>
             : t.cpWaitClue}
         </span>
-        <span className="chip chip-accent cp-team green">{t.cpGreen} {v.teams[1].left}</span>
+        <span className="chip chip-accent cp-team green">{t.cpGreen} {num(v.teams[1].left, t)}</span>
       </div>
       {v.done && <div className="cp-result"><Result v={v} t={t} /></div>}
       <Board v={v} showKey={v.done ? v.key : null} big />

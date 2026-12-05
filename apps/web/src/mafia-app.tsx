@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Avatar, PhaseBar, PlayerRows, StateCard } from "./game-ui";
 import type { AppHostView, AppPlayerView, AppPublicPlayer, MafiaRole, Prompt } from "@pingo/game-mafia";
 import type { Lang, STRINGS } from "./lib/i18n";
-import { fmt, Reveal } from "./ui";
+import { fmt, Reveal, num } from "./ui";
 
 // Mafia with the app as the narrator: TV (table) and phone screens (design: mafia-final-v2).
 // Layout: a phase chip and timer at the top, a title and hint, player rows to choose from, and the action at the bottom.
@@ -133,7 +133,7 @@ export function MafiaAppTable({ view: v, t, lang, send }: { view: AppHostView; t
       body = v.defence && (
         <>
           <h2 className="tv-headline">{fmt(t.mafiaDefends, { name: name(v.defence.id) })}</h2>
-          <p className="muted">{t.defenceTitle} ({v.defence.index + 1}/{v.defence.total}) · {t.mafiaVoteAfter}</p>
+          <p className="muted">{t.defenceTitle} ({v.defence.index + 1}/{num(v.defence.total, t)}) · {t.mafiaVoteAfter}</p>
           <button className="primary" onClick={advance}>{v.defence.index + 1 < v.defence.total ? t.next : t.startVote}</button>
         </>
       );
@@ -319,7 +319,7 @@ export function MafiaAppPhone({ view: v, t, lang, send }: { view: AppPlayerView;
   const seeRoles = v.players.some((p) => p.role);
   return (
     <div className="stack mafia-phone">
-      <PhaseBar chip={`${chip} · ${t.round} ${v.round}`} endsAt={endsAt} t={t} />
+      <PhaseBar chip={`${chip} · ${num(t.round, t)} ${num(v.round, t)}`} endsAt={endsAt} t={t} />
       <Reveal hiddenLabel={t.tapToReveal} hideLabel={t.tapToHide}>
         <span className="muted">{t.yourRole}</span>
         <span className={`role ${MAFIA_TEAM.has(me.role) ? "role-mafia" : ""}`}>{t.mafiaRoles[me.role]}</span>
