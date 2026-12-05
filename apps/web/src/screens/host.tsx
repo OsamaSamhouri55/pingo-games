@@ -190,7 +190,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
       <main className="tv tv-game">
         <TopBar t={t} toggle={toggle} status={status} />
         <SoundToggle t={t} />
-        <DevPingoPanel react={pingo.react} />
+        <DevPingoPanel react={pingo.react} force={pingo.forceLine} />
         <div className="stack">
           {error && <p className="error card" role="alert">{errorText(t, error)}</p>}
           <GameTable view={game} t={t} lang={lang} send={send} />
@@ -209,7 +209,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
     <main className="tv tv-lobby">
       <TopBar t={t} toggle={toggle} status={status} />
       <SoundToggle t={t} />
-      <DevPingoPanel react={pingo.react} />
+      <DevPingoPanel react={pingo.react} force={pingo.forceLine} />
       <section className="tv-hero">
         <div className="tv-copy">
           <span className="tv-chip">{fmt(t.playersOf, { n: players.length, max: LOBBY_MAX })}</span>

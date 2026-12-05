@@ -7,13 +7,21 @@ const EVENTS: PingoEvent[] = [
   "timerStart", "timerLow", "timerEnd", "votingStart", "votingEnd", "idleTooLong", "playerActed", "nightStart", "nightEnd",
 ];
 
-export function DevPingoPanel({ react }: { react: (event: PingoEvent) => void }) {
+// Lines the bubble can show (the keys of lines.json, as events).
+const LINE_EVENTS: PingoEvent[] = [
+  "playerJoined", "gameStart", "answerCorrect", "answerWrong", "timeUp", "timerLow", "votingStart", "idleTooLong", "nightStart", "roundWinner",
+];
+
+export function DevPingoPanel({ react, force }: { react: (event: PingoEvent) => void; force: (event: PingoEvent) => void }) {
   if (!import.meta.env.DEV) return null;
   return (
     <div role="group" aria-label="Pingo events (dev only)"
       style={{ position: "fixed", insetInlineEnd: 8, insetBlockEnd: 8, zIndex: 50, display: "flex", flexWrap: "wrap", gap: 4, maxWidth: 360, padding: 6, background: "var(--color-surface)", border: "2px solid var(--color-border-strong)", borderRadius: 10 }}>
       {EVENTS.map((e) => (
         <button key={e} type="button" onClick={() => react(e)} style={{ fontSize: 11, padding: "3px 6px", minHeight: 0 }}>{e}</button>
+      ))}
+      {LINE_EVENTS.map((e) => (
+        <button key={"line-" + e} type="button" onClick={() => force(e)} style={{ fontSize: 11, padding: "3px 6px", minHeight: 0, borderStyle: "dashed" }}>line: {e}</button>
       ))}
     </div>
   );

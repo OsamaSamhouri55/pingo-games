@@ -196,5 +196,7 @@ export function usePingoHost(lang: "ar" | "en" = "ar") {
   useEffect(() => () => { if (debounce.current !== undefined) window.clearTimeout(debounce.current); }, []);
 
   const state: PingoState = overlay ?? base;
-  return { state, key: `${state}-${nonce}`, nonce, react, back, hold, reset, bubble };
+  // Dev panel: show a line for an event now, ignoring the three-second gap.
+  const forceLine = useCallback((event: PingoEvent) => { lastBubble.current = 0; say(event); }, [say]);
+  return { state, key: `${state}-${nonce}`, nonce, react, back, hold, reset, bubble, forceLine };
 }
