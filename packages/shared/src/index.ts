@@ -1,4 +1,9 @@
-import { z } from "zod";
+import { config, z } from "zod";
+
+// Zod checks at first use whether the page allows eval, by trying `new Function("")`. Under a Content-Security-Policy
+// without 'unsafe-eval' that check is reported as a violation. jitless skips it, and Zod uses its normal, slightly
+// slower parser instead. The messages here are small, so the cost does not matter (SEC-010).
+config({ jitless: true });
 
 // Four-letter room codes without confusing characters (no O/0, I/1).
 export const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
