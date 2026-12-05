@@ -265,15 +265,15 @@ admin_attempts   (ip_hash, count, locked_until)
 
 **Tests must cover:** Secret Mafia check result, Queen blocking a kill, Queen rules per config, Sniper hitting Mafia vs citizen (both die), Jack triggers per config (incl. Jack killed by the Sniper), silence blocking voting, win checks after night and after day, and that no non-Mafia player ever receives Mafia identities.
 
-### 5.2 Al-Dakheel (الدخيل) — Spyfall-style
+### 5.2 Al-Dakheel (الدخيل) — word variant (as built)
 
 **Players:** 3–12. **Modes:** screen, phones-only, pass-and-play.
-- Every player except one (config: 1 or 2 spies for 8+ players) gets the same **secret location** and a role at that location (e.g. *Hospital → Nurse*). The spy sees **"You are the outsider"** plus the full list of possible locations.
-- Round timer (default 8 min). Players take turns asking each other questions out loud; the app suggests who asks first and shows "who asked whom" buttons if wanted (optional).
-- **Any player can call a vote once per round:** pick a suspect → everyone else votes yes/no on their phone → unanimous yes (minus the suspect) reveals them.
-- **The spy can stop the clock at any time** and guess the location from the list.
-- Scoring (multi-round): spy wins 2 points if not caught, 4 if he guesses the location correctly; civilians 1 point each for catching the spy, +2 for the accuser.
-- Starter content: **40 locations** in Arabic and English with 6–8 roles each, many local (Downtown Amman café, Dead Sea resort, wedding hall, university, falafel shop, taxi, Petra, mosque courtyard…). Editable in admin.
+- The host picks a word category. Every player except the spies gets the same **secret word**. The spies get only "You are the spy" and no word. The host chooses 1 or more spies, with at least two non-spies.
+- Discussion timer: default 2 min, host can set 1 to 15 min. Players take turns asking each other questions out loud. The app suggests who asks first and each turn's speaker. The "who asked whom" buttons are not built.
+- **The host opens a vote** on the phones. Each player names one suspect and can change it until the reveal. A player is eliminated only with more than half of the votes cast. If the eliminated player is a spy, the citizens win. Otherwise (wrong person, a tie, or no majority) the spies win.
+- The host reveals the spies, the word, the vote count and the winner. Each round has one winner, and there is no scoring.
+- Content: 6 word categories in Arabic and English.
+- **Not built, possible later:** a locations-and-roles variant, a spy guess with a stopped clock, multi-round scoring (2/4 points for the spy, 1 plus 2 for the civilians), and an admin editor for locations.
 - **Theme:** retro spy agency: dark green and brass, typewriter font accents.
 
 ### 5.3 Seen Jeem (سين جيم) — mixed format
