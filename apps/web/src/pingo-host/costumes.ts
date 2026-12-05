@@ -11,6 +11,13 @@ import oneHintHeadSvg from "./costume/one-hint-head.svg?raw";
 import wordChainBodySvg from "./costume/word-chain-body.svg?raw";
 import fiveRightBodySvg from "./costume/five-right-body.svg?raw";
 import answerRightBodySvg from "./costume/answer-right-body.svg?raw";
+import charadesArmSvg from "./costume/charades-arm.svg?raw";
+import filllistArmSvg from "./costume/fill-list-arm.svg?raw";
+import lettersArmSvg from "./costume/letters-arm.svg?raw";
+import scaleArmSvg from "./costume/scale-arm.svg?raw";
+import auctionArmSvg from "./costume/auction-arm.svg?raw";
+import cipherArmSvg from "./costume/cipher-arm.svg?raw";
+import secretCabinetArmSvg from "./costume/secret-cabinet-arm.svg?raw";
 
 // A layer is the file's content: the drawing's own elements, without the root <svg>.
 const layer = (svg: string) => svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
@@ -25,14 +32,32 @@ const COSTUME_PARTS = {
   wordChainBody: layer(wordChainBodySvg),
   fiveRightBody: layer(fiveRightBodySvg),
   answerRightBody: layer(answerRightBodySvg),
+  charadesArm: layer(charadesArmSvg),
+  filllistArm: layer(filllistArmSvg),
+  lettersArm: layer(lettersArmSvg),
+  scaleArm: layer(scaleArmSvg),
+  auctionArm: layer(auctionArmSvg),
+  cipherArm: layer(cipherArmSvg),
+  secretCabinetArm: layer(secretCabinetArmSvg),
 } as const;
 
-export type CostumeId = "none" | "mafia" | "whoami" | "dakheel" | "quiz" | "drawing" | "onehint" | "wordchain" | "fiveright" | "answerright";
+export type CostumeId = "none" | "mafia" | "whoami" | "dakheel" | "quiz" | "drawing" | "onehint" | "wordchain" | "fiveright" | "answerright"
+  | "charades" | "filllist" | "letters" | "scale" | "auction" | "cipher" | "secretcabinet";
 
 // The game that is on sets the costume; the lobby and the main menu have none (see screens/host.tsx).
 export const COSTUME_FOR_GAME: Record<string, CostumeId> = {
   mafia: "mafia", mafiaApp: "mafia", dakheel: "dakheel", whoAmI: "whoami", boardQuiz: "quiz", drawing: "drawing",
   oneHint: "onehint", wordChain: "wordchain", fiveRight: "fiveright", seenJeem: "answerright",
+  charades: "charades", fillList: "filllist", letters: "letters", scale: "scale", auction: "auction", cipher: "cipher",
+  secretHitler: "secretcabinet",
+};
+
+// The hand prop each costume holds, with the arm pose it needs. Shown in resting states only.
+const HAND_PROP: Partial<Record<CostumeId, string>> = {
+  dakheel: COSTUME_PARTS.dakheelArm, quiz: COSTUME_PARTS.quizArm, drawing: COSTUME_PARTS.drawingArm,
+  charades: COSTUME_PARTS.charadesArm, filllist: COSTUME_PARTS.filllistArm, letters: COSTUME_PARTS.lettersArm,
+  scale: COSTUME_PARTS.scaleArm, auction: COSTUME_PARTS.auctionArm, cipher: COSTUME_PARTS.cipherArm,
+  secretcabinet: COSTUME_PARTS.secretCabinetArm,
 };
 
 // States in which the right arm rests on the knee, so a hand prop can show. The others move the arm (wave, cheer, think, bored).
@@ -69,8 +94,8 @@ export function applyCostume(root: Element, costume: CostumeId, state: string): 
     const part = costume === "wordchain" ? COSTUME_PARTS.wordChainBody : costume === "fiveright" ? COSTUME_PARTS.fiveRightBody : COSTUME_PARTS.answerRightBody;
     if (body?.parentNode && armLeft) for (const el of elementsOf(part)) body.parentNode.insertBefore(el, armLeft);
   } else if (RESTING_STATES.has(state)) {
+    const prop = HAND_PROP[costume];
     const arm = root.querySelector("#arm-right");
-    const prop = costume === "dakheel" ? COSTUME_PARTS.dakheelArm : costume === "quiz" ? COSTUME_PARTS.quizArm : COSTUME_PARTS.drawingArm;
-    if (arm) arm.replaceChildren(...elementsOf(prop));
+    if (arm && prop) arm.replaceChildren(...elementsOf(prop));
   }
 }
