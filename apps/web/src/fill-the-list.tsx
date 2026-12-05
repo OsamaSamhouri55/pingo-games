@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { FLHostView, FLPlayerView } from "@pingo/game-fill-the-list";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { TEAM_COLOURS } from "./seen-jeem";
-import { fmt, useCountdown } from "./ui";
+import { fmt, useCountdown, num } from "./ui";
 import { PhaseBar } from "./game-ui";
 
 // Fill the List (عبّي القائمة): the TV shows hidden answer slots; teams type answers on their phones.
@@ -35,7 +35,7 @@ function Teams({ v, t }: { v: View; t: Strings }) {
       {v.teams.map((tm) => (
         <div key={tm.id} className={`score-chip ${v.turn === tm.id ? "active" : ""} ${tm.out ? "fl-out" : ""}`} style={{ borderColor: colour(tm.id) }}>
           <span className="score-name" style={{ color: colour(tm.id) }}>{team(tm.id)}{tm.out ? ` · ${t.outLabel}` : ""}</span>
-          <span className="score-value">{tm.score}</span>
+          <span className="score-value">{num(tm.score, t)}</span>
           {v.mode === "turns" && <span>{"❌".repeat(tm.strikes)}</span>}
           {!v.solo && <span className="muted small">{tm.members.map(player).join("، ")}</span>}
         </div>

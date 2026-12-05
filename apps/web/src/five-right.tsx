@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FiveHostView, FivePlayerView } from "@pingo/game-five-right";
 import type { STRINGS } from "./lib/i18n";
-import { fmt, useCountdown, showTeam } from "./ui";
+import { fmt, useCountdown, showTeam, num } from "./ui";
 import { PhaseBar } from "./game-ui";
 
 // خمسة صح (five right): teams type answers to the prompt; each new correct answer scores a point.
@@ -39,7 +39,7 @@ export function FiveRightTable({ view: v, t, send }: { view: FiveHostView; t: St
       ) : null}
       <div className="stack">
         {v.teams.map((tm) => (
-          <div key={tm.id} className="card-row"><span className="name" style={{ color: COLOURS[tm.colour] }}>{showTeam(tm.name, t)}</span><span className="stepper-value">{tm.score}</span></div>
+          <div key={tm.id} className="card-row"><span className="name" style={{ color: COLOURS[tm.colour] }}>{showTeam(tm.name, t)}</span><span className="stepper-value">{num(tm.score, t)}</span></div>
         ))}
       </div>
       <div className="row-gap">
@@ -57,7 +57,7 @@ export function FiveRightPhone({ view: v, t, send }: { view: FivePlayerView; t: 
   if (v.done) return <p className="card big">🏆 {v.winners.length === 1 ? showTeam(v.teams.find((x) => x.id === v.winners[0])?.name, t) : t.tie}</p>;
   return (
     <div className="stack">
-      <PhaseBar chip={me ? `${me.name} · ${me.score} ${t.frScore}` : t.fiveRight} endsAt={v.endsAt} t={t} />
+      <PhaseBar chip={me ? `${me.name} · ${num(me.score, t)} ${t.frScore}` : t.fiveRight} endsAt={v.endsAt} t={t} />
       {v.prompt && <div className="prompt-card">{v.prompt.ar}</div>}
       {v.prompt && <p className="muted" style={{ margin: 0, textAlign: "center" }}>{fmt(t.frFound, { n: v.prompt.shown.length, total: v.prompt.total })}</p>}
       <form className="row-gap" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { send({ type: "action", action: "answer", payload: { text } }); setText(""); } }}>

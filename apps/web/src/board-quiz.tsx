@@ -4,7 +4,7 @@ import { type Text } from "@pingo/game-seen-jeem";
 import { SJ_CATEGORIES } from "@pingo/game-seen-jeem/categories";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { useEffect, useRef } from "react";
-import { fmt, useCountdown, showTeam } from "./ui";
+import { fmt, useCountdown, showTeam, num } from "./ui";
 import { CategoryBoard, CategoryPicker, Lifelines } from "./quiz-board";
 
 // جاوب بالرقم: a 6 × 6 board (two each of 200 / 400 / 600) and two teams. The host reveals the answer and picks who answered.
@@ -26,10 +26,10 @@ function Scoreboard({ v, t, highlight, onAdjust }: { v: View; t: Strings; highli
           {onAdjust ? (
             <span className="qb-score">
               <button className="qb-adj" aria-label={`${t.qbMinus} · ${tm.name}`} onClick={() => onAdjust(tm.id, -100)}>−</button>
-              <span className="score-value">{tm.score}</span>
+              <span className="score-value">{num(tm.score, t)}</span>
               <button className="qb-adj" aria-label={`${t.qbPlus} · ${tm.name}`} onClick={() => onAdjust(tm.id, 100)}>+</button>
             </span>
-          ) : <span className="score-value">{tm.score}</span>}
+          ) : <span className="score-value">{num(tm.score, t)}</span>}
         </div>
       ))}
     </div>
@@ -47,7 +47,7 @@ function Question({ v, t, lang }: { v: View; t: Strings; lang: Lang }) {
   const winner = v.teams.find((x) => x.id === c.winner) ?? null;
   return (
     <div className="sj-card stack">
-      <div className="row-between muted"><span>{v.categories[c.cell[0]][lang]}</span><span className="sj-value">{c.double ? `${t.lfDoubled} ` : ""}{c.value}</span></div>
+      <div className="row-between muted"><span>{v.categories[c.cell[0]][lang]}</span><span className="sj-value">{c.double ? `${t.lfDoubled} ` : ""}{num(c.value, t)}</span></div>
       <p className="sj-question">{tx(c.question.text, lang)}</p>
       {c.question.image && <img className="sj-image" src={c.question.image} alt="" />}
       {c.question.hint && <p className="sj-hint">{tx(c.question.hint, lang)}</p>}
@@ -151,7 +151,7 @@ export function BoardQuizPhone({ view: v, t, lang, send }: { view: BQPlayerView;
   }
   return (
     <div className="stack">
-      {mine && <p className="big" style={{ margin: 0, color: COLOURS[mine.colour] }}>{mine.name} · {mine.score}</p>}
+      {mine && <p className="big" style={{ margin: 0, color: COLOURS[mine.colour] }}>{mine.name} · {num(mine.score, t)}</p>}
       {body}
       <Scoreboard v={v} t={t} />
     </div>

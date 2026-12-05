@@ -1,7 +1,7 @@
 import { type SJCategoryId, type SJHostView, type SJPlayerView, type Text } from "@pingo/game-seen-jeem";
 import { SJ_CATEGORIES } from "@pingo/game-seen-jeem/categories";
 import type { Lang, STRINGS } from "./lib/i18n";
-import { fmt, useCountdown } from "./ui";
+import { fmt, useCountdown, num } from "./ui";
 import { CategoryBoard, Lifelines } from "./quiz-board";
 
 // جاوب صح (Answer right), as on the show: no answer options. Teams buzz, answer out loud, the host judges.
@@ -37,10 +37,10 @@ function Scoreboard({ v, t, highlight, onAdjust }: { v: View; t: Strings; highli
           {onAdjust ? (
             <span className="qb-score">
               <button className="qb-adj" aria-label={`${t.qbMinus} · ${team(tm.id)}`} onClick={() => onAdjust(tm.id, -100)}>−</button>
-              <span className="score-value">{tm.score}</span>
+              <span className="score-value">{num(tm.score, t)}</span>
               <button className="qb-adj" aria-label={`${t.qbPlus} · ${team(tm.id)}`} onClick={() => onAdjust(tm.id, 100)}>+</button>
             </span>
-          ) : <span className="score-value">{tm.score}</span>}
+          ) : <span className="score-value">{num(tm.score, t)}</span>}
           {!v.solo && <span className="muted small">{tm.members.map(player).join("، ")}</span>}
         </div>
       ))}
@@ -75,7 +75,7 @@ function QuestionCard({ v, t, lang }: { v: View; t: Strings; lang: Lang }) {
     <div className="sj-card stack">
       <div className="row-between muted">
         <span>{catName(q.category, lang)}{v.quick ? ` · ${fmt(t.questionOf, { i: v.quick.index + 1, n: v.quick.total })}` : ""}</span>
-        <span className="sj-value">{c.double ? `${t.doubleCell} ` : ""}{c.value}</span>
+        <span className="sj-value">{c.double ? `${t.doubleCell} ` : ""}{num(c.value, t)}</span>
       </div>
       <p className="sj-question">{tx(q.text, lang)}</p>
       {q.image && <img className="sj-image" src={q.image} alt="" />}
@@ -154,7 +154,7 @@ function Winners({ v, t }: { v: View; t: Strings }) {
     <div className="sj-card stack">
       <p className="phase-title">🏆 {v.winners.map((w) => team(w)).join(" · ")}</p>
       {[...v.teams].sort((a, b) => b.score - a.score).map((tm) => (
-        <p key={tm.id} className="big row-between" style={{ margin: 0 }}><span style={{ color: colour(tm.id) }}>{team(tm.id)}</span><span>{tm.score}</span></p>
+        <p key={tm.id} className="big row-between" style={{ margin: 0 }}><span style={{ color: colour(tm.id) }}>{team(tm.id)}</span><span>{num(tm.score, t)}</span></p>
       ))}
     </div>
   );

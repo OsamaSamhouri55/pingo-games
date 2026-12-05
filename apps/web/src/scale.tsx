@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale";
 import type { STRINGS } from "./lib/i18n";
-import { fmt, useCountdown, showTeam } from "./ui";
+import { fmt, useCountdown, showTeam, num } from "./ui";
 
 // المقياس (The Scale): a secret target on a line between two words. The giver says a clue; both teams place a marker.
 
@@ -46,7 +46,7 @@ export function ScaleTable({ view: v, t, lang, send }: { view: ScaleHostView; t:
         {v.teams.map((tm) => (
           <div key={tm.id} className="score-chip" style={{ borderColor: COLOURS[tm.colour] }}>
             <span className="score-name" style={{ color: COLOURS[tm.colour] }}>{tm.name}</span>
-            <span className="score-value">{tm.score}</span>
+            <span className="score-value">{num(tm.score, t)}</span>
           </div>
         ))}
       </div>
@@ -102,7 +102,7 @@ export function ScalePhone({ view: v, t, lang, send }: { view: ScalePlayerView; 
   const canGuess = v.stage === "guess" && !!me && !v.me.isGiver;
   return (
     <div className="stack">
-      {me && <p className="big" style={{ margin: 0, color: COLOURS[me.colour] }}>{me.name} · {me.score}</p>}
+      {me && <p className="big" style={{ margin: 0, color: COLOURS[me.colour] }}>{me.name} · {num(me.score, t)}</p>}
       {v.spectrum && <Line left={words[0]} right={words[1]} marks={[
         ...(v.me.target !== null ? [{ at: v.me.target, colour: "var(--color-paper)", label: t.scTarget }] : []),
         ...(reveal ? reveal.marks.map((m) => ({ at: m.position, colour: COLOURS[v.teams.find((x) => x.id === m.teamId)?.colour ?? 0] })) : []),
