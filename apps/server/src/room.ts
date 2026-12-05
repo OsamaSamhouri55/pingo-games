@@ -299,6 +299,20 @@ export class Room {
   }
 
   // Keys of the questions, words, cards, prompts, lists and items a finished game used (stored as "seen" per player).
+  // A game ended early by the host: the questions it used are recorded for each signed-in player, as a finished game records them.
+  private async markSeenEarly(game: Game): Promise<void> {
+    try {
+      const keys = this.usedKeysOf(game);
+      if (keys.length === 0) return;
+      const lobby = await this.load();
+      const users = await Promise.all(lobby.players.map((p) => this.userOf(p.playerId)));
+      const accounts = [...new Set(users.filter((u): u is string => !!u))];
+      await recordSeen(this.env.DB, accounts, game.id, keys);
+    } catch (e) {
+      console.error("marking the questions seen failed", e);
+    }
+  }
+
   private usedKeysOf(game: Game): string[] {
     return usedKeysOfGame(game);
   }
@@ -463,6 +477,9 @@ export class Room {
 
     if (msg.type === "endGame") {
       if (!isHost) return this.send(ws, { type: "error", message: "not_allowed" });
+      // Questions used before the host ends the game are marked seen, as when a game finishes (BIZ-016).
+      const running = await this.loadGame();
+      if (running && !isDoneGame(running)) await this.markSeenEarly(running);
       await this.saveGame(null);
       return this.broadcast();
     }
