@@ -27,7 +27,8 @@ export type GameId = (typeof GAME_IDS)[number];
 
 // The WebSocket protocol version (OPS-003). The client sends it on connect; a Worker refuses a client newer than itself,
 // so a Pages build that outruns the Worker reconnects instead of breaking silently. Bump it only for breaking changes.
-export const PROTOCOL_VERSION = 1;
+// Version 2 adds the "room" message (lobby and game in one message, PERF-014). Version 1 clients still get the two messages.
+export const PROTOCOL_VERSION = 2;
 
 // Client -> server messages (PLAN.md section 3).
 // The longest display name anyone can have or join with. Registration, join and the server all use this (OPS-015).
@@ -53,6 +54,8 @@ export type ServerMessage =
   | { type: "lobby"; roomCode: string; hostId: string | null; players: { playerId: string; name: string; seat: number; connected: boolean; remote: boolean }[] }
   | { type: "kicked" }
   | { type: "game"; view: GameView | null }
+  // Protocol 2+: the lobby and the game in one message, so a client renders once per update.
+  | { type: "room"; roomCode: string; hostId: string | null; players: { playerId: string; name: string; seat: number; connected: boolean; remote: boolean }[]; view: GameView | null }
   | { type: "pong" }
   | { type: "error"; message: string };
 

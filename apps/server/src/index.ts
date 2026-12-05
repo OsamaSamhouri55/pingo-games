@@ -69,6 +69,7 @@ export default {
       const id = env.ROOM.idFromName(code.data);
       const headers = new Headers(request.headers);
       headers.set("x-room-code", code.data);
+      headers.set("x-protocol", String(v ?? 1));
       headers.delete("x-user-id");
       if (user) headers.set("x-user-id", user.id);
       return env.ROOM.get(id).fetch(new Request(request, { headers }));
