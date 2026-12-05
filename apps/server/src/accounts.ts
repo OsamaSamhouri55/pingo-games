@@ -39,11 +39,14 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   if (url.pathname === "/api/account/games" && request.method === "GET") {
     const user = await currentUser(env, request);
     if (!user) return json({ error: "not_logged_in" }, 401);
+    // Pages of 10, newest first. `before` is the end time of the last game shown; the next page is older games (BIZ-011, OPS-016).
+    const before = Number(url.searchParams.get("before"));
+    const cursor = Number.isFinite(before) && before > 0 ? before : Number.MAX_SAFE_INTEGER;
     const { results } = await env.DB.prepare(
       `SELECT sg.id, sg.game, sg.ended_at AS endedAt, sg.standings_json AS standings
        FROM saved_games sg JOIN saved_game_players p ON p.saved_game_id = sg.id
-       WHERE p.user_id = ? ORDER BY sg.ended_at DESC LIMIT 10`)
-      .bind(user.id).all<{ id: string; game: string; endedAt: number | null; standings: string | null }>();
+       WHERE p.user_id = ? AND sg.ended_at < ? ORDER BY sg.ended_at DESC LIMIT 10`)
+      .bind(user.id, cursor).all<{ id: string; game: string; endedAt: number | null; standings: string | null }>();
     return json(results.map((r) => ({ id: r.id, game: r.game, endedAt: r.endedAt, standings: r.standings ? JSON.parse(r.standings) : null })));
   }
   // Removes one saved game from the caller's history only: their entry is unlinked, and the other players keep theirs.

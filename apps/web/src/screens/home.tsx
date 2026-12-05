@@ -49,12 +49,21 @@ export function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggl
       .catch(() => setRemoving(null));
   };
   const valid = RoomCode.safeParse(code.toUpperCase()).success;
+  // A page is 10 games. A full page means there may be older ones: the button asks for the next page (BIZ-011, OPS-016).
+  const [moreLeft, setMoreLeft] = useState(false);
+  const pageOf = (url: string) => fetch(url, { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : [])) as Promise<SavedGame[]>;
   useEffect(() => {
-    fetch("/api/account/games", { credentials: "same-origin" })
-      .then((r) => (r.ok ? r.json() : []))
-      .then((list: SavedGame[]) => setSaved(list))
+    pageOf("/api/account/games")
+      .then((list) => { setSaved(list); setMoreLeft(list.length === 10); })
       .catch(() => setSaved([]));
   }, []);
+  const showMore = () => {
+    const last = saved?.[saved.length - 1]?.endedAt;
+    if (!last) return;
+    pageOf(`/api/account/games?before=${last}`)
+      .then((list) => { setSaved((cur) => [...(cur ?? []), ...list]); setMoreLeft(list.length === 10); })
+      .catch(() => setMoreLeft(false));
+  };
   // Saved games use the internal id "mafiaApp" for the app-narrated Mafia, which shares the Mafia name (BIZ-005).
   const gameName = (id: string) => (t as unknown as Record<string, string>)[id === "mafiaApp" ? "mafia" : id] ?? id;
   return (
@@ -109,6 +118,7 @@ export function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggl
               </div>
             );
           })}
+          {moreLeft && <button className="ghost" onClick={showMore}>{t.historyShowMore}</button>}
         </div>
         <DeleteData t={t} />
       </div>
