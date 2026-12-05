@@ -1,0 +1,17 @@
+/* Reaction variants (batch 4): wink and nod (happyB), shrug (oopsB), clap (cheerB). Scoped to .pingo-host. */
+.pingo-host--happyB #head{animation:ph4-winknod .8s ease-in-out infinite}
+.pingo-host--happyB .fig{transform-origin:120px 270px;animation:ph4-lean 1.6s ease-in-out infinite}
+.pingo-host--oopsB #arm-left{transform-origin:88px 160px;animation:ph4-shrugL 1s ease-in-out infinite}
+.pingo-host--oopsB #arm-right{transform-origin:152px 160px;animation:ph4-shrugR 1s ease-in-out infinite}
+.pingo-host--oopsB #head{animation:ph4-shrugH 1s ease-in-out infinite}
+.pingo-host--cheerA .fig,.pingo-host--cheerB .fig{transform-origin:120px 270px;animation:ph4-jump .7s cubic-bezier(.3,0,.3,1) infinite}
+.pingo-host--cheerB #arm-left{transform-origin:88px 160px;animation:ph4-clapL .3s ease-in-out infinite alternate}
+.pingo-host--cheerB #arm-right{transform-origin:152px 160px;animation:ph4-clapR .3s ease-in-out infinite alternate}
+@keyframes ph4-winknod{0%,100%{transform:rotate(0)}50%{transform:rotate(-5deg) translateY(1px)}}
+@keyframes ph4-lean{from{transform:rotate(0)}to{transform:translateY(-2px) rotate(-2deg)}}
+@keyframes ph4-shrugL{0%,60%,100%{transform:rotate(0)}25%{transform:rotate(6deg) translateY(-4px)}}
+@keyframes ph4-shrugR{0%,60%,100%{transform:rotate(0)}25%{transform:rotate(-6deg) translateY(-4px)}}
+@keyframes ph4-shrugH{0%,60%,100%{transform:rotate(0)}25%{transform:rotate(-4deg) translateY(3px)}}
+@keyframes ph4-jump{0%,100%{transform:translateY(0)}45%{transform:translateY(-16px)}}
+@keyframes ph4-clapL{from{transform:rotate(6deg)}to{transform:rotate(-2deg)}}
+@keyframes ph4-clapR{from{transform:rotate(-6deg)}to{transform:rotate(2deg)}}

@@ -61,7 +61,7 @@ const HAND_PROP: Partial<Record<CostumeId, string>> = {
 };
 
 // States in which the right arm rests on the knee, so a hand prop can show. The others move the arm (wave, cheer, think, bored).
-export const RESTING_STATES: ReadonlySet<string> = new Set(["idle", "waiting", "tense", "happy", "oops", "sleep"]);
+export const RESTING_STATES: ReadonlySet<string> = new Set(["idle", "waiting", "tense", "happy", "happyB", "oops", "sleep"]);
 
 const NS = "http://www.w3.org/2000/svg";
 function elementsOf(markup: string): Element[] {

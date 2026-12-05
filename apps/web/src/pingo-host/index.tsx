@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import "./pingo-host.css";
 import "./pingo-host-batch2.css";
 import "./pingo-host-costumes.css";
+import "./pingo-host-batch4.css";
 import { applyCostume, type CostumeId } from "./costumes";
 import { playSound, startTicks, stopTicks, type SoundName } from "./sound";
 import { pickLine, PingoBubble, type BubbleKey } from "./bubble";
@@ -10,6 +11,9 @@ import waveSvg from "./states/wave.svg?raw";
 import happySvg from "./states/happy.svg?raw";
 import oopsSvg from "./states/oops.svg?raw";
 import cheerSvg from "./states/cheer.svg?raw";
+import happyBSvg from "./states/happyB.svg?raw";
+import oopsBSvg from "./states/oopsB.svg?raw";
+import cheerBSvg from "./states/cheerB.svg?raw";
 import waitingSvg from "./states/waiting.svg?raw";
 import tenseSvg from "./states/tense.svg?raw";
 import thinkSvg from "./states/think.svg?raw";
@@ -22,14 +26,17 @@ import sleepSvg from "./states/sleep.svg?raw";
 // Continuous states loop while their condition holds. Reactions play on top for about REACTION_MS, then the continuous
 // state that is still active comes back.
 export type ContinuousState = "idle" | "waiting" | "tense" | "think" | "bored" | "sleep";
-export type ReactionState = "wave" | "happy" | "oops" | "cheer";
+export type ReactionState = "wave" | "happy" | "oops" | "cheer" | "happyB" | "oopsB" | "cheerB";
 export type PingoState = ContinuousState | ReactionState;
 
 const SVG: Record<PingoState, string> = {
   idle: idleSvg, waiting: waitingSvg, tense: tenseSvg, think: thinkSvg, bored: boredSvg, sleep: sleepSvg,
-  wave: waveSvg, happy: happySvg, oops: oopsSvg, cheer: cheerSvg,
+  wave: waveSvg, happy: happySvg, oops: oopsSvg, cheer: cheerSvg, happyB: happyBSvg, oopsB: oopsBSvg, cheerB: cheerBSvg,
 };
-const REACTION_STATES: ReadonlySet<PingoState> = new Set<PingoState>(["wave", "happy", "oops", "cheer"]);
+const REACTION_STATES: ReadonlySet<PingoState> = new Set<PingoState>(["wave", "happy", "oops", "cheer", "happyB", "oopsB", "cheerB"]);
+// Each reaction has a second pose (batch 4). It alternates with the first, so the same pose never comes twice in a row.
+const VARIANT_OF: Partial<Record<ReactionState, ReactionState>> = { happy: "happyB", oops: "oopsB", cheer: "cheerB" };
+const lastPose: Partial<Record<ReactionState, ReactionState>> = {};
 export const REACTION_MS = 1800;
 
 // The game events Pingo reacts to. Game code sends events only; it never handles animation.
@@ -81,7 +88,7 @@ export function PingoHost({ state, height = 220, onDone, costume = "none" }: { s
     if (svg) applyCostume(svg, costume, state);
   }, [markup, costume, state]);
   useEffect(() => {
-    if (!REACTION_STATES.has(state) || state === "cheer" || !onDone) return;
+    if (!REACTION_STATES.has(state) || state === "cheer" || state === "cheerB" || !onDone) return;
     const t = window.setTimeout(onDone, REACTION_MS);
     return () => window.clearTimeout(t);
   }, [state, onDone]);
@@ -116,7 +123,15 @@ export function usePingoHost(lang: "ar" | "en" = "ar") {
   }, [go]);
   const popRest = useCallback(() => go(rest.current), [go]);
 
-  const play = useCallback((r: ReactionState) => { setOverlay(r); setNonce((n) => n + 1); }, []);
+  const play = useCallback((r: ReactionState) => {
+    // Alternate between a reaction and its variant: the same pose never comes twice in a row.
+    const base: ReactionState = r === "happyB" ? "happy" : r === "oopsB" ? "oops" : r === "cheerB" ? "cheer" : r;
+    const variant = VARIANT_OF[base];
+    const chosen: ReactionState = variant ? (lastPose[base] === base ? variant : base) : base;
+    if (variant) lastPose[base] = chosen;
+    setOverlay(chosen);
+    setNonce((n) => n + 1);
+  }, []);
 
   const continuous = useCallback((event: PingoEvent) => {
     switch (event) {
