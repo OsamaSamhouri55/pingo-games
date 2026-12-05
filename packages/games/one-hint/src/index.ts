@@ -54,7 +54,7 @@ export function setup(players: { id: string; name: string }[], config: HintConfi
   let teams: HintTeam[] | undefined;
   if (config.teams === 2) {
     // two teams take turns: round i is guessed by the next member of team i % 2
-    teams = makeTeams(players.map((p) => p.id), 2, rng).map((t, i) => ({ id: t.id, name: `الفريق ${i + 1}`, members: t.members, colour: i, score: 0 }));
+    teams = makeTeams(players.map((p) => p.id), 2, rng).map((t, i) => ({ id: t.id, name: `team:${i + 1}`, members: t.members, colour: i, score: 0 }));
     if (teams.length < 2) return { ok: false, error: "too_few_players" };
     const queues = teams.map((t) => rng.shuffle(t.members));
     guesserFor = (i) => queues[i % 2][Math.floor(i / 2) % queues[i % 2].length];

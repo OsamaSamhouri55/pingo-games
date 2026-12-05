@@ -37,7 +37,8 @@ describe("setup", () => {
     expect(setup(players(1), { categories: cats, names: [], answerSeconds: 30 }, createRng(1))).toEqual({ ok: false, error: "too_few_players" });
   });
   it("gives default team names when none are typed, and reads settings safely", () => {
-    expect(start(4, [])).toMatchObject({ teams: [{ name: "الفريق 1" }, { name: "الفريق 2" }] });
+    // Default teams carry a token; the screen shows it in the viewer's language (QA-011).
+    expect(start(4, [])).toMatchObject({ teams: [{ name: "team:1" }, { name: "team:2" }] });
     expect(parseConfig({ categories: [1, "a"], names: ["  x  ", 5] })).toEqual({ categories: ["a"], names: ["x"], answerSeconds: 30 });
   });
 });

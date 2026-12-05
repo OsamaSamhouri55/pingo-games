@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CharadesHostView, CharadesPlayerView } from "@pingo/game-charades";
 import type { STRINGS } from "./lib/i18n";
-import { fmt, useCountdown } from "./ui";
+import { fmt, useCountdown, showTeam } from "./ui";
 import { PhaseBar, StateCard } from "./game-ui";
 
 // مثّل (charades). The word is only ever sent to the acting player's phone.
@@ -34,7 +34,7 @@ export function CharadesTable({ view: v, t, send }: { view: CharadesHostView; t:
         ))}
       </div>
       {v.done ? (
-        <p className="phase-title">🏆 {v.winners.length === 1 ? v.teams.find((x) => x.id === v.winners[0])?.name : t.tie}</p>
+        <p className="phase-title">🏆 {v.winners.length === 1 ? showTeam(v.teams.find((x) => x.id === v.winners[0])?.name, t) : t.tie}</p>
       ) : v.actor ? (
         <div className="phase day stack">
           <p className="big" style={{ margin: 0 }}>{fmt(t.chActing, { name: v.actor })}</p>
@@ -77,7 +77,7 @@ export function CharadesPhone({ view: v, t, send }: { view: CharadesPlayerView; 
   const me = v.teams.find((x) => x.id === v.me.teamId);
   const [guess, setGuess] = useState("");
   let body: React.ReactNode;
-  if (v.done) body = <p className="card big">🏆 {v.winners.length === 1 ? v.teams.find((x) => x.id === v.winners[0])?.name : t.tie}</p>;
+  if (v.done) body = <p className="card big">🏆 {v.winners.length === 1 ? showTeam(v.teams.find((x) => x.id === v.winners[0])?.name, t) : t.tie}</p>;
   else if (v.word) body = (
     <div className="word-card">
       <span className="small">{t.chYourWord}</span>

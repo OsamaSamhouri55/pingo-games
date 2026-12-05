@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FiveHostView, FivePlayerView } from "@pingo/game-five-right";
 import type { STRINGS } from "./lib/i18n";
-import { fmt, useCountdown } from "./ui";
+import { fmt, useCountdown, showTeam } from "./ui";
 import { PhaseBar } from "./game-ui";
 
 // خمسة صح (five right): teams type answers to the prompt; each new correct answer scores a point.
@@ -26,7 +26,7 @@ export function FiveRightTable({ view: v, t, send }: { view: FiveHostView; t: St
     <section className="stack mafia-tv">
       <PhaseBar chip={v.done ? t.frOver : fmt(t.frChip, { i: v.promptNumber, n: v.promptsTotal })} endsAt={v.done ? null : v.endsAt} t={t} />
       {v.done ? (
-        <p className="phase-title">🏆 {v.winners.length === 1 ? v.teams.find((x) => x.id === v.winners[0])?.name : t.tie}</p>
+        <p className="phase-title">🏆 {v.winners.length === 1 ? showTeam(v.teams.find((x) => x.id === v.winners[0])?.name, t) : t.tie}</p>
       ) : v.prompt ? (
         <div className="stack">
           <h2 className="tv-headline" style={{ textAlign: "center", margin: 0 }}>{v.prompt.ar}</h2>
@@ -39,7 +39,7 @@ export function FiveRightTable({ view: v, t, send }: { view: FiveHostView; t: St
       ) : null}
       <div className="stack">
         {v.teams.map((tm) => (
-          <div key={tm.id} className="card-row"><span className="name" style={{ color: COLOURS[tm.colour] }}>{tm.name}</span><span className="stepper-value">{tm.score}</span></div>
+          <div key={tm.id} className="card-row"><span className="name" style={{ color: COLOURS[tm.colour] }}>{showTeam(tm.name, t)}</span><span className="stepper-value">{tm.score}</span></div>
         ))}
       </div>
       <div className="row-gap">
@@ -54,7 +54,7 @@ export function FiveRightTable({ view: v, t, send }: { view: FiveHostView; t: St
 export function FiveRightPhone({ view: v, t, send }: { view: FivePlayerView; t: Strings; send: Send }) {
   const [text, setText] = useState("");
   const me = v.teams.find((x) => x.id === v.me.teamId);
-  if (v.done) return <p className="card big">🏆 {v.winners.length === 1 ? v.teams.find((x) => x.id === v.winners[0])?.name : t.tie}</p>;
+  if (v.done) return <p className="card big">🏆 {v.winners.length === 1 ? showTeam(v.teams.find((x) => x.id === v.winners[0])?.name, t) : t.tie}</p>;
   return (
     <div className="stack">
       <PhaseBar chip={me ? `${me.name} · ${me.score} ${t.frScore}` : t.fiveRight} endsAt={v.endsAt} t={t} />

@@ -86,7 +86,7 @@ export function setup(players: { id: string; name: string }[], config: BQConfig,
     }
     cells.push(column);
   }
-  const names = [0, 1].map((i) => config.names[i] || `${"الفريق"} ${i + 1}`);
+  const names = [0, 1].map((i) => config.names[i] || `team:${i + 1}`);
   const teams = makeTeams(players.map((p) => p.id), TEAM_COUNT, rng).map((t, i) => ({ id: t.id, name: names[i], members: t.members, colour: i, score: 0 }));
   const lifelines = Object.fromEntries(teams.map((t) => [t.id, { run: false, call: false, double: false }]));
   return { ok: true, state: { players, teams, categories: cats, cells, turn: 0, current: null, done: false, lifelines, answerSeconds: config.answerSeconds } };

@@ -56,7 +56,7 @@ export function setup(players: { id: string; name: string }[], config: ScaleConf
   const byId = new Map(players.map((p) => [p.id, p.name]));
   const teams = makeTeams(players.map((p) => p.id), config.teams, rng).map((t, i) => ({
     id: t.id,
-    name: config.teams === 2 ? `الفريق ${i + 1}` : byId.get(t.members[0]) ?? "",
+    name: config.teams === 2 ? `team:${i + 1}` : byId.get(t.members[0]) ?? "",
     members: t.members, colour: i % 10, score: 0,
   }));
   if (teams.length < 2) return { ok: false, error: "too_few_players" };
