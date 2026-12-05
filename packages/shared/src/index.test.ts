@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ClientMessage, RoomCode, generateRoomCode, ROOM_CODE_ALPHABET } from "./index";
+import { ClientMessage, MAX_NAME, RoomCode, generateRoomCode, ROOM_CODE_ALPHABET } from "./index";
 
 describe("room codes", () => {
   it("never contains confusing characters", () => {
@@ -28,8 +28,12 @@ describe("client messages", () => {
   it("accepts a valid join", () => {
     expect(ClientMessage.safeParse({ type: "join", name: "Osama" }).success).toBe(true);
   });
-  it("rejects names over 16 characters", () => {
-    expect(ClientMessage.safeParse({ type: "join", name: "a".repeat(17) }).success).toBe(false);
+  // OPS-015: the same limit everywhere. A name a player can register with (up to 20) can always join.
+  it("accepts a 20-character name, the same limit as registration", () => {
+    expect(ClientMessage.safeParse({ type: "join", name: "a".repeat(MAX_NAME) }).success).toBe(true);
+  });
+  it("rejects names over 20 characters", () => {
+    expect(ClientMessage.safeParse({ type: "join", name: "a".repeat(MAX_NAME + 1) }).success).toBe(false);
   });
   it("rejects unknown message types", () => {
     expect(ClientMessage.safeParse({ type: "hack" }).success).toBe(false);

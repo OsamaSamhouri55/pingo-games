@@ -21,8 +21,11 @@ export const GAME_IDS = [...START_GAME_IDS, "mafiaApp"] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
 // Client -> server messages (PLAN.md section 3).
+// The longest display name anyone can have or join with. Registration, join and the server all use this (OPS-015).
+export const MAX_NAME = 20;
+
 export const ClientMessage = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("join"), name: z.string().min(1).max(16), token: z.uuid().optional() }),
+  z.object({ type: z.literal("join"), name: z.string().min(1).max(MAX_NAME), token: z.uuid().optional() }),
   z.object({ type: z.literal("action"), action: z.string().max(64), payload: z.unknown().optional() }),
   z.object({ type: z.literal("host"), command: z.enum(["kick", "move", "makeHost"]), playerId: z.uuid(), toSeat: z.number().int().min(0).optional() }),
   // The TV/laptop screen: watches the room without a seat; the creator's screen claims host.

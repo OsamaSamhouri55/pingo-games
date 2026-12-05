@@ -1,6 +1,6 @@
 import { asGameView, type GameView } from "../lib/game-view";
 import { useContext, useEffect, useRef, useState } from "react";
-import { RoomCode } from "@pingo/shared";
+import { MAX_NAME, RoomCode } from "@pingo/shared";
 import { type Lang } from "../lib/i18n";
 import { connectRoom, wsBase, type RoomConnection, type Status } from "../lib/room-socket";
 import { getResumeToken, saveResumeToken } from "../lib/session";
@@ -50,7 +50,7 @@ export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings
 
   const submit = () => {
     const clean = name.trim();
-    if ([...clean].length < 2 || [...clean].length > 16) return setError(t.invalidName);
+    if ([...clean].length < 2 || [...clean].length > MAX_NAME) return setError(t.invalidName);
     localStorage.setItem(nameKey, clean);
     joinedRef.current = true;
     conn.current?.send({ type: "join", name: clean, token: getResumeToken() });
