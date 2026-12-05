@@ -34,6 +34,9 @@ interface FinishPlan {
   seats: { seat: number; name: string; userId: string | null }[]; accounts: string[]; keys: string[];
 }
 const LAST_ACTIVE_KEY = "lastActive";
+// A kicked player cannot rejoin the same room for 10 minutes (BIZ-017). Keyed by seat, so the same account or the same device is blocked.
+const KICKED_KEY = "kickedUntil";
+const KICK_BLOCK_MS = 10 * 60 * 1000;
 const OPEN = 1; // WebSocket.readyState OPEN
 
 interface Attachment { playerId: string | null; screen?: boolean; userId?: string | null; screenToken?: string | null }
@@ -381,6 +384,8 @@ export class Room {
       // A guest's seat is kept by a secret the server issued (SEC-012): the seat id is public, the secret is not.
       const guest = att.userId ? null : await this.guestSeat(msg.token);
       const playerId = att.userId ? await this.seatFor(att.userId) : guest!.seat;
+      const blocked = (await this.state.storage.get<Record<string, number>>(KICKED_KEY)) ?? {};
+      if ((blocked[playerId] ?? 0) > Date.now()) return this.send(ws, { type: "error", message: "kicked_recently" });
       const r = joinLobby(await this.load(), playerId, msg.name);
       if (!r.ok) return this.send(ws, { type: "error", message: r.error });
       if (guest?.persist) await guest.persist();
@@ -432,6 +437,9 @@ export class Room {
       if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
       await this.save(next);
       if (msg.command === "kick") {
+        const blocked = (await this.state.storage.get<Record<string, number>>(KICKED_KEY)) ?? {};
+        blocked[msg.playerId] = Date.now() + KICK_BLOCK_MS;
+        await this.state.storage.put(KICKED_KEY, blocked);
         for (const peer of this.state.getWebSockets()) {
           if ((peer.deserializeAttachment() as Attachment).playerId === msg.playerId) this.send(peer, { type: "kicked" });
         }
