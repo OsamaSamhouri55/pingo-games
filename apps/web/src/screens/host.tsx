@@ -9,6 +9,7 @@ import { fmt } from "../ui";
 import { LobbyMsg, Strings, TopBar } from "./chrome";
 import { PingoHost, usePingoHost } from "../pingo-host";
 import { QrCode } from "../brand";
+import { DevPingoPanel } from "../pingo-host/dev-panel";
 import "../styles/host-lobby.css";
 import { standings } from "../results";
 
@@ -167,6 +168,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
     return (
       <main className="tv tv-game">
         <TopBar t={t} toggle={toggle} status={status} />
+        <DevPingoPanel react={pingo.react} />
         <div className="stack">
           {error && <p className="error card" role="alert">{errorText(t, error)}</p>}
           <GameTable view={game} t={t} lang={lang} send={send} />
@@ -184,6 +186,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
   return (
     <main className="tv tv-lobby">
       <TopBar t={t} toggle={toggle} status={status} />
+      <DevPingoPanel react={pingo.react} />
       <section className="tv-hero">
         <div className="tv-copy">
           <span className="tv-chip">{fmt(t.playersOf, { n: players.length, max: LOBBY_MAX })}</span>

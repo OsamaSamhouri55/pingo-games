@@ -1,0 +1,20 @@
+import type { PingoEvent } from "./index";
+
+// Dev builds only: a row of buttons that fire each Pingo event on the TV, to test the states by hand.
+// import.meta.env.DEV is false in production builds, so nothing renders there.
+const EVENTS: PingoEvent[] = [
+  "playerJoined", "gameStart", "answerCorrect", "teamScored", "answerWrong", "timeUp", "roundWinner", "gameWinner",
+  "timerStart", "timerLow", "timerEnd", "votingStart", "votingEnd", "idleTooLong", "playerActed", "nightStart", "nightEnd",
+];
+
+export function DevPingoPanel({ react }: { react: (event: PingoEvent) => void }) {
+  if (!import.meta.env.DEV) return null;
+  return (
+    <div role="group" aria-label="Pingo events (dev only)"
+      style={{ position: "fixed", insetInlineEnd: 8, insetBlockEnd: 8, zIndex: 50, display: "flex", flexWrap: "wrap", gap: 4, maxWidth: 360, padding: 6, background: "var(--color-surface)", border: "2px solid var(--color-border-strong)", borderRadius: 10 }}>
+      {EVENTS.map((e) => (
+        <button key={e} type="button" onClick={() => react(e)} style={{ fontSize: 11, padding: "3px 6px", minHeight: 0 }}>{e}</button>
+      ))}
+    </div>
+  );
+}
