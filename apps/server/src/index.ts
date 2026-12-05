@@ -13,6 +13,8 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   PUBLIC_ORIGIN?: string;
+  // The commit this Worker was deployed from (set by the deploy workflow, OPS-012).
+  RELEASE?: string;
 }
 
 export default {
@@ -30,9 +32,9 @@ export default {
     if (url.pathname === "/api/health") {
       try {
         const row = await env.DB.prepare("SELECT 1 AS ok").first<{ ok: number }>();
-        return Response.json({ ok: row?.ok === 1, service: "pingo", protocol: PROTOCOL_VERSION, at: Date.now() }, { status: row?.ok === 1 ? 200 : 503 });
+        return Response.json({ ok: row?.ok === 1, service: "pingo", protocol: PROTOCOL_VERSION, release: env.RELEASE ?? "unknown", at: Date.now() }, { status: row?.ok === 1 ? 200 : 503 });
       } catch {
-        return Response.json({ ok: false, service: "pingo", protocol: PROTOCOL_VERSION, at: Date.now() }, { status: 503 });
+        return Response.json({ ok: false, service: "pingo", protocol: PROTOCOL_VERSION, release: env.RELEASE ?? "unknown", at: Date.now() }, { status: 503 });
       }
     }
 
