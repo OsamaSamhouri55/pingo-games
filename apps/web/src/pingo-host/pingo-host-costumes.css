@@ -1,0 +1,12 @@
+/* Costume idle animations (batch 3): they replace only the matching idle motion. Scoped to .pingo-host. */
+@keyframes ph3-nod { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-4deg); } }
+@keyframes ph3-scan { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes ph3-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes ph3-scribble { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes ph3-wobble { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.pingo-host--idle.pingo-host--costume-mafia #head { animation: ph3-nod 4s ease-in-out infinite; }
+.pingo-host--idle.pingo-host--costume-dakheel #arm-right { transform-origin: 152px 160px; animation: ph3-scan 2.6s ease-in-out infinite; }
+.pingo-host--idle.pingo-host--costume-quiz #arm-right { transform-origin: 152px 160px; animation: ph3-bob 1s ease-in-out infinite; }
+.pingo-host--idle.pingo-host--costume-drawing #arm-right { transform-origin: 152px 160px; animation: ph3-scribble 0.5s ease-in-out infinite alternate; }
+.pingo-host--costume-whoami #costume-head { transform-box: fill-box !important; transform-origin: 50% 100%; animation: ph3-wobble 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .pingo-host * { animation: none !important; } }

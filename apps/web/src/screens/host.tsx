@@ -10,6 +10,7 @@ import { LobbyMsg, Strings, TopBar } from "./chrome";
 import { PingoHost, usePingoHost } from "../pingo-host";
 import { QrCode } from "../brand";
 import { DevPingoPanel } from "../pingo-host/dev-panel";
+import { COSTUME_FOR_GAME } from "../pingo-host/costumes";
 import "../styles/host-lobby.css";
 import { standings } from "../results";
 
@@ -176,7 +177,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
         <section className="card tv-players">
           <h2>{t.roomCode}: <span dir="ltr">{code}</span></h2>
           {qr && <QrCode src={qr} alt={joinUrl} size={180} />}
-          <div className="tv-pingo"><PingoHost key={pingo.key} state={pingo.state} height={finished ? 220 : 150} onDone={pingo.back} /></div>
+          <div className="tv-pingo"><PingoHost key={pingo.key} state={pingo.state} height={finished ? 220 : 150} onDone={pingo.back} costume={COSTUME_FOR_GAME[game.game] ?? "none"} /></div>
         </section>
       </main>
     );

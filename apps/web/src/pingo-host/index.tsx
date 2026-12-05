@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import "./pingo-host.css";
 import "./pingo-host-batch2.css";
+import "./pingo-host-costumes.css";
+import { applyCostume, type CostumeId } from "./costumes";
 import idleSvg from "./states/idle.svg?raw";
 import waveSvg from "./states/wave.svg?raw";
 import happySvg from "./states/happy.svg?raw";
@@ -54,9 +56,15 @@ export function prefixDefs(svg: string, prefix: string): string {
 }
 
 // The figure. Decorative: the words on screen say what happened. Remounted (via key) on each change, so the pose restarts.
-export function PingoHost({ state, height = 220, onDone }: { state: PingoState; height?: number; onDone?: () => void }) {
+export function PingoHost({ state, height = 220, onDone, costume = "none" }: { state: PingoState; height?: number; onDone?: () => void; costume?: CostumeId }) {
   const instance = useId().replace(/[^a-zA-Z0-9]/g, "");
   const markup = useMemo(() => prefixDefs(SVG[state], instance), [state, instance]);
+  const ref = useRef<HTMLDivElement>(null);
+  // The costume is a layer on the state's drawing; it is applied after each render, so it follows every state.
+  useLayoutEffect(() => {
+    const svg = ref.current?.querySelector("svg");
+    if (svg) applyCostume(svg, costume, state);
+  }, [markup, costume, state]);
   useEffect(() => {
     if (!REACTION_STATES.has(state) || state === "cheer" || !onDone) return;
     const t = window.setTimeout(onDone, REACTION_MS);
@@ -64,7 +72,8 @@ export function PingoHost({ state, height = 220, onDone }: { state: PingoState; 
   }, [state, onDone]);
   return (
     <div
-      className={`pingo-host pingo-host--${state}`}
+      ref={ref}
+      className={`pingo-host pingo-host--${state} pingo-host--costume-${costume}`}
       aria-hidden="true"
       style={{ height, width: Math.round(height * 0.8) }}
       dangerouslySetInnerHTML={{ __html: markup }}
