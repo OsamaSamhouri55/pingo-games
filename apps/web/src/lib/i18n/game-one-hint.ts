@@ -13,7 +13,7 @@ export const ONE_HINT_STRINGS = {
     ohWord: "الكلمة",
     ohGiveClue: "كلمة واحدة بلا مسافات",
     ohSent: "أرسلت تلميحك",
-    ohWaitClues: "انتظروا التلميحات…",
+    ohWaitClues: "انتظر التلميحات…",
     ohReveal: "اعرض التلميحات",
     ohGuessPh: "اكتب تخمينك",
     ohGuess: "خمّن",

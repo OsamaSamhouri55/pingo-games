@@ -21,7 +21,7 @@ export const CHARADES_STRINGS = {
     chHintShown: "التلميح: الحرف الأول «{letter}»",
     chRounds: "عدد الجولات",
     chGuessing: "الفريق يخمّن",
-    chWait: "انتظروا دوركم",
+    chWait: "انتظر دورك",
   },
   en: {
     charades: "Charades",
