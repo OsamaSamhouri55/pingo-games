@@ -1,4 +1,4 @@
-import type { ServerMessage } from "@pingo/shared";
+import { PROTOCOL_VERSION, type ServerMessage } from "@pingo/shared";
 
 export type Status = "connecting" | "open" | "closed";
 
@@ -38,7 +38,7 @@ export function connectRoom(
     window.clearTimeout(pongTimer);
     if (ws) detach(ws);
     onStatus("connecting");
-    const socket = new WebSocket(`${base}/ws/${roomCode}`);
+    const socket = new WebSocket(`${base}/ws/${roomCode}?v=${PROTOCOL_VERSION}`);
     ws = socket;
     socket.onopen = () => {
       attempt = 0;

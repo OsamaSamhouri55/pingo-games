@@ -1,4 +1,4 @@
-import { RoomCode } from "@pingo/shared";
+import { PROTOCOL_VERSION, RoomCode } from "@pingo/shared";
 export { Room } from "./room";
 export { LoginLimiter } from "./login-limiter";
 import { currentUser, handleAccount } from "./accounts";
@@ -29,9 +29,9 @@ export default {
     if (url.pathname === "/api/health") {
       try {
         const row = await env.DB.prepare("SELECT 1 AS ok").first<{ ok: number }>();
-        return Response.json({ ok: row?.ok === 1, service: "pingo", at: Date.now() }, { status: row?.ok === 1 ? 200 : 503 });
+        return Response.json({ ok: row?.ok === 1, service: "pingo", protocol: PROTOCOL_VERSION, at: Date.now() }, { status: row?.ok === 1 ? 200 : 503 });
       } catch {
-        return Response.json({ ok: false, service: "pingo", at: Date.now() }, { status: 503 });
+        return Response.json({ ok: false, service: "pingo", protocol: PROTOCOL_VERSION, at: Date.now() }, { status: 503 });
       }
     }
 
@@ -46,6 +46,9 @@ export default {
     }
     const match = url.pathname.match(/^\/ws\/([A-Za-z0-9]{4})$/);
     if (match) {
+      // A client newer than this Worker is refused, so it reconnects after the Worker is updated (OPS-003).
+      const v = url.searchParams.get("v");
+      if (v !== null && Number(v) > PROTOCOL_VERSION) return Response.json({ error: "upgrade_required", protocol: PROTOCOL_VERSION }, { status: 426 });
       const code = RoomCode.safeParse(match[1].toUpperCase());
       if (!code.success) return new Response("Bad room code", { status: 400 });
       // Guests can play (PLAN section 2): without a session the room gets no account id, and their guest token is their seat.

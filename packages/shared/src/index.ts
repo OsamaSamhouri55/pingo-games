@@ -20,6 +20,10 @@ export type StartGameId = (typeof START_GAME_IDS)[number];
 export const GAME_IDS = [...START_GAME_IDS, "mafiaApp"] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
+// The WebSocket protocol version (OPS-003). The client sends it on connect; a Worker refuses a client newer than itself,
+// so a Pages build that outruns the Worker reconnects instead of breaking silently. Bump it only for breaking changes.
+export const PROTOCOL_VERSION = 1;
+
 // Client -> server messages (PLAN.md section 3).
 // The longest display name anyone can have or join with. Registration, join and the server all use this (OPS-015).
 export const MAX_NAME = 20;
