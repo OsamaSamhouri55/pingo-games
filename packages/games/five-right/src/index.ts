@@ -45,7 +45,7 @@ export type SetupResult = { ok: true; state: FiveState } | { ok: false; error: "
 
 export function setup(players: { id: string; name: string }[], config: FiveConfig, rng: Rng, now: number, avoid: ReadonlySet<string> = new Set()): SetupResult {
   if (players.length < 2) return { ok: false, error: "too_few_players" };
-  const teams = makeTeams(players.map((p) => p.id), Math.min(config.teams, players.length), rng).map((t, i) => ({ id: t.id, name: `الفريق ${i + 1}`, members: t.members, colour: i, score: 0 }));
+  const teams = makeTeams(players.map((p) => p.id), Math.min(config.teams, players.length), rng).map((t, i) => ({ id: t.id, name: `team:${i + 1}`, members: t.members, colour: i, score: 0 }));
   if (teams.length < 2) return { ok: false, error: "too_few_players" };
   const prompts = unseenFirst(PROMPTS, promptKey, seenPromptKeys(avoid), rng).slice(0, config.prompts);
   return { ok: true, state: { config, players, teams, prompts, index: 0, found: {}, log: [], endsAt: now + config.seconds * 1000, stage: "playing" } };

@@ -100,6 +100,10 @@ export function Reveal({ hiddenLabel, hideLabel, children }: { hiddenLabel: stri
 
 export const fmt = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
 
+// A team name: a default team is stored as "team:N" and shown in the viewer's language; a name typed by the host is shown as typed (QA-011).
+export const showTeam = (name: string | undefined, t: { teamDefault: string }) =>
+  name?.startsWith("team:") ? fmt(t.teamDefault, { n: name.slice(5) }) : name ?? "";
+
 // Option cards (host settings, brief Screen 1): a label row, then a grid of cards. The chosen card shows a tick and is
 // announced as pressed. Icons come from public/host/icons.
 export interface OptionItem<T extends string> { value: T; title: string; sub?: string; icon?: string }

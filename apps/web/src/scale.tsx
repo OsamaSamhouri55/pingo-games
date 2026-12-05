@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale";
 import type { STRINGS } from "./lib/i18n";
-import { fmt, useCountdown } from "./ui";
+import { fmt, useCountdown, showTeam } from "./ui";
 
 // المقياس (The Scale): a secret target on a line between two words. The giver says a clue; both teams place a marker.
 
@@ -38,7 +38,7 @@ export function ScaleTable({ view: v, t, lang, send }: { view: ScaleHostView; t:
     else if (v.hint === null && v.hintAt > 0 && left <= v.endsAt - v.hintAt && sentHint.current !== v.endsAt) { sentHint.current = v.endsAt; act("hint"); }
   });
   const words = v.spectrum ? (lang === "en" ? v.spectrum.en : v.spectrum.ar) : (["", ""] as [string, string]);
-  const teamName = (id: string) => v.teams.find((x) => x.id === id)?.name ?? "";
+  const teamName = (id: string) => showTeam(v.teams.find((x) => x.id === id)?.name, t);
   const colourOf = (id: string) => COLOURS[v.teams.find((x) => x.id === id)?.colour ?? 0];
   return (
     <section className="stack">
@@ -95,7 +95,7 @@ export function ScalePhone({ view: v, t, lang, send }: { view: ScalePlayerView; 
   const me = v.teams.find((x) => x.id === v.me.teamId);
   const words = v.spectrum ? (lang === "en" ? v.spectrum.en : v.spectrum.ar) : (["", ""] as [string, string]);
   const [position, setPosition] = useState(50);
-  if (v.done) return <p className="card big">🏆 {v.winners.length === 1 ? v.teams.find((x) => x.id === v.winners[0])?.name : "—"}</p>;
+  if (v.done) return <p className="card big">🏆 {v.winners.length === 1 ? showTeam(v.teams.find((x) => x.id === v.winners[0])?.name, t) : "—"}</p>;
 
   const reveal = v.reveal;
   const myMark = reveal && me ? reveal.marks.find((m) => m.teamId === me.id) : undefined;

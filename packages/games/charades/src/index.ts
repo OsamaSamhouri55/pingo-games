@@ -43,7 +43,7 @@ export type SetupResult = { ok: true; state: CharadesState } | { ok: false; erro
 
 export function setup(players: { id: string; name: string }[], config: CharadesConfig, rng: Rng, avoid: ReadonlySet<string> = new Set()): SetupResult {
   if (players.length < TEAM_COUNT) return { ok: false, error: "too_few_players" };
-  const teams = makeTeams(players.map((p) => p.id), TEAM_COUNT, rng).map((t, i) => ({ id: t.id, name: `الفريق ${i + 1}`, members: t.members, colour: i, score: 0 }));
+  const teams = makeTeams(players.map((p) => p.id), TEAM_COUNT, rng).map((t, i) => ({ id: t.id, name: `team:${i + 1}`, members: t.members, colour: i, score: 0 }));
   return {
     ok: true,
     state: {
