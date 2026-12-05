@@ -1,0 +1,8 @@
+/* Top bar on phones (redesign, page 01): the account pill shows the avatar letter only. The name stays for screen
+   readers (visually hidden, not removed). */
+.session-avatar { display: none; }
+@media (max-width: 480px) {
+  .topbar .session { gap: 8px; }
+  .topbar .session-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .topbar .session-avatar { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); font-weight: 800; }
+}

@@ -2,6 +2,9 @@ import { placeOf, type Standing } from "@pingo/shared";
 import { useEffect, useState } from "react";
 import { generateRoomCode, RoomCode } from "@pingo/shared";
 import { Strings, TopBar, go } from "./chrome";
+import { PingoHost } from "../pingo-host";
+import { GAMES } from "../lib/games-catalog";
+import "../styles/home.css";
 
 // Delete my data: the player must type DELETE first. Finished games stay in the history without the account link.
 export function DeleteData({ t }: { t: Strings }) {
@@ -66,11 +69,20 @@ export function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggl
   };
   // Saved games use the internal id "mafiaApp" for the app-narrated Mafia, which shares the Mafia name (BIZ-005).
   const gameName = (id: string) => (t as unknown as Record<string, string>)[id === "mafiaApp" ? "mafia" : id] ?? id;
+  // The game's cover from the catalog (the same picture as the game library).
+  const coverOf = (id: string) => {
+    const cover = GAMES.find((x) => x.id === (id === "mafiaApp" ? "mafia" : id))?.cover;
+    return cover ? `/covers/${cover}.svg` : null;
+  };
   return (
-    <main className="shell">
+    <main className="shell home">
       <TopBar t={t} toggle={toggle} />
       <div className="stack">
-        <h2 className="home-title">{t.homeTitle}</h2>
+        <div className="home-hero">
+          <PingoHost state="wave" height={180} />
+          <h2 className="home-title">{t.homeTitle}</h2>
+          <p className="home-sub">{t.homeSub}</p>
+        </div>
         <button className="primary" onClick={() => go(`/host/${generateRoomCode()}`)}>{t.newRoom}</button>
         <div className="card stack">
           <label htmlFor="code">{t.enterCode}</label>
@@ -91,6 +103,7 @@ export function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggl
             return (
               <div key={g.id} className="saved-item">
                 <button className="saved-row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : g.id)}>
+                  {coverOf(g.game) && <img className="saved-cover" src={coverOf(g.game) ?? ""} alt="" width={56} height={56} />}
                   <span>{gameName(g.game)}</span>
                   <span className="muted">{g.endedAt ? new Date(g.endedAt).toLocaleDateString(lang === "ar" ? "ar" : "en") : ""}</span>
                 </button>
