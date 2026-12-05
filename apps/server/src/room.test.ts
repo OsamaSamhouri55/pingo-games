@@ -1,6 +1,6 @@
 // QA-010: the room (live game intents and host permissions) had no automated test. These cover joining, seats, host
 // permissions and actions before a game starts, against the real Room class on a storage stand-in.
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { Room } from "./room";
 
 class FakeSocket {
@@ -109,3 +109,31 @@ describe("room: joining, seats and host permissions (QA-010)", () => {
     expect(JSON.stringify(store.get("lobby"))).toBe(lobbyBefore);
   });
 });
+
+describe("kick block (BIZ-017)", () => {
+  it("a kicked account cannot rejoin for 10 minutes, and can after that", async () => {
+    const { store, connect, send } = makeRoom();
+    const host = connect();
+    await send(host, { type: "join", name: "Ali" });
+    const saraSocket = connect("acct-sara");
+    await send(saraSocket, { type: "join", name: "Sara" });
+    const saraSeat = helloOf(saraSocket).playerId;
+    await send(host, { type: "host", command: "kick", playerId: saraSeat });
+    const now = Date.now();
+    const spy = vi.spyOn(Date, "now");
+    try {
+      const again = connect("acct-sara");
+      spy.mockReturnValue(now + 60_000);
+      await send(again, { type: "join", name: "Sara" });
+      expect(again.sent.find((m) => (m as { message?: string }).message === "kicked_recently")).toBeDefined();
+      const later = connect("acct-sara");
+      spy.mockReturnValue(now + 11 * 60_000);
+      await send(later, { type: "join", name: "Sara" });
+      expect(helloOf(later)).toBeDefined();
+    } finally {
+      spy.mockRestore();
+    }
+    expect(store.has(KICKED_KEY_TEST)).toBe(true);
+  });
+});
+const KICKED_KEY_TEST = "kickedUntil";
