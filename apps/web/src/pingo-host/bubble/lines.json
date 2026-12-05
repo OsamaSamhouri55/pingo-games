@@ -1,0 +1,168 @@
+{
+  "_note": "Pingo's speech-bubble lines. Arabic is written in a light Jordanian dialect; English lines are written for English speakers, not translated word for word. {name} = the player's name. Pick one line at random and don't repeat the last line used for the same event. Roast lines (wrong answer, last seconds, time up) tease the answer or the clock, never the person: no names, no looks, no insults. They are written so they work for a boy or a girl and for a group.",
+  "playerJoined": {
+    "ar": [
+      "أهلين {name}!",
+      "يا هلا يا هلا بـ{name}!",
+      "نوّرت يا {name}!",
+      "أهلين {name}! الشاي على النار",
+      "نوّرت يا {name}، القهوة جاهزة"
+    ],
+    "en": [
+      "Hey {name}!",
+      "Welcome in!",
+      "Look who's here!",
+      "{name} is in!",
+      "Welcome {name}! The kettle's on",
+      "Hey {name}, the coffee's ready"
+    ]
+  },
+  "gameStart": {
+    "ar": [
+      "يلا نبلّش!",
+      "جاهزين؟ يلا!",
+      "بسم الله، بلّشنا!",
+      "يلا نبلّش… والشاي بعدين",
+      "جيبوا البزر، بلّشنا!"
+    ],
+    "en": [
+      "Let's go!",
+      "Ready? Let's play!",
+      "Here we go!",
+      "Let's start… tea comes later",
+      "Grab the snacks, we're on!"
+    ]
+  },
+  "answerCorrect": {
+    "ar": [
+      "يا سلام!",
+      "صح عليك!",
+      "عاش!",
+      "إجابة ولا أحلى!",
+      "يا سلام! إلك كاسة شاي",
+      "عاش! إلك صحن كنافة"
+    ],
+    "en": [
+      "Nice one!",
+      "Spot on!",
+      "Nailed it!",
+      "That's it!",
+      "Nice! That earns a cup of tea",
+      "Yes! Kunafa's on me"
+    ]
+  },
+  "answerWrong": {
+    "ar": [
+      "لا لا لا… مين علّمك هالإجابة؟",
+      "هاي الإجابة ضايعة، بدها خريطة",
+      "قريبة… من سؤال تاني",
+      "خلّيها بيننا، ما حدا شاف",
+      "شاطر بس غلط",
+      "هاي الإجابة بدها كاسة شاي وتفكير",
+      "هاي بدها فنجان قهوة كمان"
+    ],
+    "en": [
+      "Smart… but wrong.",
+      "Who taught you that?",
+      "Close… to a different question.",
+      "Let's pretend that didn't happen.",
+      "Confidence: 10. Answer: 0.",
+      "That answer needs a cup of tea first",
+      "That one needs a coffee too"
+    ]
+  },
+  "timeUp": {
+    "ar": [
+      "خلص الوقت… وانتو لسّا بتفكّروا!",
+      "الوقت راح وما ودّعكم",
+      "نمتوا؟ الوقت خلص!",
+      "طار الوقت… زي الراتب آخر الشهر",
+      "خلص الوقت… والشاي برد",
+      "طوّلتوا… المنسف برد!"
+    ],
+    "en": [
+      "Time's up! Were you napping?",
+      "And… the clock wins.",
+      "Time flew. You didn't.",
+      "Too slow! Next round, maybe.",
+      "Time's up… and the tea's cold",
+      "Too slow… the mansaf got cold!"
+    ]
+  },
+  "timerLow": {
+    "ar": [
+      "يلا! الوقت مش رح يستنّاكم",
+      "خمس ثواني… ولسّا بتفكّروا؟",
+      "الساعة بتضحك عليكم!",
+      "الحقوا قبل ما أنام",
+      "نعمل شاي ونستنّى؟",
+      "خلّصوا قبل ما يبرد الشاي!"
+    ],
+    "en": [
+      "Tick tock, folks!",
+      "Five seconds… still thinking?",
+      "The clock is laughing at you!",
+      "Hurry, before I fall asleep!",
+      "Should I make tea while we wait?",
+      "Finish before the tea gets cold!"
+    ]
+  },
+  "votingStart": {
+    "ar": [
+      "مين برأيكم؟",
+      "خلّينا نفكّر…",
+      "صوّتوا يا جماعة",
+      "فكّروا على رواق، الشاي جاي"
+    ],
+    "en": [
+      "Who do you think?",
+      "Hmm, let's think…",
+      "Time to vote",
+      "Take your time, the tea's coming"
+    ]
+  },
+  "idleTooLong": {
+    "ar": [
+      "وينكم يا جماعة؟",
+      "نمنا ولا شو؟",
+      "يلا، حدا يتحرّك!",
+      "أعمل كمان إبريق شاي؟",
+      "خلص البزر وانتو لسّا ما تحرّكتوا"
+    ],
+    "en": [
+      "Hello? Anyone?",
+      "Did we fall asleep?",
+      "Come on, someone move!",
+      "Shall I make another pot?",
+      "We ran out of snacks waiting for you"
+    ]
+  },
+  "nightStart": {
+    "ar": [
+      "إجا الليل… غمّضوا عيونكم",
+      "تصبحوا على خير… يمكن",
+      "تصبحوا على خير… والشاي الصبح"
+    ],
+    "en": [
+      "Night falls… close your eyes",
+      "Good night… maybe",
+      "Good night… tea in the morning"
+    ]
+  },
+  "winner": {
+    "ar": [
+      "مبروك!",
+      "أبطال!",
+      "ألف مبروك يا {name}!",
+      "الفوز إلكم!",
+      "مبروك! الكنافة على حساب الخسرانين"
+    ],
+    "en": [
+      "Congrats!",
+      "Champions!",
+      "Well done, {name}!",
+      "You did it!",
+      "Congrats! The losers are buying kunafa"
+    ]
+  }
+}

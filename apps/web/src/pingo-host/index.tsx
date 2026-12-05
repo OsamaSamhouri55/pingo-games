@@ -4,6 +4,7 @@ import "./pingo-host-batch2.css";
 import "./pingo-host-costumes.css";
 import { applyCostume, type CostumeId } from "./costumes";
 import { playSound, startTicks, stopTicks, type SoundName } from "./sound";
+import { pickLine, PingoBubble, type BubbleKey } from "./bubble";
 import idleSvg from "./states/idle.svg?raw";
 import waveSvg from "./states/wave.svg?raw";
 import happySvg from "./states/happy.svg?raw";
@@ -46,6 +47,14 @@ const SOUND_FOR: Partial<Record<PingoEvent, SoundName>> = {
   playerJoined: "join", gameStart: "join", answerCorrect: "correct", answerWrong: "wrong", timeUp: "timeup",
   roundWinner: "winner", gameWinner: "winner",
 };
+// The speech line for each event (lines.json). Events not listed here say nothing.
+const BUBBLE_FOR: Partial<Record<PingoEvent, BubbleKey>> = {
+  playerJoined: "playerJoined", gameStart: "gameStart", answerCorrect: "answerCorrect", answerWrong: "answerWrong",
+  timeUp: "timeUp", timerLow: "timerLow", votingStart: "votingStart", idleTooLong: "idleTooLong", nightStart: "nightStart",
+  roundWinner: "winner", gameWinner: "winner",
+};
+const BUBBLE_GAP_MS = 3000;   // at most one bubble every 3 s; events in between still animate Pingo
+const BUBBLE_MS = 2200;       // shown for about 2.2 s, then it fades out
 // Several reactions in the same moment play one, not one each.
 const DEBOUNCE_MS = 400;
 
@@ -89,7 +98,7 @@ export function PingoHost({ state, height = 220, onDone, costume = "none" }: { s
 
 // The controller. Two layers: a continuous base state (waiting, tense, think, bored, sleep, or idle) and a reaction
 // that plays on top of it. When a reaction ends, the base state that is still active comes back.
-export function usePingoHost() {
+export function usePingoHost(lang: "ar" | "en" = "ar") {
   const [base, setBase] = useState<ContinuousState>("idle");
   const [overlay, setOverlay] = useState<ReactionState | null>(null);
   const [nonce, setNonce] = useState(0);
@@ -123,7 +132,31 @@ export function usePingoHost() {
     }
   }, [go, pushRest, popRest]);
 
-  const react = useCallback((event: PingoEvent) => {
+  // The speech bubble: one at a time, rate limited, in the app's language (the lang passed in).
+  const [bubble, setBubble] = useState<{ text: string; id: number; leaving: boolean } | null>(null);
+  const lastBubble = useRef(0);
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  const bubbleTimers = useRef<number[]>([]);
+  const say = useCallback((event: PingoEvent, name?: string) => {
+    const key = BUBBLE_FOR[event];
+    if (!key) return;
+    const now = Date.now();
+    if (now - lastBubble.current < BUBBLE_GAP_MS) return;
+    const text = pickLine(key, langRef.current, name);
+    if (!text) return;
+    lastBubble.current = now;
+    bubbleTimers.current.forEach((t) => window.clearTimeout(t));
+    setBubble({ text, id: now, leaving: false });
+    bubbleTimers.current = [
+      window.setTimeout(() => setBubble((b) => (b ? { ...b, leaving: true } : b)), BUBBLE_MS - 300),
+      window.setTimeout(() => setBubble(null), BUBBLE_MS),
+    ];
+  }, []);
+  useEffect(() => () => bubbleTimers.current.forEach((t) => window.clearTimeout(t)), []);
+
+  const react = useCallback((event: PingoEvent, name?: string) => {
+    say(event, name);
     const sound = SOUND_FOR[event];
     if (sound) playSound(sound);
     if (!REACTION_FOR[event]) { continuous(event); return; }
@@ -136,7 +169,7 @@ export function usePingoHost() {
       const r = e ? REACTION_FOR[e] : undefined;
       if (r) play(r);
     }, DEBOUNCE_MS);
-  }, [continuous, play]);
+  }, [continuous, play, say]);
 
   // A reaction ends: PingoHost calls this after REACTION_MS. The base state that is still active shows again.
   const back = useCallback(() => setOverlay(null), []);
@@ -148,5 +181,5 @@ export function usePingoHost() {
   useEffect(() => () => { if (debounce.current !== undefined) window.clearTimeout(debounce.current); }, []);
 
   const state: PingoState = overlay ?? base;
-  return { state, key: `${state}-${nonce}`, nonce, react, back, hold, reset };
+  return { state, key: `${state}-${nonce}`, nonce, react, back, hold, reset, bubble };
 }

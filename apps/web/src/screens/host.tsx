@@ -8,6 +8,7 @@ import { GameSetup, GameTable } from "../games";
 import { fmt } from "../ui";
 import { LobbyMsg, Strings, TopBar } from "./chrome";
 import { PingoHost, usePingoHost } from "../pingo-host";
+import { PingoBubble } from "../pingo-host/bubble";
 import { QrCode } from "../brand";
 import { DevPingoPanel } from "../pingo-host/dev-panel";
 import { COSTUME_FOR_GAME } from "../pingo-host/costumes";
@@ -81,7 +82,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
   const me = useMemo(screenId, []);
   const joinUrl = `${location.origin}/join/${code}`;
   // Pingo, the host mascot: reacts to events from this screen only (see pingo-host).
-  const pingo = usePingoHost();
+  const pingo = usePingoHost(lang);
   // Browsers block sound until the page is touched: the host's first press unlocks it.
   useEffect(() => {
     const unlock = () => unlockSound();
@@ -89,6 +90,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
     return () => document.removeEventListener("pointerdown", unlock);
   }, []);
   const seenPlayers = useRef(0);
+  const seenIds = useRef<Set<string>>(new Set());
   const seenGame = useRef(false);
   const seenQuestion = useRef<{ id: string; stage: string } | null>(null);
   const finished = !!game && standings(game) !== null;   // the results (Podium) are showing
@@ -163,7 +165,10 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
   useEffect(() => {
     const c = connectRoom(wsBase(), code, (m) => {
       if (m.type === "lobby") {
-        if (m.players.length > seenPlayers.current) pingo.react("playerJoined");
+        // Pingo says hello to the newest player (their name is in the line when it fits).
+        const fresh = m.players.filter((p) => !seenIds.current.has(p.playerId));
+        seenIds.current = new Set(m.players.map((p) => p.playerId));
+        if (fresh.length > 0) pingo.react("playerJoined", fresh[fresh.length - 1].name);
         seenPlayers.current = m.players.length;
         setLobby(m);
       }
@@ -193,7 +198,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
         <section className="card tv-players">
           <h2>{t.roomCode}: <span dir="ltr">{code}</span></h2>
           {qr && <QrCode src={qr} alt={joinUrl} size={180} />}
-          <div className="tv-pingo"><PingoHost key={pingo.key} state={pingo.state} height={finished ? 220 : 150} onDone={pingo.back} costume={COSTUME_FOR_GAME[game.game] ?? "none"} /></div>
+          <div className="tv-pingo"><div className="pingo-bubble-slot">{pingo.bubble && <PingoBubble text={pingo.bubble.text} leaving={pingo.bubble.leaving} />}</div><PingoHost key={pingo.key} state={pingo.state} height={finished ? 220 : 150} onDone={pingo.back} costume={COSTUME_FOR_GAME[game.game] ?? "none"} /></div>
         </section>
       </main>
     );
@@ -214,7 +219,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
           <div className="tv-code-tiles" dir="ltr" lang="en" role="group" aria-label={t.roomCode}>
             {[...code].map((c, i) => <span key={i} className="tv-tile">{c}</span>)}
           </div>
-          <div className="tv-pingo"><PingoHost key={pingo.key} state={pingo.state} height={220} onDone={pingo.back} /></div>
+          <div className="tv-pingo"><div className="pingo-bubble-slot">{pingo.bubble && <PingoBubble text={pingo.bubble.text} leaving={pingo.bubble.leaving} />}</div><PingoHost key={pingo.key} state={pingo.state} height={220} onDone={pingo.back} /></div>
         </div>
         {qr && (
           <figure className="qr-card">

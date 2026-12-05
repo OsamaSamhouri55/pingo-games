@@ -49,7 +49,7 @@
 
 /* Placement on the TV: inside the layout (the lobby's copy column, the game's room-code card), so it never covers
    a timer, score, button or QR code. It ignores pointer input, so it cannot block a tap. */
-.tv-pingo { display: flex; justify-content: center; margin-block-start: 12px; pointer-events: none; }
+.tv-pingo { display: flex; flex-direction: column; align-items: center; margin-block-start: 12px; pointer-events: none; }
 
 /* Reduced motion: each state is shown as its static pose. */
 @media (prefers-reduced-motion: reduce) {
