@@ -247,9 +247,10 @@ export function act(state: SJState, actor: string, isHost: boolean, action: stri
       if (!isHost || s.round !== "board" || c || !b || typeof ci !== "number" || typeof ri !== "number") break;
       const cell = b.cells[ci]?.[ri];
       if (!cell || cell.used) break;
-      const doubled = cell.double || !!s.armedDouble;
+      // A double cell is worth twice; a ×2 armed before the pick doubles again, so the two stack to four times.
+      const multiplier = (cell.double ? 2 : 1) * (s.armedDouble ? 2 : 1);
       s.armedDouble = false;
-      s.current = fresh(cell.qid, cell.value * (doubled ? 2 : 1), doubled, ctx.now, { teamId: s.teams[b.turn].id, playerId: null }, s.config.answerSeconds, [ci, ri]);
+      s.current = fresh(cell.qid, cell.value * multiplier, multiplier > 1, ctx.now, { teamId: s.teams[b.turn].id, playerId: null }, s.config.answerSeconds, [ci, ri]);
       ok = true;
       break;
     }

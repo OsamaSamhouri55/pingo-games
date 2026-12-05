@@ -269,12 +269,20 @@ describe("lifelines (board round)", () => {
     const armed = host(toBoard(), "lifeline", { kind: "double" });
     expect(act(armed, "x", true, "lifeline", { kind: "double" }, ctx)).toBeNull();
   });
-  it("a cell that is already a double cell is not doubled again", () => {
+  it("×2 on a double cell stacks to four times the base value", () => {
     const s = toBoard();
     const ci = s.board!.cells.findIndex((col) => col.some((c) => c.double));
     const ri = s.board!.cells[ci].findIndex((c) => c.double);
     const armed = host(s, "lifeline", { kind: "double" });
     const picked = host(armed, "pick", { category: ci, row: ri });
+    expect(picked.current!.value).toBe(s.board!.cells[ci][ri].value * 4);
+    expect(hostView(picked).armedDouble).toBe(false);
+  });
+  it("a double cell picked without ×2 is worth twice its base value", () => {
+    const s = toBoard();
+    const ci = s.board!.cells.findIndex((col) => col.some((c) => c.double));
+    const ri = s.board!.cells[ci].findIndex((c) => c.double);
+    const picked = host(s, "pick", { category: ci, row: ri });
     expect(picked.current!.value).toBe(s.board!.cells[ci][ri].value * 2);
   });
   it("each lifeline is once per team, host only, and Run and Call only while answering", () => {
