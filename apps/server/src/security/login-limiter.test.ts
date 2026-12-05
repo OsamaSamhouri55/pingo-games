@@ -107,4 +107,11 @@ describe("login limiter", () => {
     }
     expect(last).toBe(429);
   });
+
+  // QA-003: five wrong passwords from five other networks must not lock the owner out on a sixth network.
+  it("five wrong passwords from five other networks do not lock the owner on a fresh network", async () => {
+    const env = { DB: d1Fake().db, LIMITER: fakeLimiter().LIMITER };
+    for (let i = 0; i < 5; i++) await login(env, `203.0.113.${40 + i}`, "frank_1");
+    expect((await login(env, "198.51.100.50", "frank_1"))!.status).toBe(401);
+  });
 });
