@@ -110,7 +110,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
           <span className="tv-chip">{fmt(t.playersOf, { n: players.length, max: LOBBY_MAX })}</span>
           <h2 className="tv-headline">{t.lobbyHeadline}</h2>
           <p className="tv-sub">{t.lobbySub}</p>
-          <div className="tv-code-tiles" dir="ltr" aria-label={t.roomCode}>
+          <div className="tv-code-tiles" dir="ltr" lang="en" role="group" aria-label={t.roomCode}>
             {[...code].map((c, i) => <span key={i} className="tv-tile">{c}</span>)}
           </div>
         </div>
@@ -131,7 +131,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
             <span className="name">{p.name}</span>
             {p.playerId === lobby?.hostId && <span className="tag">{t.hostBadge}</span>}
             {!p.connected && <span className="tag">{t.offline}</span>}
-            <button className="ghost small-btn" onClick={() => conn.current?.send({ type: "host", command: "kick", playerId: p.playerId })}>{t.kick}</button>
+            <button className="ghost small-btn" aria-label={fmt(t.kickName, { name: p.name })} onClick={() => conn.current?.send({ type: "host", command: "kick", playerId: p.playerId })}>{t.kick}</button>
           </div>
         ))}
       </section>

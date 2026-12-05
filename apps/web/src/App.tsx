@@ -25,6 +25,13 @@ export function App() {
   useEffect(() => {
     identify(typeof me === "object" ? { id: me.id, displayName: me.displayName } : undefined);
   }, [me]);
+  // The page title names the screen, so tabs and screen readers can tell app screens apart (A11Y-022).
+  // The landing and privacy pages set their own titles.
+  useEffect(() => {
+    if (path === "/" || path === "/en" || path.endsWith("/privacy")) return;
+    const room = path.match(/^\/(host|join)\/([A-Za-z0-9]{4})$/);
+    document.title = room ? `${t.appName} · ${room[2].toUpperCase()}` : t.appName;
+  }, [path, lang, t.appName]);
   // Old test links (?room=ABCD) go to the join page.
   useEffect(() => {
     const legacy = new URLSearchParams(location.search).get("room");

@@ -56,9 +56,10 @@ export function TopBar({ t, toggle, status }: { t: Strings; toggle: () => void; 
         <ThemeButton t={t} />
         {/* Language: a two-segment control; the active one is shown filled. */}
         <div className="seg" role="group" aria-label={t.langLabel}>
-          <button className={`seg-btn ${t.appName === "Pingo" ? "on" : ""}`} aria-pressed={t.appName === "Pingo"}
+          {/* Each button names its language, so a screen reader says the language, not the letters (A11Y-017). */}
+          <button className={`seg-btn ${t.appName === "Pingo" ? "on" : ""}`} aria-pressed={t.appName === "Pingo"} lang="en" aria-label="English"
             onClick={() => t.appName !== "Pingo" && toggle()}>EN</button>
-          <button className={`seg-btn ${t.appName !== "Pingo" ? "on" : ""}`} aria-pressed={t.appName !== "Pingo"}
+          <button className={`seg-btn ${t.appName !== "Pingo" ? "on" : ""}`} aria-pressed={t.appName !== "Pingo"} lang="ar" aria-label="العربية"
             onClick={() => t.appName === "Pingo" && toggle()}>ع</button>
         </div>
       </div>
