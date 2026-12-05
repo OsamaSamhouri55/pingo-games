@@ -13,6 +13,8 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   PUBLIC_ORIGIN?: string;
+  // The commit this Worker was deployed from (set by the deploy workflow, OPS-012).
+  RELEASE?: string;
 }
 
 export default {
@@ -30,9 +32,9 @@ export default {
     if (url.pathname === "/api/health") {
       try {
         const row = await env.DB.prepare("SELECT 1 AS ok").first<{ ok: number }>();
-        return Response.json({ ok: row?.ok === 1, service: "pingo", protocol: PROTOCOL_VERSION, at: Date.now() }, { status: row?.ok === 1 ? 200 : 503 });
+        return Response.json({ ok: row?.ok === 1, service: "pingo", protocol: PROTOCOL_VERSION, release: env.RELEASE ?? "unknown", at: Date.now() }, { status: row?.ok === 1 ? 200 : 503 });
       } catch {
-        return Response.json({ ok: false, service: "pingo", protocol: PROTOCOL_VERSION, at: Date.now() }, { status: 503 });
+        return Response.json({ ok: false, service: "pingo", protocol: PROTOCOL_VERSION, release: env.RELEASE ?? "unknown", at: Date.now() }, { status: 503 });
       }
     }
 
@@ -54,19 +56,20 @@ export default {
       const v = url.searchParams.get("v");
       if (v !== null && Number(v) > PROTOCOL_VERSION) return Response.json({ error: "upgrade_required", protocol: PROTOCOL_VERSION }, { status: 426 });
       const code = RoomCode.safeParse(match[1].toUpperCase());
-      if (!code.success) return new Response("Bad room code", { status: 400 });
+      if (!code.success) return Response.json({ error: "bad_room_code" }, { status: 400 });
       // Only this site may open a room socket. A browser always sends Origin on a WebSocket; a request without one is not a browser (SEC-011).
       // The check applies to the live site (an https origin). Local development goes through the Vite proxy, which rewrites Origin,
       // so a plain http origin is not checked there.
       const origin = request.headers.get("origin");
       const live = !env.PUBLIC_ORIGIN || env.PUBLIC_ORIGIN.startsWith("https://");
-      if (live && origin && origin !== "https://pingoapp.me" && origin !== env.PUBLIC_ORIGIN) return new Response("Forbidden origin", { status: 403 });
+      if (live && origin && origin !== "https://pingoapp.me" && origin !== env.PUBLIC_ORIGIN) return Response.json({ error: "forbidden_origin" }, { status: 403 });
       // Guests can play (PLAN section 2): without a session the room gets no account id, and their guest token is their seat.
       // Any x-user-id the client sent is dropped first, so only the Worker's own session check can set it (BIZ-001, SEC-012).
       const user = await currentUser(env, request);
       const id = env.ROOM.idFromName(code.data);
       const headers = new Headers(request.headers);
       headers.set("x-room-code", code.data);
+      headers.set("x-protocol", String(v ?? 1));
       headers.delete("x-user-id");
       if (user) headers.set("x-user-id", user.id);
       return env.ROOM.get(id).fetch(new Request(request, { headers }));

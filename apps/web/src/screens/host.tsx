@@ -164,19 +164,27 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
   }, []);
   useEffect(() => {
     const c = connectRoom(wsBase(), code, (m) => {
-      if (m.type === "lobby") {
+      // Protocol 2 sends one "room" message with the lobby and the game (PERF-014); protocol 1 sends them separately.
+      // Both paths run the same two handlers, so Pingo's join and game-start reactions fire either way.
+      const onLobby = (lobbyMsg: LobbyMsg) => {
         // Pingo says hello to the newest player (their name is in the line when it fits).
-        const fresh = m.players.filter((p) => !seenIds.current.has(p.playerId));
-        seenIds.current = new Set(m.players.map((p) => p.playerId));
+        const fresh = lobbyMsg.players.filter((p) => !seenIds.current.has(p.playerId));
+        seenIds.current = new Set(lobbyMsg.players.map((p) => p.playerId));
         if (fresh.length > 0) pingo.react("playerJoined", fresh[fresh.length - 1].name);
-        seenPlayers.current = m.players.length;
-        setLobby(m);
-      }
-      if (m.type === "game") {
-        const view = asHostGameView(m.view);
+        seenPlayers.current = lobbyMsg.players.length;
+        setLobby(lobbyMsg);
+      };
+      const onGame = (raw: unknown) => {
+        const view = asHostGameView(raw);
         if (view && !seenGame.current) { seenGame.current = true; pingo.react("gameStart"); }
         setGame(view); setError("");
+      };
+      if (m.type === "room") {
+        onLobby({ type: "lobby", roomCode: m.roomCode, hostId: m.hostId, players: m.players });
+        onGame(m.view);
       }
+      if (m.type === "lobby") onLobby(m);
+      if (m.type === "game") onGame(m.view);
       if (m.type === "error") setError(m.message);
     }, setStatus, () => c.send({ type: "watch", token: me, claimHost: true }));
     conn.current = c;

@@ -4,7 +4,7 @@ import { type Text } from "@pingo/game-seen-jeem";
 import { SJ_CATEGORIES } from "@pingo/game-seen-jeem/categories";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { useEffect, useRef } from "react";
-import { fmt, useCountdown } from "./ui";
+import { fmt, useCountdown, showTeam, num } from "./ui";
 import { CategoryBoard, CategoryPicker, Lifelines } from "./quiz-board";
 
 // جاوب بالرقم: a 6 × 6 board (two each of 200 / 400 / 600) and two teams. The host reveals the answer and picks who answered.
@@ -26,10 +26,10 @@ function Scoreboard({ v, t, highlight, onAdjust }: { v: View; t: Strings; highli
           {onAdjust ? (
             <span className="qb-score">
               <button className="qb-adj" aria-label={`${t.qbMinus} · ${tm.name}`} onClick={() => onAdjust(tm.id, -100)}>−</button>
-              <span className="score-value">{tm.score}</span>
+              <span className="score-value">{num(tm.score, t)}</span>
               <button className="qb-adj" aria-label={`${t.qbPlus} · ${tm.name}`} onClick={() => onAdjust(tm.id, 100)}>+</button>
             </span>
-          ) : <span className="score-value">{tm.score}</span>}
+          ) : <span className="score-value">{num(tm.score, t)}</span>}
         </div>
       ))}
     </div>
@@ -47,14 +47,14 @@ function Question({ v, t, lang }: { v: View; t: Strings; lang: Lang }) {
   const winner = v.teams.find((x) => x.id === c.winner) ?? null;
   return (
     <div className="sj-card stack">
-      <div className="row-between muted"><span>{v.categories[c.cell[0]][lang]}</span><span className="sj-value">{c.double ? `${t.lfDoubled} ` : ""}{c.value}</span></div>
+      <div className="row-between muted"><span>{v.categories[c.cell[0]][lang]}</span><span className="sj-value">{c.double ? `${t.lfDoubled} ` : ""}{num(c.value, t)}</span></div>
       <p className="sj-question">{tx(c.question.text, lang)}</p>
       {c.question.image && <img className="sj-image" src={c.question.image} alt="" />}
       {c.question.hint && <p className="sj-hint">{tx(c.question.hint, lang)}</p>}
       {c.answer && <p className="big bq-answer">{t.answerWas}: <strong>{tx(c.answer, lang)}</strong></p>}
       <p className="sj-status">
         {c.stage === "revealed"
-          ? (winner ? <span style={{ color: COLOURS[winner.colour] }}>{fmt(t.gotIt, { team: winner.name, points: c.value })}</span> : <span>{t.nobodyGotIt}</span>)
+          ? (winner ? <span style={{ color: COLOURS[winner.colour] }}>{fmt(t.gotIt, { team: showTeam(winner.name, t), points: c.value })}</span> : <span>{t.nobodyGotIt}</span>)
           : null}
       </p>
     </div>
@@ -79,7 +79,7 @@ export function BoardQuizTable({ view: v, t, lang, send }: { view: BQHostView; t
       <Scoreboard v={v} t={t} highlight={c?.answering?.teamId ?? v.turn} onAdjust={(teamId, delta) => act("adjust", { teamId, delta })} />
       {v.done ? (
         <div className="sj-card stack">
-          <p className="phase-title">🏆 {v.winners.length === 1 ? v.teams.find((x) => x.id === v.winners[0])!.name : t.tie}</p>
+          <p className="phase-title">🏆 {v.winners.length === 1 ? showTeam(v.teams.find((x) => x.id === v.winners[0])!.name, t) : t.tie}</p>
         </div>
       ) : c ? (
         <>
@@ -104,7 +104,7 @@ export function BoardQuizTable({ view: v, t, lang, send }: { view: BQHostView; t
         </>
       ) : (
         <>
-          <p className="big" style={{ margin: 0, color: COLOURS[v.teams.findIndex((x) => x.id === v.turn)] }}>{fmt(t.bqTurnPick, { team: v.teams.find((x) => x.id === v.turn)!.name })}</p>
+          <p className="big" style={{ margin: 0, color: COLOURS[v.teams.findIndex((x) => x.id === v.turn)] }}>{fmt(t.bqTurnPick, { team: showTeam(v.teams.find((x) => x.id === v.turn)!.name, t) })}</p>
           <Lifelines only={["double"]} ll={v.lifelines[v.turn]} t={t} onUse={(k) => act("lifeline", { kind: k })} />
           {v.armedDouble && <p className="muted" style={{ margin: 0 }}>{t.lfArmed}</p>}
           <Grid v={v} lang={lang} onPick={(ci, ri) => act("pick", { category: ci, row: ri })} />
@@ -124,10 +124,10 @@ export function BoardQuizPhone({ view: v, t, lang, send }: { view: BQPlayerView;
   const c = v.current;
   let body: React.ReactNode = null;
   if (v.done) {
-    body = <p className="card big">🏆 {v.winners.length === 1 ? v.teams.find((x) => x.id === v.winners[0])!.name : t.tie}</p>;
+    body = <p className="card big">🏆 {v.winners.length === 1 ? showTeam(v.teams.find((x) => x.id === v.winners[0])!.name, t) : t.tie}</p>;
   } else if (c) {
     body = c.stage === "revealed"
-      ? <p className="card big">{c.winner ? fmt(t.gotIt, { team: v.teams.find((x) => x.id === c.winner)!.name, points: c.value }) : t.nobodyGotIt}</p>
+      ? <p className="card big">{c.winner ? fmt(t.gotIt, { team: showTeam(v.teams.find((x) => x.id === c.winner)!.name, t), points: c.value }) : t.nobodyGotIt}</p>
       : (
         <div className="stack">
           <p className="card big">{tx(c.question.text, lang)}</p>
@@ -147,11 +147,11 @@ export function BoardQuizPhone({ view: v, t, lang, send }: { view: BQPlayerView;
       </div>
     );
   } else {
-    body = <p className="card big">{fmt(t.bqTurnPick, { team: v.teams.find((x) => x.id === v.turn)!.name })}</p>;
+    body = <p className="card big">{fmt(t.bqTurnPick, { team: showTeam(v.teams.find((x) => x.id === v.turn)!.name, t) })}</p>;
   }
   return (
     <div className="stack">
-      {mine && <p className="big" style={{ margin: 0, color: COLOURS[mine.colour] }}>{mine.name} · {mine.score}</p>}
+      {mine && <p className="big" style={{ margin: 0, color: COLOURS[mine.colour] }}>{mine.name} · {num(mine.score, t)}</p>}
       {body}
       <Scoreboard v={v} t={t} />
     </div>

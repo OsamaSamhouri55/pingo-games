@@ -1,4 +1,5 @@
 import { placeOf, type Standing } from "@pingo/shared";
+import { num } from "../ui";
 import { useEffect, useState } from "react";
 import { generateRoomCode, RoomCode } from "@pingo/shared";
 import { Strings, TopBar, go } from "./chrome";
@@ -123,7 +124,7 @@ export function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggl
                     )}
                     {rows ? rows.map((r) => (
                       <div key={r.id} className="card-row">
-                        <span className="name">{placeOf(rows, r)}. {r.name}</span><strong>{r.score}</strong>
+                        <span className="name">{placeOf(rows, r)}. {r.name}</span><strong>{num(r.score, t)}</strong>
                       </div>
                     )) : <p className="muted">{t.historyNoScores}</p>}
                   </div>

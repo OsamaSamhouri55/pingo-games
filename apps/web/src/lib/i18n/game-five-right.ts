@@ -8,7 +8,7 @@ export const FIVE_RIGHT_STRINGS = {
     frHintLabel: "تلميح في منتصف الوقت",
     frHintShown: "التلميح: أول حرف «{letter}»",
     frPrompts: "عدد الأسئلة",
-    frType: "اكتبوا الجواب",
+    frType: "اكتب الجواب",
     frScore: "النقاط",
     frNext: "السؤال التالي",
     frOf: "سؤال {i} من {n}",

@@ -666,3 +666,6 @@ button.waiting { width: 100%; }
 /* The skip link is off-screen until it is focused (A11Y-023). */
 .skip-link { position: absolute; top: 8px; inset-inline-start: 8px; z-index: 100; padding: 10px 14px; background: var(--color-surface); color: var(--color-text); border: 2px solid var(--color-focus); border-radius: var(--radius-md); font-weight: 800; transform: translateY(-200%); }
 .skip-link:focus { transform: none; }
+
+/* Visually hidden but read by screen readers (A11Y-003). */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

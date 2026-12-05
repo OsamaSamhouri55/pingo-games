@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale";
 import type { STRINGS } from "./lib/i18n";
-import { fmt, useCountdown } from "./ui";
+import { fmt, useCountdown, showTeam, num } from "./ui";
 
 // المقياس (The Scale): a secret target on a line between two words. The giver says a clue; both teams place a marker.
 
@@ -38,7 +38,7 @@ export function ScaleTable({ view: v, t, lang, send }: { view: ScaleHostView; t:
     else if (v.hint === null && v.hintAt > 0 && left <= v.endsAt - v.hintAt && sentHint.current !== v.endsAt) { sentHint.current = v.endsAt; act("hint"); }
   });
   const words = v.spectrum ? (lang === "en" ? v.spectrum.en : v.spectrum.ar) : (["", ""] as [string, string]);
-  const teamName = (id: string) => v.teams.find((x) => x.id === id)?.name ?? "";
+  const teamName = (id: string) => showTeam(v.teams.find((x) => x.id === id)?.name, t);
   const colourOf = (id: string) => COLOURS[v.teams.find((x) => x.id === id)?.colour ?? 0];
   return (
     <section className="stack">
@@ -46,7 +46,7 @@ export function ScaleTable({ view: v, t, lang, send }: { view: ScaleHostView; t:
         {v.teams.map((tm) => (
           <div key={tm.id} className="score-chip" style={{ borderColor: COLOURS[tm.colour] }}>
             <span className="score-name" style={{ color: COLOURS[tm.colour] }}>{tm.name}</span>
-            <span className="score-value">{tm.score}</span>
+            <span className="score-value">{num(tm.score, t)}</span>
           </div>
         ))}
       </div>
@@ -95,14 +95,14 @@ export function ScalePhone({ view: v, t, lang, send }: { view: ScalePlayerView; 
   const me = v.teams.find((x) => x.id === v.me.teamId);
   const words = v.spectrum ? (lang === "en" ? v.spectrum.en : v.spectrum.ar) : (["", ""] as [string, string]);
   const [position, setPosition] = useState(50);
-  if (v.done) return <p className="card big">🏆 {v.winners.length === 1 ? v.teams.find((x) => x.id === v.winners[0])?.name : "—"}</p>;
+  if (v.done) return <p className="card big">🏆 {v.winners.length === 1 ? showTeam(v.teams.find((x) => x.id === v.winners[0])?.name, t) : "—"}</p>;
 
   const reveal = v.reveal;
   const myMark = reveal && me ? reveal.marks.find((m) => m.teamId === me.id) : undefined;
   const canGuess = v.stage === "guess" && !!me && !v.me.isGiver;
   return (
     <div className="stack">
-      {me && <p className="big" style={{ margin: 0, color: COLOURS[me.colour] }}>{me.name} · {me.score}</p>}
+      {me && <p className="big" style={{ margin: 0, color: COLOURS[me.colour] }}>{me.name} · {num(me.score, t)}</p>}
       {v.spectrum && <Line left={words[0]} right={words[1]} marks={[
         ...(v.me.target !== null ? [{ at: v.me.target, colour: "var(--color-paper)", label: t.scTarget }] : []),
         ...(reveal ? reveal.marks.map((m) => ({ at: m.position, colour: COLOURS[v.teams.find((x) => x.id === m.teamId)?.colour ?? 0] })) : []),

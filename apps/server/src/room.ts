@@ -4,7 +4,7 @@ import type { GameView } from "@pingo/shared";
 import {
   canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, ROOM_TTL_MS, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
-import { actOn, deadlineOfGame, hostViewOf, isDoneGame, letterWordsFrom, playerViewOf, REGISTRY, usedKeysOfGame, type Game } from "./games";
+import { actOn, warmGame, deadlineOfGame, hostViewOf, isDoneGame, letterWordsFrom, playerViewOf, REGISTRY, usedKeysOfGame, type Game } from "./games";
 
 // Letters checks words against the full list, a public file on the site (apps/web/public/dictionary.txt). It is fetched
 // once per isolate and kept (ARCH-024); it is not part of the Worker bundle. Other games check no words.
@@ -39,7 +39,7 @@ const KICKED_KEY = "kickedUntil";
 const KICK_BLOCK_MS = 10 * 60 * 1000;
 const OPEN = 1; // WebSocket.readyState OPEN
 
-interface Attachment { playerId: string | null; screen?: boolean; userId?: string | null; screenToken?: string | null }
+interface Attachment { playerId: string | null; screen?: boolean; userId?: string | null; screenToken?: string | null; proto?: number }
 // Account that holds the host screen, so only that account can take the host role back (SEC-001).
 const HOST_USER_KEY = "hostUserId";
 
@@ -63,6 +63,7 @@ export class Room {
   }
   private async loadGame(): Promise<Game | null> {
     if (this.game === undefined) this.game = (await this.state.storage.get<Game>(GAME_KEY)) ?? null;
+    await warmGame(this.game?.id);
     return this.game;
   }
   private async save(lobby: Lobby) {
@@ -231,7 +232,7 @@ export class Room {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.state.acceptWebSocket(server);
-    server.serializeAttachment({ playerId: null, userId: request.headers.get("x-user-id") } satisfies Attachment);
+    server.serializeAttachment({ playerId: null, userId: request.headers.get("x-user-id"), proto: Number(request.headers.get("x-protocol") ?? 1) } satisfies Attachment);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -251,7 +252,7 @@ export class Room {
     for (const peer of this.state.getWebSockets()) {
       const a = peer.deserializeAttachment() as Attachment;
       if (a.userId !== userId && (!seat || a.playerId !== seat)) continue;
-      peer.serializeAttachment({ playerId: null, screen: a.screen, userId: null, screenToken: a.screenToken ?? null } satisfies Attachment);
+      peer.serializeAttachment({ playerId: null, screen: a.screen, userId: null, screenToken: a.screenToken ?? null, proto: a.proto } satisfies Attachment);
       this.send(peer, { type: "kicked" });
       try { peer.close(1000, "account deleted"); } catch { /* already closing */ }
     }
@@ -299,6 +300,20 @@ export class Room {
   }
 
   // Keys of the questions, words, cards, prompts, lists and items a finished game used (stored as "seen" per player).
+  // A game ended early by the host: the questions it used are recorded for each signed-in player, as a finished game records them.
+  private async markSeenEarly(game: Game): Promise<void> {
+    try {
+      const keys = this.usedKeysOf(game);
+      if (keys.length === 0) return;
+      const lobby = await this.load();
+      const users = await Promise.all(lobby.players.map((p) => this.userOf(p.playerId)));
+      const accounts = [...new Set(users.filter((u): u is string => !!u))];
+      await recordSeen(this.env.DB, accounts, game.id, keys);
+    } catch (e) {
+      console.error("marking the questions seen failed", e);
+    }
+  }
+
   private usedKeysOf(game: Game): string[] {
     return usedKeysOfGame(game);
   }
@@ -354,7 +369,13 @@ export class Room {
     for (const peer of this.state.getWebSockets()) {
       const att = peer.deserializeAttachment() as Attachment;
       const ownsHost = !!att.screen && att.screenToken === lobby.hostId;
-      const lobbyMsg: ServerMessage = { type: "lobby", roomCode: lobby.roomCode, hostId: ownsHost ? lobby.hostId : playerHost, players: lobby.players };
+      const hostId = ownsHost ? lobby.hostId : playerHost;
+      if ((att.proto ?? 1) >= 2) {
+        // One message, so the client renders once (PERF-014).
+        this.send(peer, { type: "room", roomCode: lobby.roomCode, hostId, players: lobby.players, view: this.viewFor(game, att) });
+        continue;
+      }
+      const lobbyMsg: ServerMessage = { type: "lobby", roomCode: lobby.roomCode, hostId, players: lobby.players };
       this.send(peer, lobbyMsg);
       this.send(peer, { type: "game", view: this.viewFor(game, att) });
     }
@@ -394,7 +415,7 @@ export class Room {
       if (att.userId) {
         try { await this.env.DB.prepare("INSERT OR IGNORE INTO room_members (user_id, room_code) VALUES (?, ?)").bind(att.userId, this.roomCode).run(); } catch { /* table not migrated yet */ }
       }
-      ws.serializeAttachment({ playerId, userId: att.userId ?? null } satisfies Attachment);
+      ws.serializeAttachment({ playerId, userId: att.userId ?? null, proto: att.proto } satisfies Attachment);
       // The resume secret goes to this device only, and only when it was just issued.
       this.send(ws, { type: "hello", roomCode: this.roomCode, playerId, rejoined: r.rejoined, resumeToken: guest?.resume });
       return this.broadcast();
@@ -418,7 +439,7 @@ export class Room {
         }
       }
       // The screen is not a seat: it carries its token only as a screen identity and is host only while it holds that token.
-      ws.serializeAttachment({ playerId: null, screen: true, userId: att.userId ?? null, screenToken: msg.token } satisfies Attachment);
+      ws.serializeAttachment({ playerId: null, screen: true, userId: att.userId ?? null, screenToken: msg.token, proto: att.proto } satisfies Attachment);
       this.send(ws, { type: "hello", roomCode: this.roomCode, playerId: msg.token, rejoined: false });
       return this.broadcast();
     }
@@ -452,6 +473,7 @@ export class Room {
       // A public room only offers games whose licence allows it (ARCH-026). Private rooms are not checked.
       if (lobby.visibility === "public" && !GAME_MANIFEST[msg.game].publicAllowed) return this.send(ws, { type: "error", message: "game_not_public" });
       const players = lobby.players.map((p) => ({ id: p.playerId, name: p.name }));
+      await warmGame(msg.game);
       const adapter = REGISTRY[msg.game];
       // Only games whose setup reads the seen set load it (no D1 read for the others).
       const seen = adapter.usesSeen ? await this.seenFor(lobby) : new Set<string>();
@@ -463,6 +485,9 @@ export class Room {
 
     if (msg.type === "endGame") {
       if (!isHost) return this.send(ws, { type: "error", message: "not_allowed" });
+      // Questions used before the host ends the game are marked seen, as when a game finishes (BIZ-016).
+      const running = await this.loadGame();
+      if (running && !isDoneGame(running)) await this.markSeenEarly(running);
       await this.saveGame(null);
       return this.broadcast();
     }

@@ -8,7 +8,7 @@ import type { GameId } from "@pingo/shared";
 import type { Rng } from "@pingo/engine";
 import * as mafia from "@pingo/game-mafia";
 import * as dakheel from "@pingo/game-dakheel";
-import * as sj from "@pingo/game-seen-jeem";
+import type * as sj from "@pingo/game-seen-jeem";
 import * as fl from "@pingo/game-fill-the-list";
 import * as sh from "@pingo/game-secret-hitler";
 import * as bq from "@pingo/game-board-quiz";
@@ -22,6 +22,17 @@ import * as oh from "@pingo/game-one-hint";
 import * as au from "@pingo/game-auction";
 import * as cp from "@pingo/game-cipher";
 import * as lt from "@pingo/game-letters";
+
+// PERF-008: the seen-jeem question bank costs about 20 ms of module work. It loads on first use in this isolate, before any
+// setup, action or view that needs it. Room.loadGame and the start message call warmGame first.
+let sjModule: typeof sj | null = null;
+const sjm = (): typeof sj => {
+  if (!sjModule) throw new Error("seen-jeem not loaded");
+  return sjModule;
+};
+export async function warmGame(id: GameId | undefined): Promise<void> {
+  if (id === "seenJeem" && !sjModule) sjModule = await import("@pingo/game-seen-jeem");
+}
 
 // A running game: its id and its state. mafia is the human-narrated Mafia; mafiaApp is the app-narrated one.
 export type Game =
@@ -150,15 +161,15 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
     usesSeen: true,
     // The answer timer ends the question at zero (BIZ-015). The room's alarm wakes at this time.
     deadline: (g) => { const c = g.state.current; return c && c.stage === "answer" && c.endsAt ? c.endsAt : null; },
-    setup: ({ players, config, rng, now, seen }) => fromResult("seenJeem", sj.setup(players, sj.parseConfig(config), rng, now, seen)),
+    setup: ({ players, config, rng, now, seen }) => fromResult("seenJeem", sjm().setup(players, sjm().parseConfig(config), rng, now, seen)),
     act: (g, { actorId, isHost, action, payload, now, rng }) => {
-      const next = sj.act(g.state, actorId, isHost, action, payload, { now, rng: rng() });
+      const next = sjm().act(g.state, actorId, isHost, action, payload, { now, rng: rng() });
       return next ? { id: "seenJeem", state: next } : null;
     },
-    playerView: (g, id) => sj.playerView(g.state, id),
-    hostView: (g) => sj.hostView(g.state),
+    playerView: (g, id) => sjm().playerView(g.state, id),
+    hostView: (g) => sjm().hostView(g.state),
     isDone: (g) => g.state.round === "done",
-    usedKeys: (g) => sj.questionsUsed(g.state),
+    usedKeys: (g) => sjm().questionsUsed(g.state),
   },
   fillList: {
     usesSeen: true,

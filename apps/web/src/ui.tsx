@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useReducer, useState, type ReactNode } from "react";
+import { mmss, countdown } from "./lib/countdown";
 
 // Shared building blocks for game screens (PLAN section 3: packages/ui later).
 
@@ -72,16 +73,23 @@ export function SettingNote({ children }: { children: ReactNode }) {
   return <p className="setting-note">{children}</p>;
 }
 
+// m:ss for a time left in ms, in Arabic-Indic digits on Arabic pages (A11Y-025).
+export function clockText(left: number, t?: { appName: string }) {
+  return num(mmss(left), t);
+}
+
+// Re-renders only when the shown second changes (PERF-014). The old 500 ms interval re-rendered each game screen
+// twice a second. The time is read at render, so the display stays accurate.
 export function useCountdown(endsAt: number) {
-  const [now, setNow] = useState(Date.now());
+  const [, tick] = useReducer((n: number) => n + 1, 0);
+  const c = countdown(endsAt, Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 500);
-    return () => window.clearInterval(id);
-  }, []);
-  const left = Math.max(0, endsAt - now);
-  const m = Math.floor(left / 60000);
-  const s = Math.floor((left % 60000) / 1000);
-  return { left, text: `${m}:${s.toString().padStart(2, "0")}` };
+    if (c.msToNextChange === 0) return;
+    const id = window.setTimeout(tick, c.msToNextChange + 10);
+    return () => window.clearTimeout(id);
+  });
+  // m:ss in Arabic-Indic digits on Arabic pages (A11Y-025).
+  return { left: c.left, text: num(c.text) };
 }
 
 // Private info stays hidden until the player taps (hold the phone close first).
@@ -94,7 +102,22 @@ export function Reveal({ hiddenLabel, hideLabel, children }: { hiddenLabel: stri
   );
 }
 
-export const fmt = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
+// Arabic text uses Arabic-Indic digits; English keeps Western digits (A11Y-025). Applied to the whole filled-in line.
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+export const arabicDigits = (text: string) => text.replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
+// A number shown on screen: Arabic-Indic digits when the app is in Arabic (A11Y-025).
+export const num = (n: number | string | undefined, t?: { appName: string }) => {
+  const arabic = t ? /[\u0600-\u06FF]/.test(t.appName) : document.documentElement.lang === "ar";
+  return arabic ? arabicDigits(String(n ?? "")) : String(n ?? "");
+};
+export const fmt = (s: string, vars: Record<string, string | number>) => {
+  const out = s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
+  return /[\u0600-\u06FF]/.test(s) ? arabicDigits(out) : out;
+};
+
+// A team name: a default team is stored as "team:N" and shown in the viewer's language; a name typed by the host is shown as typed (QA-011).
+export const showTeam = (name: string | undefined, t: { teamDefault: string }) =>
+  name?.startsWith("team:") ? fmt(t.teamDefault, { n: name.slice(5) }) : name ?? "";
 
 // Option cards (host settings, brief Screen 1): a label row, then a grid of cards. The chosen card shows a tick and is
 // announced as pressed. Icons come from public/host/icons-v2.

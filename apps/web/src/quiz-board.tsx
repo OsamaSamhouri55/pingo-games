@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { num } from "./ui";
 import type { STRINGS } from "./lib/i18n";
 
 // The category board shared by Answer Right and Board quiz (designs aj-tv, bq-tv, bq-phone): each category is a
@@ -13,7 +14,7 @@ export const faceOf = (i: number) => `/pingo/${FACES[i % FACES.length]}.svg`;
 function Pill({ cell, onClick, picked, disabled }: { cell: { value: number; used: boolean }; onClick?: () => void; picked?: boolean; disabled?: boolean }) {
   if (cell.used) return <span className="qb-pill used" aria-hidden="true" />;
   return (
-    <button className={`qb-pill ${picked ? "picked" : ""}`} disabled={disabled || !onClick} aria-pressed={picked} onClick={onClick}>{cell.value}</button>
+    <button className={`qb-pill ${picked ? "picked" : ""}`} disabled={disabled || !onClick} aria-pressed={picked} onClick={onClick}>{num(cell.value)}</button>
   );
 }
 
@@ -53,7 +54,7 @@ export function CategoryPicker({ cats, t, onConfirm }: { cats: BoardCategory[]; 
           </div>
         </div>
       ))}
-      {picked && <p className="muted small" style={{ margin: 0, textAlign: "center" }}>{t.qbPicked}: {cats[picked[0]].label} · {cats[picked[0]].cells[picked[1]].value}</p>}
+      {picked && <p className="muted small" style={{ margin: 0, textAlign: "center" }}>{t.qbPicked}: {cats[picked[0]].label} · {num(cats[picked[0]].cells[picked[1]].value, t)}</p>}
       <button className="primary" disabled={!picked} onClick={() => picked && onConfirm(picked[0], picked[1])}>{t.qbConfirm}</button>
     </div>
   );

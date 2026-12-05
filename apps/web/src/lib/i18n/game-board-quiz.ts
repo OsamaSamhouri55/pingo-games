@@ -2,12 +2,12 @@
 export const BOARD_QUIZ_STRINGS = {
   ar: {
     bqNobody: "ما حدا",
-    bqCategories: "اختاروا 6 فئات ({n}/6)",
+    bqCategories: "اختر 6 فئات ({n}/6)",
     bqNames: "أسماء الفرق",
     bqTeamName: "اسم الفريق {n}",
-    bqPickNumber: "اختاروا رقماً",
+    bqPickNumber: "اختر رقماً",
     bqTurnPick: "دور {team} يختار رقماً",
-    bqPhoneYourPick: "دوركم! اختاروا رقماً من اللوحة",
+    bqPhoneYourPick: "دورك! اختر رقماً من اللوحة",
   },
   en: {
     bqNobody: "Nobody",

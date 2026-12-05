@@ -9,6 +9,7 @@ import { watchForUpdates } from "./lib/version";
 import { initTheme } from "./lib/theme";
 import { setupAnalytics } from "./lib/analytics";
 import { ConsentBanner } from "./consent-banner";
+import { startAnnouncer } from "./lib/announce";
 
 initTheme();
 watchForUpdates();
@@ -30,6 +31,8 @@ function SkipLink() {
     }}>{label}</a>
   );
 }
+
+startAnnouncer();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
