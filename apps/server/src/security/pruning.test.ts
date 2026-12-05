@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // ARCH-013: expired sessions are removed when someone signs in, a few at a time. Failed sign-in counters are in the LIMITER
 // object now (OPS-018), so they are not pruned here.
 import { beforeEach, describe, expect, it } from "vitest";

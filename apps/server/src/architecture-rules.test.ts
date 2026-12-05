@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // ARCH-034: the layering rules hold by test, not by convention.
 // The engine and the game packages are pure TypeScript (CLAUDE.md, PLAN section 2): no DOM, no Cloudflare APIs,
 // no React, no Node built-ins, and no Math.random (games use the seeded RNG).

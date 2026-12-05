@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // ARCH-006: a saved game's players live in saved_game_players (one row per seat), not only in players_json.
 // Runs the real migrations on SQLite (node:sqlite) with foreign keys on, the same order production uses:
 // migrate existing data, then the account and history routes run against the table.

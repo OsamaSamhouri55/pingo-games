@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // ARCH-011: migration 0012 rebuilds saved_games so ended_at defaults to milliseconds (the unit the app writes, ADR 0002).
 // Runs the real migrations on SQLite with foreign keys on: existing rows and their player rows must survive the rebuild,
 // and a row inserted without ended_at must get a millisecond timestamp.

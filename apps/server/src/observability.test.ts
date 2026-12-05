@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // OPS-011: Workers Logs are on, so a failure leaves a record the owner can read. Free plan: 200,000 events a day.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

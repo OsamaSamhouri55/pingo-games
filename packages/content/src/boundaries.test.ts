@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // ARCH-032: game rule packages must not import another game package. Shared banks live in @pingo/content.
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
