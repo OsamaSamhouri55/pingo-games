@@ -16,3 +16,12 @@ describe("numbers on screen", () => {
     expect(num(12, { appName: "Pingo" })).toBe("12");
   });
 });
+
+describe("countdown clock", () => {
+  it("shows m:ss with Arabic-Indic digits in Arabic and Western digits in English", async () => {
+    const { clockText } = await import("./ui");
+    expect(clockText(75_000, { appName: "بينجو" })).toBe("١:١٥");
+    expect(clockText(75_000, { appName: "Pingo" })).toBe("1:15");
+    expect(clockText(0, { appName: "Pingo" })).toBe("0:00");
+  });
+});
