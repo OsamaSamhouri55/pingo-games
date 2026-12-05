@@ -41,7 +41,7 @@ jobs:
         run: npx wrangler d1 migrations apply pingo-db --remote
       - name: Worker
         working-directory: apps/server
-        run: npx wrangler deploy
+        run: npx wrangler deploy --var RELEASE:${{ github.sha }}
       - name: Web app (Pages)
         working-directory: apps/web
         run: |
