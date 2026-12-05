@@ -28,7 +28,7 @@ export function SeenJeemSetup({ t, lang, players, send, error }: SetupProps) {
                 options={[15, 30, 45, 60].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
                 onChange={(v) => setSj({ ...sj, answerSeconds: Number(v) })} />
               <OptionGroup label={t.judgeLabel} value={sj.judgeId ?? ""}
-                options={[{ value: "", title: t.judgeScreen, sub: t.judgeScreenSub, icon: "screen" }, ...players.map((p) => ({ value: p.playerId, title: p.name }))]}
+                options={[{ value: "", title: t.judgeScreen, sub: t.judgeScreenSub, icon: "screen" }, ...players.map((p) => ({ value: p.playerId, title: p.name, icon: "p1" }))]}
                 onChange={(v) => setSj({ ...sj, judgeId: v || null })} />
               <p className="error" role="alert">{sjProblem || error}</p>
               <button className="primary" disabled={!!sjProblem} onClick={() => send({ type: "start", game: "seenJeem", config: sj })}>{t.startGame}</button>

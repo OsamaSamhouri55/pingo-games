@@ -22,7 +22,7 @@ export function CharadesSetup({ t, lang, players, send, error }: SetupProps) {
               <OptionGroup label={t.chHintLabel} value={chHint ? "yes" : "no"}
                 options={[{ value: "yes", title: t.yes, icon: "bulb" }, { value: "no", title: t.no, icon: "lock" }]}
                 onChange={(v) => setChHint(v === "yes")} />
-              <Choice label={t.guessModeLabel} value={chMode} options={[["aloud", t.guessAloud], ["typed", t.guessTyped]]} onChange={setChMode} />
+              <Choice label={t.guessModeLabel} value={chMode} options={[["aloud", t.guessAloud, "mic"], ["typed", t.guessTyped, "pen"]]} onChange={setChMode} />
               <SettingNote>{t.chNote}</SettingNote>
               <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
               <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "charades", config: { rounds: chRounds, seconds: chSeconds, guessMode: chMode, level: chLevel, hint: chHint } })}>{t.startGame}</button>

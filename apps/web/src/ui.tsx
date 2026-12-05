@@ -44,26 +44,22 @@ export function Stepper({ label, value, min, max, step = 1, onChange, editable =
   );
 }
 
+// A choice of options, shown as option cards with an icon each (the shared icon set, icons-v2).
+// options: [value, text, icon]; the icon is optional but every choice in the setups passes one.
 export function Choice<T extends string>({ label, value, options, onChange }: {
-  label: string; value: T; options: [T, string][]; onChange: (v: T) => void;
+  label: string; value: T; options: [T, string, string?][]; onChange: (v: T) => void;
 }) {
   return (
-    <div className="choice">
-      <span className="stepper-label">{label}</span>
-      <div className="chips">
-        {options.map(([v, text]) => (
-          <button key={v} className={v === value ? "primary" : "ghost"} aria-pressed={v === value} onClick={() => onChange(v)}>{text}</button>
-        ))}
-      </div>
-    </div>
+    <OptionGroup<T> label={label} value={value} onChange={onChange}
+      options={options.map(([v, text, icon]) => ({ value: v, title: text, icon }))} />
   );
 }
 
-// An on/off setting (design: setups). A real switch for screen readers.
-export function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+// An on/off setting (design: setups). A real switch for screen readers; the icon sits beside its label.
+export function Toggle({ label, value, onChange, icon }: { label: string; value: boolean; onChange: (v: boolean) => void; icon?: string }) {
   return (
     <div className="stepper">
-      <span className="stepper-label">{label}</span>
+      <span className="stepper-label">{icon && <img className="og-icon og-icon-inline" src={`/host/icons-v2/${icon}.svg`} alt="" width={28} height={28} />} {label}</span>
       <button className={`switch ${value ? "on" : ""}`} role="switch" aria-checked={value} aria-label={label} onClick={() => onChange(!value)}>
         <span className="switch-knob" />
       </button>
@@ -118,13 +114,16 @@ export function OptionGroup<T extends string>({ label, value, options, onChange,
           return (
             <button key={o.value} className={`og-card ${on ? "on" : ""}`} aria-pressed={on} onClick={() => onChange(o.value)}>
               {on && <span className="og-tick" aria-hidden="true">✓</span>}
-              {o.icon && (
+              {o.icon && (iconFolder ? (
                 <>
-                  {/* the dark icons and the light icons; CSS shows the set for the current theme */}
+                  {/* a game's own folder: the dark icons and the light icons; CSS shows the set for the current theme */}
                   <img className="og-icon og-icon-dark" src={`${darkDir}/${o.icon}.svg`} alt="" width={52} height={52} />
                   <img className="og-icon og-icon-light" src={`${lightDir}/${o.icon}.svg`} alt="" width={52} height={52} />
                 </>
-              )}
+              ) : (
+                /* the shared set: each icon sits on its own linen circle, so one image works on both themes */
+                <img className="og-icon" src={`/host/icons-v2/${o.icon}.svg`} alt="" width={52} height={52} />
+              ))}
               <span className="og-title">{o.title}</span>
               {o.sub && <span className="og-sub">{o.sub}</span>}
             </button>

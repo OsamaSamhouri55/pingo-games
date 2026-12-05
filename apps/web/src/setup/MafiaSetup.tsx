@@ -53,14 +53,12 @@ export function MafiaSetup({ t, lang, players, send, error }: SetupProps) {
                     <button key={r.key} className={`mx-role ${on ? "on" : ""}`} aria-pressed={on}
                       onClick={() => setCounts({ ...counts, [r.engine]: on ? 0 : 1 })}>
                       <span className="mx-role-icon">
-                        <img className="og-icon og-icon-dark" src={`/mafia/dark/${r.icon}.svg`} alt="" width={56} height={56} />
-                        <img className="og-icon og-icon-light" src={`/mafia/light/${r.icon}.svg`} alt="" width={56} height={56} />
+                        <img className="og-icon" src={`/host/icons-v2/${r.icon}.svg`} alt="" width={56} height={56} />
                       </span>
                       <span className="mx-role-text"><strong>{lang === "en" ? r.name_en : r.name}</strong><span className="muted small">{lang === "en" ? r.effect_en : r.effect}</span></span>
                       {on && (
                         <span className="mx-tick">
-                          <img className="og-icon og-icon-dark" src="/mafia/dark/check.svg" alt="" width={18} height={18} />
-                          <img className="og-icon og-icon-light" src="/mafia/light/check.svg" alt="" width={18} height={18} />
+                          <img className="og-icon" src="/host/icons-v2/check.svg" alt="" width={18} height={18} />
                         </span>
                       )}
                     </button>
