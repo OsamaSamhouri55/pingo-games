@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import type { Lang } from "./lib/i18n";
+import { STRINGS, type Lang } from "./lib/i18n";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./index.css";
@@ -17,8 +17,23 @@ watchForUpdates();
 // Session replay is off and autocapture is off (SEC-013): only the events the code sends are recorded.
 setupAnalytics(import.meta.env.VITE_AMPLITUDE_API_KEY);
 
+// A skip link as the first stop on every screen (A11Y-023): it moves focus to the page's main content.
+function SkipLink() {
+  // The English pages live under /en; the app screens follow the saved language.
+  const lang: Lang = location.pathname.startsWith("/en") ? "en" : ((localStorage.getItem("pingo.lang") as Lang) || "ar");
+  const label = STRINGS[lang].skipToContent;
+  return (
+    <a className="skip-link" href="#main" onClick={(e) => {
+      e.preventDefault();
+      const main = document.querySelector("main");
+      if (main) { main.setAttribute("tabindex", "-1"); main.focus(); }
+    }}>{label}</a>
+  );
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
+    <SkipLink />
     <App />
     <ConsentBanner lang={(localStorage.getItem("pingo.lang") as Lang) || "ar"} />
   </StrictMode>,
