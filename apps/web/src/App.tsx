@@ -5,6 +5,7 @@ import { identify } from "./lib/analytics";
 import { Landing } from "./landing";
 import { PrivacyPage } from "./privacy";
 import { Session, SessionContext, TopBar, go, useLang, usePath } from "./screens/chrome";
+import { Mark } from "./brand";
 import { LoginScreen } from "./screens/account";
 import { Home } from "./screens/home";
 import { HostScreen } from "./screens/host";
@@ -47,7 +48,7 @@ export function App() {
   const screen = (node: JSX.Element) => <SessionContext.Provider value={session}>{node}</SessionContext.Provider>;
   // The privacy page is public: it shows to everyone, signed in or not.
   if (path === "/privacy" || path === "/en/privacy") return <PrivacyPage lang={path === "/en/privacy" ? "en" : "ar"} />;
-  if (me === "loading") return screen(<main className="shell"><TopBar t={t} toggle={toggle} /></main>);
+  if (me === "loading") return screen(<main className="shell"><TopBar t={t} toggle={toggle} /><div className="state-screen"><Mark size={96} /></div></main>);
   // Signed-out visitors see the landing page at "/" (Arabic) and "/en" (English); "Start a game" opens sign-in at /start.
   if (me === "out" && (path === "/" || path === "/en")) return <Landing lang={path === "/en" ? "en" : "ar"} onStart={() => location.assign("/start")} />;
   const join = path.match(/^\/join\/([A-Za-z0-9]{4})$/);

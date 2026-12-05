@@ -21,7 +21,8 @@ test("seat menu: the host phone swaps a seat and makes another player host", asy
   // Swap Sara (seat 2) with Omar (seat 3).
   await ali.page.locator(".seat-row", { hasText: "Sara" }).click();
   await ali.page.getByRole("button", { name: "Swap seat with Omar" }).click();
-  await expect(sara.page.getByRole("heading", { name: "You are in seat 3" })).toBeVisible();
+  await expect(sara.page.getByRole("heading", { name: /You're in,/ })).toBeVisible();
+  await expect(sara.page.locator(".seat-row.me")).toContainText("3");
 
   // Make Sara the host: her phone shows the host badge on her own row, and Ali now waits for the host.
   await ali.page.locator(".seat-row", { hasText: "Sara" }).click();

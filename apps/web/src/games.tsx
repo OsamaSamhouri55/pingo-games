@@ -22,7 +22,7 @@ import { STRINGS, type Lang } from "./lib/i18n";
 
 // The host picker (plan: docs/plans/host-picker.md). State A: a grid of game cards with covers. State B: only the
 // chosen game's settings, the start button and "Change game".
-import { GAMES, type GameId } from "./lib/games-catalog";
+import { GAMES, minPlayers, playerRange, type GameId } from "./lib/games-catalog";
 import { SetupFor } from "./setup";
 import { Strings, LobbyPlayer, Send, Name } from "./setup/shared";
 
@@ -50,21 +50,25 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
             <button key={id} data-game={id} className="picker-card" onClick={() => setGame(id)}>
               <img src={`/covers/${cover}.svg`} alt="" width={480} height={300} loading="lazy" />
               <strong>{STRINGS[lang][id]}</strong>
+              <span className="picker-range" dir="ltr">{playerRange(id)}</span>
 
             </button>
           ))}
         </div>
       ) : (
         <div className="picker-head">
-          <img className="picker-thumb" src={`/covers/${GAMES.find((g) => g.id === game)?.cover ?? ""}.svg`} alt="" width={72} height={45} />
-          <h3 ref={heading} tabIndex={-1}>
-            {STRINGS[lang][game]}
-          </h3>
+          <img className="picker-thumb" src={`/covers/${GAMES.find((g) => g.id === game)?.cover ?? ""}.svg`} alt="" width={128} height={80} />
+          <div className="picker-title">
+            <h3 ref={heading} tabIndex={-1}>
+              {STRINGS[lang][game]}
+            </h3>
+            {minPlayers(game) !== undefined && <p className="muted small">{t.minLine.replace("{n}", String(minPlayers(game)))}</p>}
+          </div>
           <button className="ghost" onClick={() => setGame(null)}>{t.changeGame}</button>
         </div>
       )}
 
-      {game === null ? null : <SetupFor game={game} t={t} lang={lang} players={players} send={send} error={error} />}
+      {game === null ? null : <div className="setup-groups"><SetupFor game={game} t={t} lang={lang} players={players} send={send} error={error} /></div>}
     </section>
   );
 }

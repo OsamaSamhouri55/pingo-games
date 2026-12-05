@@ -12,7 +12,7 @@ export function CipherSetup({ t, lang, players, send, error }: SetupProps) {
   const [cpGuess, setCpGuess] = useState(60);
   return (
     <>
-              <Toggle label={t.cpSpyRandom} value={cpRandom} onChange={setCpRandom} />
+              <Toggle label={t.cpSpyRandom} value={cpRandom} onChange={setCpRandom} icon="dice" />
               {!cpRandom && ([0, 1] as const).map((team) => (
                 <div key={team} className="stack" style={{ gap: 6 }}>
                   <span className="stepper-label">{team === 0 ? t.cpSpyRed : t.cpSpyGreen}</span>
@@ -25,7 +25,7 @@ export function CipherSetup({ t, lang, players, send, error }: SetupProps) {
                   </div>
                 </div>
               ))}
-              <Toggle label={t.cpTimer} value={cpTimer} onChange={setCpTimer} />
+              <Toggle label={t.cpTimer} value={cpTimer} onChange={setCpTimer} icon="clock" />
               {cpTimer && <Stepper label={t.cpClueSeconds} value={cpClue} min={20} max={180} step={10} onChange={setCpClue} />}
               {cpTimer && <Stepper label={t.cpGuessSeconds} value={cpGuess} min={20} max={180} step={10} onChange={setCpGuess} />}
               <SettingNote>{t.cpBankNote}</SettingNote>

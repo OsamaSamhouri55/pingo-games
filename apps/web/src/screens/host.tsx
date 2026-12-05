@@ -7,6 +7,14 @@ import { connectRoom, wsBase, type RoomConnection, type Status } from "../lib/ro
 import { GameSetup, GameTable } from "../games";
 import { fmt } from "../ui";
 import { LobbyMsg, Strings, TopBar } from "./chrome";
+import { PingoHost, usePingoHost } from "../pingo-host";
+import { PingoBubble } from "../pingo-host/bubble";
+import { QrCode } from "../brand";
+import { DevPingoPanel } from "../pingo-host/dev-panel";
+import { COSTUME_FOR_GAME } from "../pingo-host/costumes";
+import { isSoundOn, setSoundOn, unlockSound } from "../pingo-host/sound";
+import "../styles/host-lobby.css";
+import { standings } from "../results";
 
 // Switches light and dark. Shows the mode it will switch to.
 // Share the join link: the system share sheet when there is one, otherwise copy it to the clipboard.
@@ -55,6 +63,14 @@ export function screenId(): string {
   return id;
 }
 
+// The sound switch on the TV (default on); the choice is kept on this device.
+function SoundToggle({ t }: { t: Strings }) {
+  const [on, setOn] = useState(isSoundOn());
+  return (
+    <div className="tv-sound"><button className="ghost small-btn" aria-pressed={on} onClick={() => { setSoundOn(!on); setOn(!on); }}>{on ? t.soundOn : t.soundOff}</button></div>
+  );
+}
+
 export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang: Lang; toggle: () => void }) {
   const [lobby, setLobby] = useState<LobbyMsg | null>(null);
   const [status, setStatus] = useState<Status>("connecting");
@@ -65,8 +81,81 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
   const conn = useRef<RoomConnection | null>(null);
   const me = useMemo(screenId, []);
   const joinUrl = `${location.origin}/join/${code}`;
+  // Pingo, the host mascot: reacts to events from this screen only (see pingo-host).
+  const pingo = usePingoHost(lang);
+  // Browsers block sound until the page is touched: the host's first press unlocks it.
+  useEffect(() => {
+    const unlock = () => unlockSound();
+    document.addEventListener("pointerdown", unlock, { once: true });
+    return () => document.removeEventListener("pointerdown", unlock);
+  }, []);
+  const seenPlayers = useRef(0);
+  const seenIds = useRef<Set<string>>(new Set());
+  const seenGame = useRef(false);
+  const seenQuestion = useRef<{ id: string; stage: string } | null>(null);
+  const finished = !!game && standings(game) !== null;   // the results (Podium) are showing
+  const seenFinished = useRef(false);
 
-  useEffect(() => { QRCode.toDataURL(joinUrl, { margin: 0, width: 640 }).then(setQr); }, [joinUrl]);
+  // Error correction H: the Pingo mark in the centre still leaves the code scannable.
+  // margin 4: the quiet zone a scanner needs around the code.
+  useEffect(() => { QRCode.toDataURL(joinUrl, { margin: 4, width: 640, errorCorrectionLevel: "H" }).then(setQr); }, [joinUrl]);
+  // Pingo: cheer on the results, once per game.
+  useEffect(() => {
+    if (finished && !seenFinished.current) { seenFinished.current = true; pingo.hold("cheer"); }
+    if (!finished && seenFinished.current) { seenFinished.current = false; pingo.reset(); }
+  }, [finished, pingo.hold, pingo.reset]);
+  // Pingo: the timer of a question (started, low at 5 s, ended), and bored after 20 s with nobody acting. Only the
+  // games that judge a question (Board Quiz, Answer Right) have these; the hidden-role games never do.
+  const timerId = useRef<string | null>(null);
+  const seenGameOnce = useRef(false);
+  useEffect(() => {
+    if (!game) return;
+    if (seenGameOnce.current) pingo.react("playerActed");
+    seenGameOnce.current = true;
+  }, [game, pingo.react]);
+  useEffect(() => {
+    if (!game || (game.game !== "boardQuiz" && game.game !== "seenJeem")) return;
+    const cur = (game as unknown as { current: { stage: string; endsAt?: number; question?: { id?: string } } | null }).current;
+    const timed = cur && cur.stage === "answer" && (cur.endsAt ?? 0) > 0 ? cur : null;
+    const id = timed ? String(timed.question?.id ?? "") : null;
+    if (id !== timerId.current) {
+      if (timerId.current !== null) pingo.react("timerEnd");
+      timerId.current = id;
+      if (id !== null) pingo.react("timerStart");
+    }
+    if (!timed) return;
+    const low = window.setTimeout(() => pingo.react("timerLow"), Math.max(0, (timed.endsAt ?? 0) - Date.now() - 5000));
+    return () => window.clearTimeout(low);
+  }, [game, pingo.react]);
+  // Pingo sleeps through the Mafia night, whoever is acting: the same pose for every player, nothing about who acts.
+  useEffect(() => {
+    // "mafiaApp" is the app-narrated Mafia (the id the engine uses); "mafia" is the human-narrated one.
+    if (!game || (game.game !== "mafia" && game.game !== "mafiaApp")) return;
+    const phase = (game as unknown as { phase?: string }).phase;
+    if (phase === "night") pingo.react("nightStart");
+    else if (phase === "day") pingo.react("nightEnd");
+  }, [game, pingo.react]);
+  useEffect(() => {
+    if (!game || (game.game !== "boardQuiz" && game.game !== "seenJeem") || finished) return;
+    const cur = (game as unknown as { current: { stage: string } | null }).current;
+    const waiting = game.game === "seenJeem" ? cur?.stage === "buzz" : !cur;
+    if (!waiting) return;
+    const idle = window.setTimeout(() => pingo.react("idleTooLong"), 20000);
+    return () => window.clearTimeout(idle);
+  }, [game, finished, pingo.react]);
+  // Pingo: a correct answer or a wrong or timed-out one, once per question. Only the games that judge a question react;
+  // the hidden-role games (Mafia, Al-Dakheel, The Secret Cabinet) never do.
+  useEffect(() => {
+    if (!game || (game.game !== "boardQuiz" && game.game !== "seenJeem")) { seenQuestion.current = null; return; }
+    const cur = (game as unknown as { current: { stage: string; winner: string | null; question?: { id?: string } } | null }).current;
+    const before = seenQuestion.current;
+    seenQuestion.current = cur ? { id: String(cur.question?.id ?? ""), stage: cur.stage } : null;
+    // Only changes within the same question count. A right answer reveals it with a winner; a wrong one sends it back
+    // to the buzzer (or reveals it with no winner when nobody is left); a timeout or "nobody knows" reveals it with no winner.
+    if (!cur || !before || before.id !== seenQuestion.current?.id || before.stage === cur.stage) return;
+    if (cur.stage === "revealed" && cur.winner) pingo.react("answerCorrect");
+    else if (cur.stage === "revealed" || (cur.stage === "buzz" && before.stage === "answer")) pingo.react("answerWrong");
+  }, [game, pingo.react]);
   // The big screen is dark by default; a light/dark choice made on this device still wins.
   useEffect(() => {
     if (localStorage.getItem("pingo.theme")) return;
@@ -75,10 +164,27 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
   }, []);
   useEffect(() => {
     const c = connectRoom(wsBase(), code, (m) => {
-      // Protocol 2 sends one "room" message; both states are set in one handler, so React renders once (PERF-014).
-      if (m.type === "room") { setLobby({ type: "lobby", roomCode: m.roomCode, hostId: m.hostId, players: m.players }); setGame(asHostGameView(m.view)); setError(""); }
-      if (m.type === "lobby") setLobby(m);
-      if (m.type === "game") { setGame(asHostGameView(m.view)); setError(""); }
+      // Protocol 2 sends one "room" message with the lobby and the game (PERF-014); protocol 1 sends them separately.
+      // Both paths run the same two handlers, so Pingo's join and game-start reactions fire either way.
+      const onLobby = (lobbyMsg: LobbyMsg) => {
+        // Pingo says hello to the newest player (their name is in the line when it fits).
+        const fresh = lobbyMsg.players.filter((p) => !seenIds.current.has(p.playerId));
+        seenIds.current = new Set(lobbyMsg.players.map((p) => p.playerId));
+        if (fresh.length > 0) pingo.react("playerJoined", fresh[fresh.length - 1].name);
+        seenPlayers.current = lobbyMsg.players.length;
+        setLobby(lobbyMsg);
+      };
+      const onGame = (raw: unknown) => {
+        const view = asHostGameView(raw);
+        if (view && !seenGame.current) { seenGame.current = true; pingo.react("gameStart"); }
+        setGame(view); setError("");
+      };
+      if (m.type === "room") {
+        onLobby({ type: "lobby", roomCode: m.roomCode, hostId: m.hostId, players: m.players });
+        onGame(m.view);
+      }
+      if (m.type === "lobby") onLobby(m);
+      if (m.type === "game") onGame(m.view);
       if (m.type === "error") setError(m.message);
     }, setStatus, () => c.send({ type: "watch", token: me, claimHost: true }));
     conn.current = c;
@@ -91,13 +197,16 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
     return (
       <main className="tv tv-game">
         <TopBar t={t} toggle={toggle} status={status} />
+        <SoundToggle t={t} />
+        <DevPingoPanel react={pingo.react} force={pingo.forceLine} />
         <div className="stack">
           {error && <p className="error card" role="alert">{errorText(t, error)}</p>}
           <GameTable view={game} t={t} lang={lang} send={send} />
         </div>
         <section className="card tv-players">
           <h2>{t.roomCode}: <span dir="ltr">{code}</span></h2>
-          {qr && <img className="qr" src={qr} alt={joinUrl} style={{ width: 180 }} />}
+          {qr && <QrCode src={qr} alt={joinUrl} size={180} />}
+          <div className="tv-pingo"><div className="pingo-bubble-slot">{pingo.bubble && <PingoBubble text={pingo.bubble.text} leaving={pingo.bubble.leaving} />}</div><PingoHost key={pingo.key} state={pingo.state} height={220} onDone={pingo.back} costume={COSTUME_FOR_GAME[game.game] ?? "none"} /></div>
         </section>
       </main>
     );
@@ -107,6 +216,8 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
   return (
     <main className="tv tv-lobby">
       <TopBar t={t} toggle={toggle} status={status} />
+      <SoundToggle t={t} />
+      <DevPingoPanel react={pingo.react} force={pingo.forceLine} />
       <section className="tv-hero">
         <div className="tv-copy">
           <span className="tv-chip">{fmt(t.playersOf, { n: players.length, max: LOBBY_MAX })}</span>
@@ -116,10 +227,11 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
           <div className="tv-code-tiles" dir="ltr" lang="en" role="group" aria-label={t.roomCode}>
             {[...code].map((c, i) => <span key={i} className="tv-tile">{c}</span>)}
           </div>
+          <div className="tv-pingo"><div className="pingo-bubble-slot">{pingo.bubble && <PingoBubble text={pingo.bubble.text} leaving={pingo.bubble.leaving} />}</div><PingoHost key={pingo.key} state={pingo.state} height={220} onDone={pingo.back} /></div>
         </div>
         {qr && (
           <figure className="qr-card">
-            <img className="qr" src={qr} alt={joinUrl} />
+            <QrCode src={qr} alt={joinUrl} size={208} />
             <figcaption>{t.qrCaption}</figcaption>
             <button className="ghost share-btn" onClick={() => shareLink(joinUrl, t, setShareNote)}>{t.share}</button>
             {shareNote && <p className="share-note" role="status">{shareNote}</p>}

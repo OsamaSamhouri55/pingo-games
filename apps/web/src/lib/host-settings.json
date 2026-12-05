@@ -1,5 +1,5 @@
 {
-  "_note": "Host game settings (HOST_ALL_GAMES_PLAN.md). Only confirmed options are listed; PROPOSED options are left out until the owner signs them off. Icons are names in public/host/icons. Steppers have min, max and default.",
+  "_note": "Host game settings (HOST_ALL_GAMES_PLAN.md). Only confirmed options are listed; PROPOSED options are left out until the owner signs them off. Icons are names in public/host/icons-v2. Steppers have min, max and default.",
   "games": [
     {
       "slug": "mafia",

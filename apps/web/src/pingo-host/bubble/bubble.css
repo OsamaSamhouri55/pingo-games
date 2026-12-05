@@ -1,0 +1,9 @@
+/* Pingo's speech bubble (batch 4): paper fill, a 3 px kohl border, a 20 px radius, a tail pointing down at Pingo.
+   It sits in a reserved slot above Pingo, so it never shifts the layout and never covers content. */
+.pingo-bubble-slot { position: relative; width: 100%; height: 130px; }
+.pingo-bubble { position: absolute; inset-block-end: 34px; inset-inline-start: 46%; max-width: 340px; min-width: 200px; padding: 10px 16px; background: var(--color-linen); color: var(--color-text); border: 3px solid var(--color-text); border-radius: 20px; font-size: 26px; font-weight: 800; line-height: 1.3; text-align: center; transform-origin: bottom center; animation: pingo-bubble-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.pingo-bubble::after { content: ""; position: absolute; bottom: -12px; inset-inline-start: 22px; width: 18px; height: 18px; background: var(--color-linen); border-inline-end: 3px solid var(--color-text); border-bottom: 3px solid var(--color-text); transform: rotate(45deg); }
+.pingo-bubble.leaving { animation: pingo-bubble-out 0.3s ease-in both; }
+@keyframes pingo-bubble-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes pingo-bubble-out { to { opacity: 0; transform: scale(0.9); } }
+@media (prefers-reduced-motion: reduce) { .pingo-bubble, .pingo-bubble.leaving { animation: none; } }

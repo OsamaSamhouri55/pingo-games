@@ -1,0 +1,18 @@
+/* Brand images: the light file shows on light themes, the dark file on dark ones.
+   The theme follows data-theme when it is set, otherwise the device setting (as tokens.css does). */
+.brand-logo { display: inline-flex; align-items: center; line-height: 0; vertical-align: middle; }
+.brand-logo img { width: auto; max-width: none; }
+
+/* Selectors carry the .brand-logo prefix so they beat the img rule above. */
+.brand-logo .brand-img-dark { display: none; }
+:root[data-theme="dark"] .brand-logo .brand-img-light { display: none; }
+:root[data-theme="dark"] .brand-logo .brand-img-dark { display: inline-block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .brand-logo .brand-img-light { display: none; }
+  :root:not([data-theme="light"]) .brand-logo .brand-img-dark { display: inline-block; }
+}
+
+/* The join QR card: white paper, a 3 px border, rounded corners; the Pingo mark in the centre at most 22% of the width. */
+.qr-frame { position: relative; display: inline-block; padding: 12px; line-height: 0; background: var(--color-qr-paper); border: 3px solid var(--color-text); border-radius: 20px; }
+.qr-frame .qr { display: block; width: auto; height: auto; max-width: 100%; }
+.qr-mark { position: absolute; left: 50%; top: 50%; width: 22%; height: 22%; transform: translate(-50%, -50%); }

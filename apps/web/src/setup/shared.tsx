@@ -56,23 +56,23 @@ export type BQPlayable = ReturnType<typeof import("../board-quiz").bqPlayableCat
 export function AppRulesForm({ t, rules, onChange }: { t: Strings; rules: AppRules; onChange: (r: AppRules) => void }) {
   const set = (patch: Partial<AppRules>) => onChange({ ...rules, ...patch });
   const yesNo = (label: string, value: boolean, key: keyof AppRules) => (
-    <Choice label={label} value={value ? "yes" : "no"} options={[["yes", t.yes], ["no", t.no]]} onChange={(v) => set({ [key]: v === "yes" } as Partial<AppRules>)} />
+    <Choice label={label} value={value ? "yes" : "no"} options={[["yes", t.yes, "check"], ["no", t.no, "cross"]]} onChange={(v) => set({ [key]: v === "yes" } as Partial<AppRules>)} />
   );
   return (
     <details className="rules">
       <summary><span>{t.houseRules}</span><span className="rules-chev" aria-hidden="true">▾</span></summary>
       <div className="stack">
         <Stepper label={t.ruleDiscussion} value={rules.discussionMinutes} min={1} max={15} onChange={(n) => set({ discussionMinutes: n })} />
-        <Choice label={t.ruleReveal} value={rules.revealRoleOnDeath} options={[["none", t.revealNone], ["team", t.revealTeam], ["full", t.revealFull]]} onChange={(v) => set({ revealRoleOnDeath: v })} />
+        <Choice label={t.ruleReveal} value={rules.revealRoleOnDeath} options={[["none", t.revealNone, "eye-off"], ["team", t.revealTeam, "p2"], ["full", t.revealFull, "eye"]]} onChange={(v) => set({ revealRoleOnDeath: v })} />
         {yesNo(t.ruleSilencedVote, rules.silencedCanVote, "silencedCanVote")}
         {yesNo(t.ruleSilenceTwice, rules.silenceSameTwice, "silenceSameTwice")}
-        <Choice label={t.ruleQueenSelf} value={rules.queenSelfSave} options={[["never", t.never], ["once", t.once], ["always", t.always], ["alternate", t.alternate]]} onChange={(v) => set({ queenSelfSave: v })} />
+        <Choice label={t.ruleQueenSelf} value={rules.queenSelfSave} options={[["never", t.never, "cross"], ["once", t.once, "star"], ["always", t.always, "heart"], ["alternate", t.alternate, "chain"]]} onChange={(v) => set({ queenSelfSave: v })} />
         {yesNo(t.ruleQueenTwice, rules.queenSameTargetTwice, "queenSameTargetTwice")}
         {yesNo(t.ruleSniperBlocked, rules.sniperBlockedByQueen, "sniperBlockedByQueen")}
-        <Choice label={t.ruleJack} value={rules.jackTrigger} options={[["voted", t.jackVoted], ["either", t.jackEither]]} onChange={(v) => set({ jackTrigger: v })} />
+        <Choice label={t.ruleJack} value={rules.jackTrigger} options={[["voted", t.jackVoted, "target"], ["either", t.jackEither, "dice"]]} onChange={(v) => set({ jackTrigger: v })} />
         {yesNo(t.ruleSecond, rules.needSecond, "needSecond")}
-        <Choice label={t.ruleVote} value={rules.voteRule} options={[["majority", t.voteMajority], ["plurality", t.votePlurality]]} onChange={(v) => set({ voteRule: v })} />
-        <Choice label={t.ruleTie} value={rules.tieRule} options={[["revote", t.tieRevote], ["nobody", t.tieNobody]]} onChange={(v) => set({ tieRule: v })} />
+        <Choice label={t.ruleVote} value={rules.voteRule} options={[["majority", t.voteMajority, "shield"], ["plurality", t.votePlurality, "trophy"]]} onChange={(v) => set({ voteRule: v })} />
+        <Choice label={t.ruleTie} value={rules.tieRule} options={[["revote", t.tieRevote, "run"], ["nobody", t.tieNobody, "cross"]]} onChange={(v) => set({ tieRule: v })} />
         {yesNo(t.ruleDeadSee, rules.deadSeeRoles, "deadSeeRoles")}
       </div>
     </details>

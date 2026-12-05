@@ -1,0 +1,32 @@
+
+/* Batch 2 states: continuous, they loop while their condition holds. Scoped to .pingo-host. */
+/* waiting: eyes ph2-glance at the timer, fingers ph2-tap the knee */
+.pingo-host--waiting [id^="eye-"] > *{animation:ph2-glance 3.2s ease-in-out infinite}
+@keyframes ph2-glance{0%,30%,100%{transform:translateX(0)}45%,75%{transform:translateX(3px)}}
+.pingo-host--waiting #arm-right{transform-origin:152px 160px;animation:ph2-tap .5s ease-in-out infinite alternate}
+@keyframes ph2-tap{from{transform:rotate(0)}to{transform:rotate(-3deg)}}
+/* tense: faster tapping, a small ph2-tremble */
+.pingo-host--tense #arm-right{transform-origin:152px 160px;animation:ph2-tap .2s ease-in-out infinite alternate}
+.pingo-host--tense #head{animation:ph2-tremble .12s linear infinite}
+@keyframes ph2-tremble{0%,100%{transform:translateX(0)}50%{transform:translateX(.8px)}}
+.pingo-host--tense [id^=eye-]{animation:none}
+/* thinking: slow head tilt */
+.pingo-host--think #head{animation:ph2-ponder 2.6s ease-in-out infinite alternate}
+@keyframes ph2-ponder{from{transform:rotate(-3deg)}to{transform:rotate(2deg)}}
+/* bored: slow stretch with a yawn */
+.pingo-host--bored #arm-left{transform-origin:88px 160px;animation:ph2-strL 2.4s ease-in-out infinite alternate}
+.pingo-host--bored #arm-right{transform-origin:152px 160px;animation:ph2-strR 2.4s ease-in-out infinite alternate}
+.pingo-host--bored #head{animation:ph2-lean 2.4s ease-in-out infinite alternate}
+@keyframes ph2-strL{from{transform:rotate(8deg)}to{transform:rotate(-4deg)}}
+@keyframes ph2-strR{from{transform:rotate(-8deg)}to{transform:rotate(4deg)}}
+@keyframes ph2-lean{from{transform:rotate(0)}to{transform:translateY(-2px) rotate(-2deg)}}
+.pingo-host--bored [id^=eye-]{animation:none}
+/* sleep: slow ph2-nod, z's ph2-float up */
+.pingo-host--sleep #head{animation:ph2-nod 3.4s ease-in-out infinite}
+@keyframes ph2-nod{0%,100%{transform:rotate(0)}50%{transform:rotate(5deg) translateY(2px)}}
+.pingo-host--sleep [id^=eye-]{animation:none}
+.pingo-host .z{transform-box:fill-box!important;transform-origin:center;animation:ph2-float 3s ease-in infinite;opacity:0}
+.pingo-host .z1{animation-delay:1s} .pingo-host .z2{animation-delay:2s}
+@keyframes ph2-float{0%{opacity:0;transform:translate(0,6px) scale(.8)}20%{opacity:1}100%{opacity:0;transform:translate(6px,-18px) scale(1.1)}}
+
+@media (prefers-reduced-motion: reduce) { .pingo-host .z { opacity: 1; } .pingo-host .badge { transform: none; } }

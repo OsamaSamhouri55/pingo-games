@@ -1,0 +1,9 @@
+/* Phone home (redesign, page 01): the waving Pingo, a full-width start button, and saved games with their covers.
+   Scoped to .home so nothing else on the page is affected. */
+.home-hero { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.home-sub { margin: 0; color: var(--color-muted); font-size: 16px; }
+.home .home-title { margin: 0; text-align: center; font-size: 30px; }
+.home .primary { min-height: 52px; border-radius: 16px; font-size: 18px; }
+.saved-row { display: flex; align-items: center; gap: 12px; width: 100%; }
+.saved-row > span:first-of-type { flex: 1; min-width: 0; text-align: start; }
+.saved-cover { flex: none; width: 56px; height: 56px; border-radius: 12px; }

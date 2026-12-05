@@ -1,0 +1,19 @@
+/* TV lobby (redesign, page 04): player chips in a row, and the library card's player range. */
+.tv-players-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.tv-players-row .tv-player { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border: 2px solid var(--color-border); border-radius: 999px; background: var(--color-surface); }
+.picker-range { display: block; font-size: 14px; color: var(--color-muted); }
+.tv-players-row .tv-player { width: auto; min-width: 0; flex-direction: row; }
+
+/* Game settings header (redesign, page 05): a larger cover, the title and the minimum players line. */
+.picker-head { align-items: center; }
+.picker-thumb { width: 128px; height: 80px; border-radius: 14px; }
+.picker-title { display: grid; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.picker-title h3 { margin: 0; }
+.picker-title p { margin: 0; }
+
+/* Game settings groups (redesign, page 05): two columns where they fit; the start button, notes and wide lists span both. */
+.setup-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; align-items: start; }
+.setup-groups > .og, .setup-groups > .stepper, .setup-groups > .choice { min-width: 0; }
+.setup-groups > :not(.og):not(.stepper):not(.choice) { grid-column: 1 / -1; }
+@media (max-width: 720px) { .setup-groups { grid-template-columns: minmax(0, 1fr); } }
+.tv-sound { display: flex; justify-content: flex-end; margin-bottom: 8px; }
