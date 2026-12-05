@@ -110,6 +110,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
           <span className="tv-chip">{fmt(t.playersOf, { n: players.length, max: LOBBY_MAX })}</span>
           <h2 className="tv-headline">{t.lobbyHeadline}</h2>
           <p className="tv-sub">{t.lobbySub}</p>
+          <p className="tv-sub muted">{t.roomExpiryNote}</p>
           <div className="tv-code-tiles" dir="ltr" lang="en" role="group" aria-label={t.roomCode}>
             {[...code].map((c, i) => <span key={i} className="tv-tile">{c}</span>)}
           </div>
@@ -131,7 +132,8 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
             <span className="name">{p.name}</span>
             {p.playerId === lobby?.hostId && <span className="tag">{t.hostBadge}</span>}
             {!p.connected && <span className="tag">{t.offline}</span>}
-            <button className="ghost small-btn" aria-label={fmt(t.kickName, { name: p.name })} onClick={() => conn.current?.send({ type: "host", command: "kick", playerId: p.playerId })}>{t.kick}</button>
+            {/* Only the TV that holds the host role can kick (BIZ-009): other screens get no kick button. */}
+            {lobby?.hostId === me && <button className="ghost small-btn" aria-label={fmt(t.kickName, { name: p.name })} onClick={() => conn.current?.send({ type: "host", command: "kick", playerId: p.playerId })}>{t.kick}</button>}
           </div>
         ))}
       </section>
