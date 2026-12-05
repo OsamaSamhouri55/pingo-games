@@ -49,3 +49,8 @@ Socket scripts: see [tests/e2e/README.md](tests/e2e/README.md).
    The production branch is `production`; deploying to any other branch only creates a preview.
 4. Check: `https://pingoapp.me/api/health` returns `{"ok":true,...}`.
    If something goes wrong, see [docs/runbook.md](docs/runbook.md) for the rollback and backup steps.
+
+## Credits
+
+- Sound effects: Kenney, kenney.nl, CC0 (see apps/web/public/sounds/LICENSE-Kenney-CC0.txt).
+- The Secret Cabinet is based on Secret Hitler by Goat, Wolf & Cabbage, licensed CC BY-NC-SA 4.0. Non-commercial use only.
