@@ -1,0 +1,57 @@
+/* Pingo on the TV. From pingo-states.html (batch 1), scoped to .pingo-host. Transform origins are in the drawing's
+   own px coordinates (viewBox 240 x 300), so they stay as delivered. */
+.pingo-host { display: inline-block; line-height: 0; flex: none; }
+.pingo-host svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pingo-host svg * { transform-box: view-box; }
+
+/* Idle: breathing, blinking, the chest rises slightly. */
+.pingo-host [id^="eye-"] { transform-box: fill-box !important; transform-origin: center; animation: ph-blink 4s infinite; }
+.pingo-host #head { transform-origin: 120px 160px; animation: ph-breathe 3s ease-in-out infinite; }
+.pingo-host #body { transform-origin: 120px 230px; animation: ph-chest 3s ease-in-out infinite; }
+
+/* Wave: right hand waves, the head tilts. */
+.pingo-host--wave #arm-right { transform-origin: 152px 160px; animation: ph-wave 0.7s ease-in-out infinite; }
+.pingo-host--wave #head { animation: ph-tilt 1.4s ease-in-out infinite; }
+
+/* Happy: a small bounce. */
+.pingo-host--happy .fig { transform-origin: 120px 270px; animation: ph-hop 0.9s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
+
+/* Oops: the head shakes, the left hand scratches the head. */
+.pingo-host--oops #head { animation: ph-shake 1.6s ease-in-out infinite; }
+.pingo-host--oops #arm-left { transform-origin: 88px 160px; animation: ph-scratch 0.5s ease-in-out infinite alternate; }
+
+/* Cheer: both arms up, a jump, confetti falling. */
+.pingo-host--cheer .fig { transform-origin: 120px 270px; animation: ph-jump 0.7s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
+.pingo-host--cheer #arm-left { transform-origin: 88px 160px; animation: ph-armsL 0.35s ease-in-out infinite alternate; }
+.pingo-host--cheer #arm-right { transform-origin: 152px 160px; animation: ph-armsR 0.35s ease-in-out infinite alternate; }
+.pingo-host .cf { transform-box: fill-box !important; transform-origin: center; animation: ph-fall 1.4s linear infinite; }
+
+@keyframes ph-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes ph-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.6px); } }
+@keyframes ph-chest { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.012); } }
+@keyframes ph-wave { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(9deg); } }
+@keyframes ph-tilt { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+@keyframes ph-hop { 0%, 100% { transform: translateY(0) scaleY(1); } 12% { transform: translateY(0) scaleY(0.97); } 45% { transform: translateY(-10px) scaleY(1.02); } 70% { transform: translateY(0) scaleY(1); } }
+@keyframes ph-shake { 0%, 40%, 100% { transform: rotate(0); } 10% { transform: rotate(-5deg); } 20% { transform: rotate(4deg); } 30% { transform: rotate(-2deg); } }
+@keyframes ph-scratch { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
+@keyframes ph-jump { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-16px); } }
+@keyframes ph-armsL { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes ph-armsR { from { transform: rotate(6deg); } to { transform: rotate(-6deg); } }
+@keyframes ph-fall { 0% { transform: translateY(0) rotate(0); } 100% { transform: translateY(300px) rotate(360deg); } }
+
+/* Dark theme: a thin linen outline, and no ground shadow (the reference's dark treatment). */
+:root[data-theme="dark"] .pingo-host svg { filter: drop-shadow(2px 0 0 #FBF4E8) drop-shadow(-2px 0 0 #FBF4E8) drop-shadow(0 2px 0 #FBF4E8) drop-shadow(0 -2px 0 #FBF4E8); }
+:root[data-theme="dark"] .pingo-host svg > ellipse:first-of-type { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .pingo-host svg { filter: drop-shadow(2px 0 0 #FBF4E8) drop-shadow(-2px 0 0 #FBF4E8) drop-shadow(0 2px 0 #FBF4E8) drop-shadow(0 -2px 0 #FBF4E8); }
+  :root:not([data-theme="light"]) .pingo-host svg > ellipse:first-of-type { display: none; }
+}
+
+/* Placement on the TV: inside the layout (the lobby's copy column, the game's room-code card), so it never covers
+   a timer, score, button or QR code. It ignores pointer input, so it cannot block a tap. */
+.tv-pingo { display: flex; justify-content: center; margin-block-start: 12px; pointer-events: none; }
+
+/* Reduced motion: each state is shown as its static pose. */
+@media (prefers-reduced-motion: reduce) {
+  .pingo-host, .pingo-host * { animation: none !important; }
+}

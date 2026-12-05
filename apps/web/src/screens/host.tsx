@@ -7,6 +7,8 @@ import { connectRoom, wsBase, type RoomConnection, type Status } from "../lib/ro
 import { GameSetup, GameTable } from "../games";
 import { fmt } from "../ui";
 import { LobbyMsg, Strings, TopBar } from "./chrome";
+import { PingoHost, usePingoHost } from "../pingo-host";
+import { standings } from "../results";
 
 // Switches light and dark. Shows the mode it will switch to.
 // Share the join link: the system share sheet when there is one, otherwise copy it to the clipboard.
@@ -65,8 +67,33 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
   const conn = useRef<RoomConnection | null>(null);
   const me = useMemo(screenId, []);
   const joinUrl = `${location.origin}/join/${code}`;
+  // Pingo, the host mascot: reacts to events from this screen only (see pingo-host).
+  const pingo = usePingoHost();
+  const seenPlayers = useRef(0);
+  const seenGame = useRef(false);
+  const seenQuestion = useRef<{ id: string; stage: string } | null>(null);
+  const finished = !!game && standings(game) !== null;   // the results (Podium) are showing
+  const seenFinished = useRef(false);
 
   useEffect(() => { QRCode.toDataURL(joinUrl, { margin: 0, width: 640 }).then(setQr); }, [joinUrl]);
+  // Pingo: cheer on the results, once per game.
+  useEffect(() => {
+    if (finished && !seenFinished.current) { seenFinished.current = true; pingo.hold("cheer"); }
+    if (!finished) seenFinished.current = false;
+  }, [finished, pingo.hold]);
+  // Pingo: a correct answer or a wrong or timed-out one, once per question. Only the games that judge a question react;
+  // the hidden-role games (Mafia, Al-Dakheel, The Secret Cabinet) never do.
+  useEffect(() => {
+    if (!game || (game.game !== "boardQuiz" && game.game !== "seenJeem")) { seenQuestion.current = null; return; }
+    const cur = (game as unknown as { current: { stage: string; winner: string | null; question?: { id?: string } } | null }).current;
+    const before = seenQuestion.current;
+    seenQuestion.current = cur ? { id: String(cur.question?.id ?? ""), stage: cur.stage } : null;
+    // Only changes within the same question count. A right answer reveals it with a winner; a wrong one sends it back
+    // to the buzzer (or reveals it with no winner when nobody is left); a timeout or "nobody knows" reveals it with no winner.
+    if (!cur || !before || before.id !== seenQuestion.current?.id || before.stage === cur.stage) return;
+    if (cur.stage === "revealed" && cur.winner) pingo.react("answerCorrect");
+    else if (cur.stage === "revealed" || (cur.stage === "buzz" && before.stage === "answer")) pingo.react("answerWrong");
+  }, [game, pingo.react]);
   // The big screen is dark by default; a light/dark choice made on this device still wins.
   useEffect(() => {
     if (localStorage.getItem("pingo.theme")) return;
@@ -75,8 +102,16 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
   }, []);
   useEffect(() => {
     const c = connectRoom(wsBase(), code, (m) => {
-      if (m.type === "lobby") setLobby(m);
-      if (m.type === "game") { setGame(asHostGameView(m.view)); setError(""); }
+      if (m.type === "lobby") {
+        if (m.players.length > seenPlayers.current) pingo.react("playerJoined");
+        seenPlayers.current = m.players.length;
+        setLobby(m);
+      }
+      if (m.type === "game") {
+        const view = asHostGameView(m.view);
+        if (view && !seenGame.current) { seenGame.current = true; pingo.react("gameStart"); }
+        setGame(view); setError("");
+      }
       if (m.type === "error") setError(m.message);
     }, setStatus, () => c.send({ type: "watch", token: me, claimHost: true }));
     conn.current = c;
@@ -96,6 +131,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
         <section className="card tv-players">
           <h2>{t.roomCode}: <span dir="ltr">{code}</span></h2>
           {qr && <img className="qr" src={qr} alt={joinUrl} style={{ width: 180 }} />}
+          <div className="tv-pingo"><PingoHost key={pingo.nonce} state={pingo.state} height={finished ? 220 : 150} onDone={pingo.back} /></div>
         </section>
       </main>
     );
@@ -114,6 +150,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
           <div className="tv-code-tiles" dir="ltr" lang="en" role="group" aria-label={t.roomCode}>
             {[...code].map((c, i) => <span key={i} className="tv-tile">{c}</span>)}
           </div>
+          <div className="tv-pingo"><PingoHost key={pingo.nonce} state={pingo.state} height={220} onDone={pingo.back} /></div>
         </div>
         {qr && (
           <figure className="qr-card">
