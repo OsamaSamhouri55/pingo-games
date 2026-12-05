@@ -2,3 +2,10 @@ packages:
   - "apps/*"
   - "packages/*"
   - "packages/games/*"
+
+# Supply-chain settings (SCAN-004/005/006). trustPolicy stops a package update from dropping its trust checks.
+# blockExoticSubdeps refuses transitive dependencies that come from tarballs or git. minimumReleaseAge (minutes,
+# 7 days) delays brand-new versions; add a package to minimumReleaseAgeExclude to allow it sooner.
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+minimumReleaseAge: 10080
