@@ -75,6 +75,8 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
   }, []);
   useEffect(() => {
     const c = connectRoom(wsBase(), code, (m) => {
+      // Protocol 2 sends one "room" message; both states are set in one handler, so React renders once (PERF-014).
+      if (m.type === "room") { setLobby({ type: "lobby", roomCode: m.roomCode, hostId: m.hostId, players: m.players }); setGame(asHostGameView(m.view)); setError(""); }
       if (m.type === "lobby") setLobby(m);
       if (m.type === "game") { setGame(asHostGameView(m.view)); setError(""); }
       if (m.type === "error") setError(m.message);

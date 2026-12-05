@@ -240,3 +240,36 @@ describe("room: game end is recorded", () => {
     expect(db.savedGames.length).toBe(1);
   });
 });
+
+describe("room: one message per update for protocol 2 (PERF-014)", () => {
+  it("a protocol 2 socket gets one room message per update and no separate lobby or game", async () => {
+    const { st, send } = setup();
+    const v2 = new FakeWS("v2");
+    v2.serializeAttachment({ playerId: null, userId: null, proto: 2 });
+    st.sockets.push(v2);
+    const a = new FakeWS("A");
+    a.serializeAttachment({ playerId: null, userId: null, proto: 2 });
+    st.sockets.push(a);
+    await send(a, { type: "join", name: "Alice" });
+    const sentBefore = v2.sent.length;
+    await send(a, { type: "join", name: "Alice again" });
+    const newMsgs = v2.sent.slice(sentBefore).map((m) => m.type);
+    expect(newMsgs).toEqual(["room"]);
+  });
+
+  it("a protocol 1 socket still gets the lobby and game messages", async () => {
+    const { st, send } = setup();
+    const old = new FakeWS("old");
+    old.serializeAttachment({ playerId: null, userId: null, proto: 1 });
+    st.sockets.push(old);
+    const a = new FakeWS("A");
+    a.serializeAttachment({ playerId: null, userId: null, proto: 2 });
+    st.sockets.push(a);
+    await send(a, { type: "join", name: "Alice" });
+    const types = old.sent.map((m) => m.type);
+    expect(types).toContain("lobby");
+    expect(types).toContain("game");
+    expect(types).not.toContain("room");
+  });
+});
+
