@@ -34,7 +34,7 @@ export const WHO_AM_I_STRINGS = {
     waCardsOfOthers: "شخصيات الآخرين",
     waRight: "✅ صح",
     waWrong: "❌ غلط",
-    waWait: "اسألوا بعضكم بصوت عالٍ، وقولوا «أنا عرفت» عندما تعرفون",
+    waWait: "اسأل من حولك بصوت عالٍ، وقل «أنا عرفت» عندما تعرف",
     waRound: "الجولة",
   },
   en: {

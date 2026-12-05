@@ -98,7 +98,13 @@ export function Reveal({ hiddenLabel, hideLabel, children }: { hiddenLabel: stri
   );
 }
 
-export const fmt = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
+// Arabic text uses Arabic-Indic digits; English keeps Western digits (A11Y-025). Applied to the whole filled-in line.
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+const arabicDigits = (text: string) => text.replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
+export const fmt = (s: string, vars: Record<string, string | number>) => {
+  const out = s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
+  return /[\u0600-\u06FF]/.test(s) ? arabicDigits(out) : out;
+};
 
 // A team name: a default team is stored as "team:N" and shown in the viewer's language; a name typed by the host is shown as typed (QA-011).
 export const showTeam = (name: string | undefined, t: { teamDefault: string }) =>

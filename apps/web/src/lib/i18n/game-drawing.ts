@@ -26,7 +26,7 @@ export const DRAWING_STRINGS = {
     drSkip: "تخطّي الكلمة",
     drGuesses: "التخمينات",
     drCorrect: "✅ خمّن الكلمة",
-    drNoGuess: "استنوا الرسم",
+    drNoGuess: "انتظر الرسم",
   },
   en: {
     drawing: "Draw & guess",

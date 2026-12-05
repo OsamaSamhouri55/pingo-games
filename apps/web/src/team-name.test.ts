@@ -5,7 +5,7 @@ import { showTeam } from "./ui";
 describe("team names", () => {
   it("translates the default token and keeps a typed name", () => {
     expect(showTeam("team:2", { teamDefault: "Team {n}" })).toBe("Team 2");
-    expect(showTeam("team:2", { teamDefault: "الفريق {n}" })).toBe("الفريق 2");
+    expect(showTeam("team:2", { teamDefault: "الفريق {n}" })).toBe("الفريق ٢");
     expect(showTeam("Red", { teamDefault: "Team {n}" })).toBe("Red");
     expect(showTeam(undefined, { teamDefault: "Team {n}" })).toBe("");
   });
