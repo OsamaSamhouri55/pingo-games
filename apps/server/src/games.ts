@@ -148,6 +148,8 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   },
   seenJeem: {
     usesSeen: true,
+    // The answer timer ends the question at zero (BIZ-015). The room's alarm wakes at this time.
+    deadline: (g) => { const c = g.state.current; return c && c.stage === "answer" && c.endsAt ? c.endsAt : null; },
     setup: ({ players, config, rng, now, seen }) => fromResult("seenJeem", sj.setup(players, sj.parseConfig(config), rng, now, seen)),
     act: (g, { actorId, isHost, action, payload, now, rng }) => {
       const next = sj.act(g.state, actorId, isHost, action, payload, { now, rng: rng() });
