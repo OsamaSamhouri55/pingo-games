@@ -46,3 +46,13 @@ describe("game string parts", () => {
     }
   });
 });
+
+// A11Y-024 / QA-012: the landing page strings are in the string files too, and both languages have the same shape.
+import { LANDING_STRINGS } from "./i18n/landing";
+describe("landing strings", () => {
+  const shape = (v: unknown): unknown =>
+    Array.isArray(v) ? v.map(shape) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)])) : typeof v;
+  it("Arabic and English have the same keys and the same structure", () => {
+    expect(shape(LANDING_STRINGS.en)).toEqual(shape(LANDING_STRINGS.ar));
+  });
+});

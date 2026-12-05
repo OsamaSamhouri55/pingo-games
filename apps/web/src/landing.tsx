@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { track } from "./lib/analytics";
+import { LANDING_STRINGS as T } from "./lib/i18n/landing";
 
 // The public landing page, shown to signed-out visitors at "/" (Arabic) and "/en" (English).
 // Game status drives the "Coming soon" tag. Keep it in step with the games in the app.
@@ -25,90 +26,6 @@ export const LANDING_GAMES: LandingGame[] = [
   { id: "board-quiz", name: { ar: "جاوب بالرقم", en: "Board quiz" }, description: { ar: "لوحة فئات وقيم، كل فريق يختار خانة ويجاوب.", en: "A board of categories and values; teams pick a cell and answer." }, status: "live" },
 ];
 
-const T = {
-  ar: {
-    nav: { games: "الألعاب", how: "كيف تبدأ", platform: "المنصة", faq: "الأسئلة", start: "ابدأ لعبة", lang: "English", logo: "بينجو" },
-    kicker: "ألعاب الجلسات والمجموعات",
-    heroTitle: "شاشة وحدة، وكل واحد بجواله",
-    heroLead: "الشاشة الكبيرة تعرض اللعبة للجميع، وجوالات اللاعبين تعرض الشي الخاص: دورك، كلمتك، تصويتك. ما تحتاج تنزيل ولا بطاقات ولا أوراق.",
-    heroNote: "تحتاج حساب بسيط لتبدأ. الألعاب المنتهية تُحفظ في سجلك.",
-    ctaStart: "ابدأ لعبة",
-    ctaJoin: "عندك كود؟ انضم",
-    videoSlot: "فيديو: شرح عام للمنصة (قريبًا)",
-    howTitle: "كيف تبدأ في دقيقة",
-    steps: [
-      { t: "سجّل دخولك", d: "حساب بسيط بالاسم وكلمة السر، أو بحساب Google." },
-      { t: "افتح غرفة", d: "الشاشة الكبيرة تعرض رمز الغرفة و QR. الكل يدخل من جواله." },
-      { t: "اختر اللعبة وابدأ", d: "الجوالات تعرض الشي الخاص، والشاشة تعرض الشي للكل." },
-    ],
-    gamesTitle: "١٤ لعبة، من الهدوء للمنافسة",
-    gameSoon: "قريبًا",
-    gamesMore: "ألعاب أكثر قادمة",
-    platformTitle: "كل شي يشتغل على المنصة",
-    features: [
-      { t: "شاشة وجوالات", d: "الشاشة للكل، والجوالات للخاص. الكل يشوف نفس اللحظة." },
-      { t: "ما تفوت الدور", d: "إذا قطع النت، ترجع لمكانك تلقائيًا." },
-      { t: "الترتيب العربي", d: "كل النصوص عربية من البداية، والإنجليزية متوفرة من زر واحد." },
-      { t: "ما تتكرر الأسئلة", d: "الأسئلة والكلمات اللي شفتها ما تتكرر عليك في الألعاب الجاية." },
-      { t: "حساب وسجل", d: "تسجيل دخول بالاسم أو Google، وسجل ألعابك المنتهية." },
-      { t: "خصوصيتك", d: "تقدر تحذف بياناتك من الصفحة الرئيسية في أي وقت." },
-    ],
-    faqTitle: "أسئلة شائعة",
-    faq: [
-      { q: "هل أحتاج حساب؟", a: "نعم، تسجيل دخول بسيط بالاسم وكلمة السر، أو عبر Google. الدخول مطلوب قبل أي غرفة." },
-      { q: "هل أحتاج تطبيق؟", a: "لا، كل شي يشتغل من المتصفح على الجوال والكمبيوتر." },
-      { q: "كم لاعب يقدر يلعب؟", a: "يعتمد على اللعبة، وعادةً من ٣ إلى ١٢ لاعب مع شاشة واحدة." },
-      { q: "هل أحتاج كاميرا أو مكالمة فيديو؟", a: "لا، الكل يلعب في نفس المكان." },
-      { q: "هل يتم حفظ بياناتي؟", a: "عند حذف بياناتك، نحذف حسابك: اسم المستخدم، والاسم المعروض، وكلمة المرور، وجلسات الدخول، وقائمة الأسئلة التي رأيتها. تُزال من أي غرفة انضممت إليها، وتنتهي أي لعبة تشارك فيها. الألعاب المنتهية تحتفظ بأسماء اللاعبين الذين شاركوا فيها، ويبقى اسمك فيها. تُحذف عدادات محاولات الدخول الفاشلة تلقائياً خلال 15 دقيقة. يمكننا استعادة قاعدة البيانات إلى نقطة سابقة لمدة تصل إلى 7 أيام، وقد تتضمن النسخة المستعادة بيانات حذفتها لفترة قصيرة. حذف بياناتك لا يحذف الألعاب التي لعبها معك الآخرون." },
-    ],
-    closeTitle: "جاهز تبدأ؟",
-    closeLead: "افتح غرفة، وخلّ الكل يدخل من جواله.",
-    footerAbout: "عن بينجو",
-    footerPrivacy: "الخصوصية",
-    footerContact: "تواصل",
-  },
-  en: {
-    nav: { games: "Games", how: "How it works", platform: "Platform", faq: "FAQ", start: "Start a game", lang: "عربي", logo: "Pingo" },
-    kicker: "Games for gatherings and groups",
-    heroTitle: "One screen, everyone on their phone",
-    heroLead: "The big screen shows the game to everyone, and each phone shows what is private: your role, your word, your vote. No downloads, no cards, no paper.",
-    heroNote: "A simple account is needed to start. Finished games are saved to your history.",
-    ctaStart: "Start a game",
-    ctaJoin: "Have a code? Join",
-    videoSlot: "Video: a quick tour of the platform (coming soon)",
-    howTitle: "How to start in a minute",
-    steps: [
-      { t: "Sign in", d: "A simple account with a name and password, or with Google." },
-      { t: "Open a room", d: "The big screen shows the room code and a QR code. Everyone joins from their phone." },
-      { t: "Pick a game and start", d: "Phones show what is private; the big screen shows what everyone can see." },
-    ],
-    gamesTitle: "14 games, from calm to competitive",
-    gameSoon: "Coming soon",
-    gamesMore: "More games on the way",
-    platformTitle: "Everything that works on the platform",
-    features: [
-      { t: "One screen, many phones", d: "The big screen is shared; phones show what is private. Everyone sees the same moment." },
-      { t: "Reconnect to your seat", d: "If your connection drops, you return to your place automatically." },
-      { t: "Arabic first", d: "Arabic is the default layout; English is one tap away." },
-      { t: "No repeats", d: "Questions and words you have seen do not come back in later games." },
-      { t: "Account and history", d: "Sign in with a name or Google, and keep a history of finished games." },
-      { t: "Your data", d: "You can delete your data from the home screen at any time." },
-    ],
-    faqTitle: "Frequently asked questions",
-    faq: [
-      { q: "Do I need an account?", a: "Yes: a simple sign-in with a name and password, or with Google. Signing in is required before any room." },
-      { q: "Do I need an app?", a: "No. Everything runs in the browser on a phone or a computer." },
-      { q: "How many players?", a: "It depends on the game; usually 3 to 12 players sharing one big screen." },
-      { q: "Do I need a camera or a video call?", a: "No. Everyone plays in the same place." },
-      { q: "Is my data saved?", a: "Deleting your data removes your account: your username, display name, password, sign-in sessions, and the list of questions you have already seen. You leave any room you joined, and a game you are in ends. Finished games keep the names of the players who took part, including yours. Failed sign-in counters are removed within 15 minutes. We can restore the database to an earlier point for up to 7 days, and a restored copy may briefly include data you deleted. Deleting your data does not delete the games other people played with you." },
-    ],
-    closeTitle: "Ready to start?",
-    closeLead: "Open a room, and let everyone join from their phone.",
-    footerAbout: "About Pingo",
-    footerPrivacy: "Privacy",
-    footerContact: "Contact",
-  },
-} as const;
 
 export function Landing({ lang, onStart }: { lang: LandingLang; onStart: () => void }) {
   const t = T[lang];
