@@ -18,6 +18,8 @@
       "focus": "#1C1C1C",
       "error": "#B3202A",
       "errorBg": "#FFF3F3",
+      "controlBorder": "#7A705F",
+      "accentText": "#8B692A",
       "skin": "#F2D3A8",
       "linen": "#FBF4E8",
       "qrPaper": "#FFFFFF"
@@ -38,6 +40,8 @@
       "focus": "#E7B65A",
       "error": "#F26A6F",
       "errorBg": "#3A2323",
+      "controlBorder": "#9A8F80",
+      "accentText": "#E7B65A",
       "skin": "#F2D3A8",
       "linen": "#FBF4E8",
       "qrPaper": "#FFFFFF"
