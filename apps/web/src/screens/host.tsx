@@ -1,5 +1,6 @@
 import { errorText } from "../lib/errors";
 import { asHostGameView, type HostGameView } from "../lib/game-view";
+import { nextGameView, type GameFrame } from "../lib/game-delta";
 import { useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { type Lang } from "../lib/i18n";
@@ -174,17 +175,17 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
         seenPlayers.current = lobbyMsg.players.length;
         setLobby(lobbyMsg);
       };
-      const onGame = (raw: unknown) => {
-        const view = asHostGameView(raw);
+      const onGame = (frame: GameFrame) => {
+        const view = asHostGameView(frame.view);
         if (view && !seenGame.current) { seenGame.current = true; pingo.react("gameStart"); }
-        setGame(view); setError("");
+        setGame((prev) => nextGameView(prev, frame)); setError("");
       };
       if (m.type === "room") {
         onLobby({ type: "lobby", roomCode: m.roomCode, hostId: m.hostId, players: m.players });
-        onGame(m.view);
+        onGame(m);
       }
       if (m.type === "lobby") onLobby(m);
-      if (m.type === "game") onGame(m.view);
+      if (m.type === "game") onGame(m);
       if (m.type === "error") setError(m.message);
     }, setStatus, () => c.send({ type: "watch", token: me, claimHost: true }));
     conn.current = c;

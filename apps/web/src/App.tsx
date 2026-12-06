@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RoomCode } from "@pingo/shared";
+import { isRoomCode } from "@pingo/shared/light";
 import { STRINGS } from "./lib/i18n";
 import { identify } from "./lib/analytics";
 import { Landing } from "./landing";
@@ -36,7 +36,7 @@ export function App() {
   // Old test links (?room=ABCD) go to the join page.
   useEffect(() => {
     const legacy = new URLSearchParams(location.search).get("room");
-    if (location.pathname === "/" && legacy && RoomCode.safeParse(legacy.toUpperCase()).success) {
+    if (location.pathname === "/" && legacy && isRoomCode(legacy.toUpperCase())) {
       go(`/join/${legacy.toUpperCase()}`);
     }
   }, []);
@@ -53,12 +53,12 @@ export function App() {
   if (me === "out" && (path === "/" || path === "/en")) return <Landing lang={path === "/en" ? "en" : "ar"} onStart={() => location.assign("/start")} />;
   const join = path.match(/^\/join\/([A-Za-z0-9]{4})$/);
   // A QR scanner only enters a name: the join link works without an account (the phone keeps a guest token).
-  if (me === "out" && join && RoomCode.safeParse(join[1].toUpperCase()).success) return screen(<JoinScreen code={join[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
+  if (me === "out" && join && isRoomCode(join[1].toUpperCase())) return screen(<JoinScreen code={join[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
   if (me === "out") return screen(<LoginScreen t={t} toggle={toggle} onDone={(u) => setMe(u)} />);
 
   const host = path.match(/^\/host\/([A-Za-z0-9]{4})$/);
-  if (host && RoomCode.safeParse(host[1].toUpperCase()).success) return screen(<HostScreen code={host[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
-  if (join && RoomCode.safeParse(join[1].toUpperCase()).success) return screen(<JoinScreen code={join[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
+  if (host && isRoomCode(host[1].toUpperCase())) return screen(<HostScreen code={host[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
+  if (join && isRoomCode(join[1].toUpperCase())) return screen(<JoinScreen code={join[1].toUpperCase()} t={t} lang={lang} toggle={toggle} />);
   if (path === "/join") return screen(<JoinCode t={t} toggle={toggle} />);
   return screen(<Home t={t} lang={lang} toggle={toggle} />);
 }

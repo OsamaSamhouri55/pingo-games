@@ -1,4 +1,4 @@
-import { PROTOCOL_VERSION, RELOAD_CLOSE_CODE, type ServerMessage } from "@pingo/shared";
+import { PROTOCOL_VERSION, RELOAD_CLOSE_CODE, type ServerMessage } from "@pingo/shared/light";
 
 // "outdated": the server is newer than this page and a reload did not fix it, so the socket stops retrying (OPS-005).
 export type Status = "connecting" | "open" | "closed" | "outdated";

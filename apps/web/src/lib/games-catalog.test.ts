@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STRINGS } from "./i18n";
-import { START_GAME_IDS } from "@pingo/shared";
+import { START_GAME_IDS } from "@pingo/shared/light";
 import { GAMES } from "./games-catalog";
 
 describe("games catalog", () => {

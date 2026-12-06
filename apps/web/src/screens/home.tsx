@@ -1,7 +1,7 @@
-import { placeOf, type Standing } from "@pingo/shared";
+import { placeOf, type Standing } from "@pingo/shared/light";
 import { num } from "../ui";
 import { useEffect, useState } from "react";
-import { generateRoomCode, RoomCode } from "@pingo/shared";
+import { generateRoomCode, isRoomCode } from "@pingo/shared/light";
 import { Strings, TopBar, go } from "./chrome";
 import { PingoHost } from "../pingo-host";
 import { GAMES } from "../lib/games-catalog";
@@ -52,7 +52,7 @@ export function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggl
       })
       .catch(() => setRemoving(null));
   };
-  const valid = RoomCode.safeParse(code.toUpperCase()).success;
+  const valid = isRoomCode(code.toUpperCase());
   // A page is 10 games. A full page means there may be older ones: the button asks for the next page (BIZ-011, OPS-016).
   const [moreLeft, setMoreLeft] = useState(false);
   const pageOf = (url: string) => fetch(url, { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : [])) as Promise<SavedGame[]>;

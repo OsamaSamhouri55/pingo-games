@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { type ServerMessage } from "@pingo/shared";
+import { type ServerMessage } from "@pingo/shared/light";
 import { STRINGS, type Lang } from "../lib/i18n";
 import { type Status } from "../lib/room-socket";
 import { currentTheme, toggleTheme, type Theme } from "../lib/theme";
