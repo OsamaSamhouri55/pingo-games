@@ -2,7 +2,14 @@ import { describe, expect, it, beforeEach } from "vitest";
 import { createRng } from "@pingo/engine";
 import { act, setup, type DrawState } from "@pingo/game-drawing";
 import { Room } from "./room";
-import { migratedDb } from "./test/d1";
+import { readdirSync } from "node:fs";
+import { openDb, d1 } from "./security/sqlite-d1";
+
+// The real migrations on SQLite, behind a D1-shaped adapter.
+function migratedDb() {
+  const files = readdirSync(new URL("../migrations", import.meta.url)).filter((f) => f.endsWith(".sql")).sort();
+  return { DB: d1(openDb(files)) };
+}
 
 // PERF-004: during a drawing, a socket gets only the new strokes; after an undo it gets the whole drawing again.
 const players = [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }];
@@ -34,6 +41,8 @@ describe("drawing frames from the room (PERF-004)", () => {
         },
         delete: async (k: string) => storage.delete(k),
         deleteAll: async () => storage.clear(),
+        setAlarm: async () => {},
+        getAlarm: async () => null,
       },
       getWebSockets: () => [screen],
       setWebSocketAutoResponse: () => {},
