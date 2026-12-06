@@ -77,7 +77,9 @@ export class Room {
   }
   // Every change to the game goes through here, so the finish write happens on the change that ends the game (ARCH-019).
   private async saveGame(game: Game | null) {
-    if (game) await this.state.storage.delete("finished"); // a new game may be saved when it ends. A pending history plan is kept (OPS-010).
+    // A new game may be saved when it ends, so an old "finished" flag must go. Read first: the flag is only set once a game
+    // has finished, so most saves skip the delete write (PERF-015). A pending history plan is kept (OPS-010).
+    if (game && (await this.state.storage.get("finished")) !== undefined) await this.state.storage.delete("finished");
     this.game = game;
     if (game) await this.state.storage.put({ [GAME_KEY]: game, [LAST_ACTIVE_KEY]: Date.now() });
     else await this.state.storage.delete(GAME_KEY);
