@@ -128,3 +128,22 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
   the live site.
 - **Next step for a person:** ask for "the phone check report" after 9 Dec. If the install still fails, decide between waiting longer
   and allowing an exception for those packages. If the check passes, review the screenshots and report any cut-off or wrong text.
+
+## Session: API, data and DevOps assurance, finished (6 Dec 2026)
+
+- **Merged and deployed:** PR #107 (merge commit `30bdefc`) brings OPS-001, 005, 006, 007 and 011 onto `main`. The production
+  deploy ran from the merge. The live `/api/health` reports release `30bdefc` and protocol 2.
+- **Protocol refusal (OPS-005):** a page older than the server is refused by the room with close code 4426. The page reloads once
+  and then shows "Reload the page to keep playing" instead of retrying. The browser test `tests/browser/protocol-reload.spec.mjs`
+  checks this. The live protocol is still 2, so the real 4426 path has not run in production yet.
+- **Export (OPS-001):** `export.yml` keeps the artifact for 90 days, merged in PR #107. The scheduled run of 6 Dec 2026 produced
+  its artifact (the 7-day run from that date is still stored; runs after PR #107 keep 90 days).
+- **Restore drill (OPS-001):** the Time Travel drill on staging passed on 4 Dec 2026. On 6 Dec 2026 the 6 Dec export was restored
+  into a fresh local D1 database: all tables present, migrations through 0014 present, restore about 4 seconds including the
+  wrangler start. The export holds personal data, so the scratch copy was deleted afterwards. Nothing on Cloudflare changed.
+- **Unused tables (OPS-008):** migrations 0009 and 0013 are applied on the live database (`d1 migrations list` reports nothing
+  pending; the table list has none of the dropped tables). No row counts are needed.
+- **CI:** the `ci` check passed on PR #107. It is advisory, not a required check, by owner decision (6 Dec 2026).
+- **Uptime:** the existing `uptime.yml` stays. An external monitor (UptimeRobot) is not added, by owner decision (6 Dec 2026).
+- **Old branches:** deleted on origin on 6 Dec 2026 (owner decision): `assurance-fixes/2026-12-01-api-data-devops` (local only) and `assurance-fixes/2026-12-01-ops-fixes`. Their work is on main via PRs #107 and #108. The branch `fixes/assurance-2026-12-01` is not from this session and was not touched.
+- **Also merged on 6 Dec 2026:** PR #108 (the 28 QA account tests, run on main's rules; deployed as `aad49c7`). PR #109 fixes QA-004: Google sign-in creates no account when the userinfo reply has no id.
