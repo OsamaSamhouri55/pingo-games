@@ -146,4 +146,4 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
 - **CI:** the `ci` check passed on PR #107. It is advisory, not a required check, by owner decision (6 Dec 2026).
 - **Uptime:** the existing `uptime.yml` stays. An external monitor (UptimeRobot) is not added, by owner decision (6 Dec 2026).
 - **Open:** the two old branches `assurance-fixes/2026-12-01-api-data-devops` and `assurance-fixes/2026-12-01-ops-fixes` are
-  superseded by PR #107. The session that opened them is asked whether to delete them. Their owner decides.
+  superseded by PR #107. Not decided yet: `ops-fixes` is this session's own work, and `api-data-devops` also holds commits from other sessions (`a5995f8`, `a622cc5`), so the owner decides which session checks it before anything is deleted.
