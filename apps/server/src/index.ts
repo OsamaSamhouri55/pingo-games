@@ -39,15 +39,16 @@ export default {
     }
 
     // GET /ws/:code — WebSocket into a room's Durable Object.
-    // Does a room with this code exist? (signed-in players only, used by the join-with-code screen)
+    // Does a room with this code exist? (used by the join-with-code screen; signed-out guests can check too, QA-015)
     const exists = url.pathname.match(/^\/api\/rooms\/([A-Za-z0-9]{4})$/);
     if (exists && request.method === "GET") {
       const code = RoomCode.safeParse(exists[1].toUpperCase());
       if (!code.success) return Response.json({ error: "bad_room_code" }, { status: 400 });
       const me = await currentUser(env, request);
-      if (!me) return Response.json({ error: "login_required" }, { status: 401 });
-      // SEC-007: a code check is limited per account (30 a minute), so codes cannot be tried quickly.
-      if (!(await reserveAttempt(env, [`roomcheck:${me.id}`], { max: 30, windowMs: 60_000 }))) return Response.json({ error: "too_many_attempts" }, { status: 429 });
+      // SEC-007: a code check is limited to 30 a minute, per account when signed in and per address when signed out (QA-015).
+      // A guest socket can already be opened with a code, so this answer reveals nothing new; the limit slows guessing.
+      const limitKey = me ? `roomcheck:${me.id}` : `roomcheck-ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`;
+      if (!(await reserveAttempt(env, [limitKey], { max: 30, windowMs: 60_000 }))) return Response.json({ error: "too_many_attempts" }, { status: 429 });
       return env.ROOM.get(env.ROOM.idFromName(code.data)).fetch(new Request("https://room/exists"));
     }
     const match = url.pathname.match(/^\/ws\/([A-Za-z0-9]{4})$/);
