@@ -96,6 +96,8 @@ Last updated: 6 Dec 2026
   and Twitter card images for link previews.
 - AEO and GEO (answer and generative engine optimisation): clear, factual copy on the landing page and a short FAQ, so AI assistants and
   answer engines can quote Pingo accurately. Structured data (JSON-LD for the site and the games) and a note on what AI crawlers may read.
+- Responsive layout for every screen, done properly: the phone, TV and host screens, the landing and sign-in pages, and each game screen
+  should adapt to phone, tablet and TV widths, in both RTL and LTR. Check each screen at each width with break-ui before calling it done.
 
 ## Known-good versions (OPS-002)
 
