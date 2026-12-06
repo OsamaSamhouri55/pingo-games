@@ -73,7 +73,7 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     if (!validUsername(username)) return json({ error: "bad_username" }, 400);
     if (!validPassword(password)) return json({ error: "bad_password" }, 400);
     // usernames are case-insensitive: "Dina" and "dina" are the same account
-    const taken = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = ?").bind(username.toLowerCase()).first<{ id: string }>();
+    const taken = await env.DB.prepare("SELECT id FROM users WHERE username = ? COLLATE NOCASE").bind(username).first<{ id: string }>();
     if (taken) return json({ error: "username_taken" }, 409);
     const { hash, salt } = await hashPassword(password);
     const id = crypto.randomUUID();
@@ -94,7 +94,7 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     const username = (body?.username ?? "").trim().toLowerCase();
     const keys = [`u:${username}`, `ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`];
     if (await isLocked(env, keys)) return json({ error: "too_many_attempts" }, 429);
-    const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE lower(username) = ?")
+    const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE username = ? COLLATE NOCASE")
       .bind(username).first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null }>();
     // same answer whether the username or the password is wrong
     if (!user || !user.hash || !user.salt || !(await verifyPassword(body?.password ?? "", user.hash, user.salt))) {
