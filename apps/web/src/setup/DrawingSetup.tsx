@@ -1,6 +1,6 @@
 // drawing setup form (ARCH-009): the host's settings and start button for this game.
 import { useState } from "react";
-import { fmt, OptionGroup, Stepper } from "../ui";
+import { fmt, OptionGroup, Stepper, countOf } from "../ui";
 import { DR_CFG, DrCategory, drCatName } from "./shared";
 import type { SetupProps } from "./shared";
 
@@ -21,7 +21,7 @@ export function DrawingSetup({ t, lang, players, send, error }: SetupProps) {
               <OptionGroup label={t.drHintLabel} value={drHint ? "yes" : "no"}
                 options={[{ value: "yes", title: t.yes, icon: "bulb" }, { value: "no", title: t.no, icon: "lock" }]}
                 onChange={(v) => setDrHint(v === "yes")} />
-              <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+              <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { players: countOf(t.plural.player, 2), have: players.length }) : error}</p>
               <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "drawing", config: { rounds: drRounds, seconds: drSeconds, category: drCategory, hint: drHint } })}>{t.startGame}</button>
             </>
   );

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { LettersHostView, LettersPlayerView } from "@pingo/game-letters";
 import type { STRINGS } from "./lib/i18n";
 import { PhaseBar, StateCard } from "./game-ui";
-import { fmt, useCountdown, num } from "./ui";
+import { fmt, useCountdown, num, countOf } from "./ui";
 
 // حروف (word tiles), design: letters. A rack of seven letters; tap a letter, then the square to place it, then play.
 // Phone screens: your turn, sent, word not accepted, checking, bingo. TV: the board with the last play lit, scores.
@@ -121,7 +121,7 @@ export function LettersPhone({ view: v, t, send }: { view: LettersPlayerView; t:
       <div className="stack">
         <PhaseBar chip={t.ltSentChip} t={t} />
         <h2 className="phone-title">{fmt(t.ltYouPlayed, { word: iso(mine.words[0]) })}</h2>
-        <p className="muted" style={{ margin: 0, textAlign: "center" }}>{fmt(t.ltSentHint, { n: mine.points, name: current?.name ?? "" })}</p>
+        <p className="muted" style={{ margin: 0, textAlign: "center" }}>{fmt(t.ltSentHint, { pts: countOf(t.plural.point, mine.points), name: current?.name ?? "" })}</p>
         <Scores v={v} />
         {continueBtn}
       </div>

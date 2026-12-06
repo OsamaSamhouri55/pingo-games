@@ -1,12 +1,12 @@
 // fillList setup form (ARCH-009): the host's settings and start button for this game.
 import { useState } from "react";
-import { fmt, OptionGroup, Stepper } from "../ui";
+import { fmt, OptionGroup, Stepper, countOf } from "../ui";
 import { FL_CFG } from "./shared";
 import type { SetupProps } from "./shared";
 
 export function FillListSetup({ t, lang, players, send, error }: SetupProps) {
   const [flc, setFlc] = useState({ mode: "race" as "race" | "turns", teams: 2, lists: 3, raceSeconds: 90, turnSeconds: 15 });
-  const flProblem = players.length < 2 || (flc.teams > 0 && players.length < 2) ? fmt(t.needMin, { min: 2, have: players.length }) : "";
+  const flProblem = players.length < 2 || (flc.teams > 0 && players.length < 2) ? fmt(t.needMin, { players: countOf(t.plural.player, 2), have: players.length }) : "";
   return (
     <>
               <OptionGroup label={t.flMode} value={flc.mode} iconFolder={FL_CFG.iconFolder}

@@ -115,6 +115,14 @@ export const fmt = (s: string, vars: Record<string, string | number>) => {
   return /[\u0600-\u06FF]/.test(s) ? arabicDigits(out) : out;
 };
 
+// Count nouns (A11Y-014): one string per CLDR plural form for the language, picked by Intl.PluralRules.
+// Forms may contain {n}. English has one and other; Arabic has all six forms.
+export type PluralForms = { locale: string; zero?: string; one: string; two?: string; few?: string; many?: string; other: string };
+export const countOf = (forms: PluralForms, n: number): string => {
+  const form = forms[new Intl.PluralRules(forms.locale).select(n) as keyof PluralForms];
+  return fmt(typeof form === "string" ? form : forms.other, { n });
+};
+
 // A team name: a default team is stored as "team:N" and shown in the viewer's language; a name typed by the host is shown as typed (QA-011).
 export const showTeam = (name: string | undefined, t: { teamDefault: string }) =>
   name?.startsWith("team:") ? fmt(t.teamDefault, { n: name.slice(5) }) : name ?? "";

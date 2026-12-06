@@ -1,6 +1,6 @@
 // scale setup form (ARCH-009): the host's settings and start button for this game.
 import { useState } from "react";
-import { fmt, OptionGroup, Stepper } from "../ui";
+import { fmt, OptionGroup, Stepper, countOf } from "../ui";
 
 import type { SetupProps } from "./shared";
 
@@ -22,7 +22,7 @@ export function ScaleSetup({ t, lang, players, send, error }: SetupProps) {
               <OptionGroup label={t.scHintLabel} value={scHint ? "yes" : "no"}
                 options={[{ value: "yes", title: t.yes, icon: "bulb" }, { value: "no", title: t.no, icon: "lock" }]}
                 onChange={(v) => setScHint(v === "yes")} />
-              <p className="error" role="alert">{players.length < 3 ? fmt(t.needMin, { min: 3, have: players.length }) : error}</p>
+              <p className="error" role="alert">{players.length < 3 ? fmt(t.needMin, { players: countOf(t.plural.player, 3), have: players.length }) : error}</p>
               <button className="primary" disabled={players.length < 3} onClick={() => send({ type: "start", game: "scale", config: { rounds: scRounds, seconds: scSeconds, teams: scTeams, hint: scHint } })}>{t.startGame}</button>
             </>
   );

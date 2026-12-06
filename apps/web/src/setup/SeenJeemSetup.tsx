@@ -1,6 +1,6 @@
 // seenJeem setup form (ARCH-009): the host's settings and start button for this game.
 import { useState } from "react";
-import { fmt, OptionGroup, Stepper } from "../ui";
+import { fmt, OptionGroup, Stepper, countOf } from "../ui";
 import { SJ_DEFAULTS, type SJSetupValue } from "../seen-jeem";
 
 import type { SetupProps } from "./shared";
@@ -8,7 +8,7 @@ import type { SetupProps } from "./shared";
 export function SeenJeemSetup({ t, lang, players, send, error }: SetupProps) {
   const [sj, setSj] = useState<SJSetupValue>(SJ_DEFAULTS);
   const sjPlayers = players.length - (sj.judgeId ? 1 : 0);
-  const sjProblem = sjPlayers < 2 ? fmt(t.needMin, { min: sj.judgeId ? 3 : 2, have: players.length })
+  const sjProblem = sjPlayers < 2 ? fmt(t.needMin, { players: countOf(t.plural.player, sj.judgeId ? 3 : 2), have: players.length })
       : !(sj.quick || sj.board || sj.final) ? t.roundsLabel : "";
   return (
     <>

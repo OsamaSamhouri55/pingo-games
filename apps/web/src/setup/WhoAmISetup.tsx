@@ -1,6 +1,6 @@
 // whoAmI setup form (ARCH-009): the host's settings and start button for this game.
 import { useState } from "react";
-import { fmt, OptionGroup, Stepper } from "../ui";
+import { fmt, OptionGroup, Stepper, countOf } from "../ui";
 import { WA_CFG, WaCategory, waCatName } from "./shared";
 import type { SetupProps } from "./shared";
 
@@ -29,7 +29,7 @@ export function WhoAmISetup({ t, lang, players, send, error }: SetupProps) {
               <OptionGroup label={t.waAskMode} value={waMode} iconFolder={WA_CFG.iconFolder}
                 options={WA_CFG.modes.map((m) => ({ value: m.value as "aloud" | "typed", title: m.value === "typed" ? t.guessTyped : t.guessAloud, icon: m.icon }))}
                 onChange={setWaMode} />
-              <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+              <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { players: countOf(t.plural.player, 2), have: players.length }) : error}</p>
               <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "whoAmI", config: { rounds: waRounds, category: waCategory, guessSeconds: waSeconds, askMode: waMode, questions: waQuestions, teamHint: waTeamHint } })}>{t.startGame}</button>
             </>
   );

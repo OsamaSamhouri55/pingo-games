@@ -1,6 +1,6 @@
 // mafia setup form (ARCH-009): the host's settings and start button for this game.
 import { useEffect, useState } from "react";
-import { fmt, OptionGroup } from "../ui";
+import { fmt, OptionGroup, countOf } from "../ui";
 import { auto, SPECIAL_ROLES, type AppRules, type RoleCounts } from "@pingo/game-mafia";
 import { designCounts, MAFIA_ROLES, AppRulesForm } from "./shared";
 import type { SetupProps } from "./shared";
@@ -18,8 +18,8 @@ export function MafiaSetup({ t, lang, players, send, error }: SetupProps) {
   const mafiaTeam = counts.mafia + counts.secretMafia + counts.mafiaJack;
   const citizens = playing - specials;
   const mafiaMin = mode === "app" ? 4 : 5;
-  const mafiaProblem = players.length < mafiaMin ? fmt(t.needMin, { min: mafiaMin, have: players.length })
-      : mode === "human" && !narratorId ? t.pickNarrator : playing < 4 ? fmt(t.needMin, { min: mafiaMin, have: players.length }) : mafiaTeam < 1 ? t.noMafia
+  const mafiaProblem = players.length < mafiaMin ? fmt(t.needMin, { players: countOf(t.plural.player, mafiaMin), have: players.length })
+      : mode === "human" && !narratorId ? t.pickNarrator : playing < 4 ? fmt(t.needMin, { players: countOf(t.plural.player, mafiaMin), have: players.length }) : mafiaTeam < 1 ? t.noMafia
       : citizens < 0 ? t.tooManyRoles : mafiaTeam >= playing - mafiaTeam ? t.tooManyMafia : "";
   return (
     <>

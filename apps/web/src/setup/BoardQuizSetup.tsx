@@ -1,6 +1,6 @@
 // boardQuiz setup form (ARCH-009): the host's settings and start button for this game.
 import { useEffect, useState } from "react";
-import { fmt, OptionGroup } from "../ui";
+import { fmt, OptionGroup, countOf } from "../ui";
 import { BQ_ICONS } from "../lib/board-quiz-icons";
 import { BQPlayable } from "./shared";
 import type { SetupProps } from "./shared";
@@ -48,7 +48,7 @@ export function BoardQuizSetup({ t, lang, players, send, error }: SetupProps) {
                 <input key={i} value={bqNames[i]} maxLength={16} placeholder={fmt(t.bqTeamName, { n: i + 1 })}
                   onChange={(e) => setBqNames(i === 0 ? [e.target.value, bqNames[1]] : [bqNames[0], e.target.value])} />
               ))}
-              <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : bqCats.length !== 6 ? fmt(t.bqCategories, { n: bqCats.length }) : error}</p>
+              <p className="error" role="alert">{players.length < 2 ? fmt(t.needMin, { players: countOf(t.plural.player, 2), have: players.length }) : bqCats.length !== 6 ? fmt(t.bqCategories, { n: bqCats.length }) : error}</p>
               <button className="primary" disabled={players.length < 2 || bqCats.length !== 6}
                 onClick={() => send({ type: "start", game: "boardQuiz", config: { categories: bqCats, names: bqNames, answerSeconds: bqSeconds } })}>{t.startGame}</button>
             </>

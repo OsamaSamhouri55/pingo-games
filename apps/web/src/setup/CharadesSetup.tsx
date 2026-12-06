@@ -1,6 +1,6 @@
 // charades setup form (ARCH-009): the host's settings and start button for this game.
 import { useState } from "react";
-import { Choice, fmt, OptionGroup, SettingNote, Stepper } from "../ui";
+import { Choice, fmt, OptionGroup, SettingNote, Stepper, countOf } from "../ui";
 
 import type { SetupProps } from "./shared";
 
@@ -24,7 +24,7 @@ export function CharadesSetup({ t, lang, players, send, error }: SetupProps) {
                 onChange={(v) => setChHint(v === "yes")} />
               <Choice label={t.guessModeLabel} value={chMode} options={[["aloud", t.guessAloud, "mic"], ["typed", t.guessTyped, "pen"]]} onChange={setChMode} />
               <SettingNote>{t.chNote}</SettingNote>
-              <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { min: 2, have: players.length }) : error}</p>
+              <p className="error" role="alert" aria-live="polite">{players.length < 2 ? fmt(t.needMin, { players: countOf(t.plural.player, 2), have: players.length }) : error}</p>
               <button className="primary" disabled={players.length < 2} onClick={() => send({ type: "start", game: "charades", config: { rounds: chRounds, seconds: chSeconds, guessMode: chMode, level: chLevel, hint: chHint } })}>{t.startGame}</button>
             </>
   );
