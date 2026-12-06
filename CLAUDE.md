@@ -32,24 +32,11 @@ For any UI, load the matching skills below. Pages and screens use taste-skill; p
 - **write-swift**: for any Swift code.
 - **Asked by name only:** review-animations, prototype, pick-ui-library.
 - **Design critique of a finished design** (slide, post, page): creative-director:design-audit.
-- **Design system or tokens**: product-designer:design-system. **Brand**: creative-director:brand-system.
-- **UX flow, screens or handoff**: product-designer:ux-discovery, then product-designer:ui-design, then product-designer:review-and-handoff.
+- **Brand and visual briefs** (creative-director): creative-director:brand-system for a brand, creative-director:creative-brief for a brief, creative-director:art-direct to direct a visual piece.
 
-### Requirements, planning and product
-- **pm-copilot:prd-writer** and **pm-copilot:prd-reviewer**: write and review a PRD.
-- **pm-copilot:brainstorm**, **pm-copilot:product-context**, **pm-copilot:product-design**: early thinking on a feature.
-- **pm-copilot:decision-log**: record a decision the team made.
-- **pm-copilot:jira-tickets**, **pm-copilot:pm-trackers**, **pm-copilot:pm-documents**, **pm-copilot:stakeholder-comms**, **pm-copilot:management-deck**: planning artefacts for others.
-- **pm-copilot:competitive-intel**: competitor research.
-- **creative-director:creative-brief** and **creative-director:art-direct**: a brief for a visual piece.
-
-### Code quality, tests and assurance
-- **Fixing findings** (app-assurance): app-assurance:fix-findings, given the finding IDs. It writes the failing test first.
-- **Full check before a release or after big changes**: app-assurance:full-test-cycle. It runs security, QA, accessibility, performance, API and architecture reviews.
-- **Single reviews**: app-assurance:security-review, qa-testing, accessibility-i18n, performance-review, api-data-devops, architecture-review, business-validation.
+### Code quality and tests
 - **Simplify changed code**: simplify (quality only).
 - **Review the diff for bugs**: /code-review at the default level. The max and ultra levels only when the user asks. Never launch /ultrareview yourself, because it is billed.
-- **Security audit of a codebase**: security-audit, or app-assurance:security-review for a review of the app. Run the full workflow only when asked for a full audit or a pen test.
 - **Anthropic API code**: claude-api. Use it for any code that calls Claude, and for model IDs and prices.
 - **Launch and drive the app** to confirm a change works: run. Pingo's browser tests (Playwright) are the project rule, so run them too.
 
@@ -60,6 +47,36 @@ For any UI, load the matching skills below. Pages and screens use taste-skill; p
 - **fewer-permission-prompts**, **update-config**, **keybindings-help**: only when the user asks about settings or shortcuts.
 - **plugin-authoring**: only when the user asks to make a mod, theme or hook for Claude itself.
 - **init**: only when the user asks to set up a project's context.
+
+### app-assurance (the review and fix team)
+Run these for a review of the whole app. Each one writes its findings to `.assurance/<run>/` in the repo. That folder stays local and is not committed, by the owner's decision.
+- **app-assurance:full-test-cycle**: the whole check (security, QA, business, performance, accessibility and i18n, API and DevOps, architecture) and one go/no-go report. Use it before a release or after large changes.
+- **app-assurance:security-review**: OWASP, auth, tenant isolation, secrets, dependencies. Proves each issue with a safe test against local or staging only.
+- **app-assurance:qa-testing**: test plan, functional and edge cases, tests written in the project's own framework.
+- **app-assurance:accessibility-i18n**: WCAG 2.2 AA, screen readers, keyboard, Arabic and RTL.
+- **app-assurance:performance-review**: Core Web Vitals, bundle size, slow queries, reliability. Load tests only with approval.
+- **app-assurance:api-data-devops**: API compatibility, migrations, backups, CI/CD gates, observability.
+- **app-assurance:architecture-review**: boundaries, coupling, data model, refactor roadmap. Read-only.
+- **app-assurance:business-validation**: checks the app against the PRD and acceptance criteria, per role.
+- **app-assurance:fix-findings**: fixes findings the user has approved, one per branch. Rules: only the approved IDs; the finding's test fails first and passes after; smallest fix in the project's style; no drive-by refactors; never delete a test to get green; open a PR, and merge only when the user says "merge it".
+
+### product-designer (UX and UI)
+- **product-designer:ux-discovery**: problem, users, journeys, information architecture, flows. Use first for a new feature.
+- **product-designer:ui-design**: screens in wireframe, hi-fi or prototype form, with every state, RTL and LTR, light and dark, and WCAG. Pingo's rules apply: 48px tap targets, TV text readable from 3 metres.
+- **product-designer:design-system**: tokens, type scales, components and colour contrast checks.
+- **product-designer:review-and-handoff**: scored review of a screen and specs for developers. Use it before a build starts and for design QA after.
+- **product-designer:product-designer**: the end-to-end path when the request spans discovery to handoff.
+
+### pm-copilot (product management)
+- **pm-copilot:product-context**: load the product's context first, so the other pm-copilot skills work from the same facts.
+- **pm-copilot:brainstorm**: options for a problem, before deciding.
+- **pm-copilot:prd-writer**, then **pm-copilot:prd-reviewer**: write a PRD, then review it.
+- **pm-copilot:decision-log**: record a decision and its reason when the team makes one.
+- **pm-copilot:jira-tickets**: turn a PRD into tickets for the tracker.
+- **pm-copilot:pm-trackers**, **pm-copilot:pm-documents**: status trackers and written documents.
+- **pm-copilot:stakeholder-comms**, **pm-copilot:management-deck**: updates and decks for stakeholders.
+- **pm-copilot:competitive-intel**: competitor research with sources.
+- **pm-copilot:product-design**: product-level design decisions before the UI work starts.
 
 ### Writing, content and documents
 - **humanizer**: run it on any prose written for the user, every time.
