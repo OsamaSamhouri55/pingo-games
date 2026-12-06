@@ -16,5 +16,88 @@ Project status: docs/PROGRESS.md (read first, update at the end of each session)
 - Don't copy copyrighted art or text. Credit Secret Hitler as its licence requires.
 - Build for the long-term vision (PLAN.md section 9). Don't build online mode, accounts or a board-game editor yet, but never make a choice that blocks them.
 
-## Design skills
-For any UI, load the matching installed skills (impeccable; taste-skill for pages/screens; Emil skills for polish and motion; break-ui before calling a screen done).
+## Skills and plugins
+Use the installed skills when they fit the task. Load a skill with the Skill tool before doing the work, and say which one you used. If a request matches none, say so and carry on. Never run a skill marked "user types it" or "asked by name" unless the user did.
+
+### Building or changing anything people see (web pages, app screens, components, motion)
+For any UI, load the matching skills below. Pages and screens use taste-skill; polish and motion use the Emil skills; break-ui runs before a screen is called done.
+- **impeccable**: any UI design, redesign, critique, audit or polish. Read its craft floor before editing UI.
+- **taste-skill** (design-taste-frontend): landing pages, marketing and public pages, and app screens or dashboards. Its app-screen rules apply to dashboards, settings and admin views.
+- **emil-design-eng**: component craft and polish.
+- **animate**, **animate-expo** (React Native/Expo only), **apple-design**: when adding motion, gestures or transitions.
+- **animation-performance**: when motion is janky.
+- **mobile-native**: for web apps used on phones.
+- **break-ui**: stress-test every screen with worst-case data before calling it done.
+- **remove-animations**, **improve-animations**, **find-animation-opportunities**, **animation-vocabulary**: motion audits and reference.
+- **write-swift**: for any Swift code.
+- **Asked by name only:** review-animations, prototype, pick-ui-library.
+- **Design critique of a finished design** (slide, post, page): creative-director:design-audit.
+- **Brand and visual briefs** (creative-director): creative-director:brand-system for a brand, creative-director:creative-brief for a brief, creative-director:art-direct to direct a visual piece.
+
+### Code quality and tests
+- **Simplify changed code**: simplify (quality only).
+- **Review the diff for bugs**: /code-review at the default level. The max and ultra levels only when the user asks. Never launch /ultrareview yourself, because it is billed.
+- **Anthropic API code**: claude-api. Use it for any code that calls Claude, and for model IDs and prices.
+- **Launch and drive the app** to confirm a change works: run. Pingo's browser tests (Playwright) are the project rule, so run them too.
+
+### Workflow and repo operations
+- **/ship and /steward**: only when the user types them. Never start them yourself. ship commits, pushes and opens a PR; steward watches it. Neither merges.
+- **/schedule** and **/loop**: only when the user asks for a recurring or timed task.
+- **claude-approvals** (.claude/approvals.yml): before changing that file or a classifier.
+- **fewer-permission-prompts**, **update-config**, **keybindings-help**: only when the user asks about settings or shortcuts.
+- **plugin-authoring**: only when the user asks to make a mod, theme or hook for Claude itself.
+- **init**: only when the user asks to set up a project's context.
+
+### app-assurance (the review and fix team)
+Run these for a review of the whole app. Each one writes its findings to `.assurance/<run>/` in the repo. That folder stays local and is not committed, by the owner's decision.
+- **app-assurance:full-test-cycle**: the whole check (security, QA, business, performance, accessibility and i18n, API and DevOps, architecture) and one go/no-go report. Use it before a release or after large changes.
+- **app-assurance:security-review**: OWASP, auth, tenant isolation, secrets, dependencies. Proves each issue with a safe test against local or staging only.
+- **app-assurance:qa-testing**: test plan, functional and edge cases, tests written in the project's own framework.
+- **app-assurance:accessibility-i18n**: WCAG 2.2 AA, screen readers, keyboard, Arabic and RTL.
+- **app-assurance:performance-review**: Core Web Vitals, bundle size, slow queries, reliability. Load tests only with approval.
+- **app-assurance:api-data-devops**: API compatibility, migrations, backups, CI/CD gates, observability.
+- **app-assurance:architecture-review**: boundaries, coupling, data model, refactor roadmap. Read-only.
+- **app-assurance:business-validation**: checks the app against the PRD and acceptance criteria, per role.
+- **app-assurance:fix-findings**: fixes findings the user has approved, one per branch. Rules: only the approved IDs; the finding's test fails first and passes after; smallest fix in the project's style; no drive-by refactors; never delete a test to get green; open a PR, and merge only when the user says "merge it".
+
+### product-designer (UX and UI)
+- **product-designer:ux-discovery**: problem, users, journeys, information architecture, flows. Use first for a new feature.
+- **product-designer:ui-design**: screens in wireframe, hi-fi or prototype form, with every state, RTL and LTR, light and dark, and WCAG. Pingo's rules apply: 48px tap targets, TV text readable from 3 metres.
+- **product-designer:design-system**: tokens, type scales, components and colour contrast checks.
+- **product-designer:review-and-handoff**: scored review of a screen and specs for developers. Use it before a build starts and for design QA after.
+- **product-designer:product-designer**: the end-to-end path when the request spans discovery to handoff.
+
+### pm-copilot (product management)
+- **pm-copilot:product-context**: load the product's context first, so the other pm-copilot skills work from the same facts.
+- **pm-copilot:brainstorm**: options for a problem, before deciding.
+- **pm-copilot:prd-writer**, then **pm-copilot:prd-reviewer**: write a PRD, then review it.
+- **pm-copilot:decision-log**: record a decision and its reason when the team makes one.
+- **pm-copilot:jira-tickets**: turn a PRD into tickets for the tracker.
+- **pm-copilot:pm-trackers**, **pm-copilot:pm-documents**: status trackers and written documents.
+- **pm-copilot:stakeholder-comms**, **pm-copilot:management-deck**: updates and decks for stakeholders.
+- **pm-copilot:competitive-intel**: competitor research with sources.
+- **pm-copilot:product-design**: product-level design decisions before the UI work starts.
+
+### Writing, content and documents
+- **humanizer**: run it on any prose written for the user, every time.
+- **linkedin-writer**: LinkedIn posts for the owner.
+- **docx**, **pdf**, **pptx**, **xlsx**, **docs**: when the deliverable is that file type. Otherwise write Markdown.
+- **dataviz**: before any chart, graph or dashboard visual.
+- **business-deck** (and its focused deck-* skills), **majed-live-stage:live-stage-deck**: presentations.
+- **content-engine-v5** skills (carousels, covers, posts, publishing): social content.
+- **majed-video**, **majed-davinci**, **anthropic-skills:video-ad-editor**: video, motion graphics and ad edits.
+- **artifact-design**, **artifact-diagramming**, **artifact-capabilities**: before writing any artifact page.
+- **deep-research**: multi-step research with sources.
+- **google-workspace**, **project-files-manager**, **import-memory**, **morning**: tools for the owner's Google, Claude project files and memory.
+- **exam-study-pack**: study material from lecture notes.
+- **skill-creator**: when the user asks to make a new skill.
+
+### Browsers and computers
+- **built-in-browser**, **chrome-browser**: web pages in the browser. Use them only when the user asks.
+- **computer-use**: only when the user asks to operate the desktop.
+
+### Before calling anything done
+- Run the project's tests (Vitest for the engine and server, Playwright for the games).
+- For UI: break-ui on the worst-case data, then a look at each screen.
+- For a fix: the finding's own test must pass.
+
