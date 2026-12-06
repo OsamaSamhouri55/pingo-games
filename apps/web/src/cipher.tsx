@@ -121,7 +121,7 @@ export function CipherPhone({ view: v, t, send }: { view: CipherPlayerView; t: S
       </div>
     );
   }
-  if (me.team === null) return <StateCard img="/pingo/pose-wave.svg" title={t.watching} />;
+  if (me.team === null) return <StateCard pose="wave" title={t.watching} />;
   const myTeam = teamName(me.team, t);
 
   if (me.spymaster) {

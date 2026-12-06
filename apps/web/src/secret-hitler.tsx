@@ -3,6 +3,7 @@ import type { SHHostView, SHPlayerView, Role, Policy, Power } from "@pingo/game-
 import type { Lang, STRINGS } from "./lib/i18n";
 import { Avatar, PhaseBar, PlayerRows, StateCard } from "./game-ui";
 import { Reveal, fmt } from "./ui";
+import { PingoHost } from "./pingo-host";
 
 // سيكريت هيتلر (Secret Hitler), design: sh. The app runs the game; each phone shows only its own step.
 // Phone: pick a card or a player, then confirm. TV: the two tracks, the election tracker, the vote, the winner.
@@ -73,7 +74,7 @@ export function SecretHitlerTable({ view: v, t, send }: { view: SHHostView; t: S
       <section className="stack mafia-tv">
         <PhaseBar chip={t.shPhaseEnded} t={t} />
         <div className="sh-over">
-          <img src={lib ? "/pingo/pose-wave.svg" : "/pingo/expr-suspicious.svg"} alt="" width={160} height={200} />
+          <PingoHost state={lib ? "wave" : "think"} height={200} />
           <div>
             <h2 className={`tv-headline ${lib ? "" : "sh-fas-head"}`} style={{ textAlign: "start" }}>{lib ? t.shLiberalWin : t.shFascistWin}</h2>
             <p className="muted">{whyText(v, t)}</p>
@@ -206,9 +207,9 @@ export function SecretHitlerPhone({ view: v, t, lang, send }: { view: SHPlayerVi
 
   if (v.phase === "ended") {
     const won = v.winner?.party === v.me.party;
-    body = <StateCard img={won ? "/pingo/pose-wave.svg" : "/pingo/expr-sad.svg"} title={v.winner?.party === "liberal" ? t.shLiberalWin : t.shFascistWin} hint={whyText(v, t)} />;
+    body = <StateCard pose={won ? "wave" : "oops"} title={v.winner?.party === "liberal" ? t.shLiberalWin : t.shFascistWin} hint={whyText(v, t)} />;
   } else if (!v.me.alive) {
-    body = <StateCard img="/pingo/pose-sleep.svg" title={t.youAreDead} />;
+    body = <StateCard pose="sleep" title={t.youAreDead} />;
   } else if (v.phase === "nominate" && v.president === me) {
     body = <PickPlayer key="nominate" chip={t.shChipNominate} title={t.shNominate} hint={fmt(t.shPresidentIs, { name: name(me) })}
       options={v.eligible} button={t.shNominateBtn} v={v} t={t} onPick={(id) => act("nominate", { target: id })} />;
@@ -224,7 +225,7 @@ export function SecretHitlerPhone({ view: v, t, lang, send }: { view: SHPlayerVi
           <button className="ghost" onClick={() => act("vote", { ja: false })}>{t.shNo}</button>
         </div>
       </div>
-    ) : <StateCard img="/pingo/pose-wave.svg" title={t.shVoteSent} hint={fmt(t.shVoted, { n: v.voted.length, total: v.players.filter((p) => p.alive).length })} />;
+    ) : <StateCard pose="wave" title={t.shVoteSent} hint={fmt(t.shVoted, { n: v.voted.length, total: v.players.filter((p) => p.alive).length })} />;
   } else if (v.phase === "president" && v.president === me && v.hand) {
     body = <PickPolicy chip={t.shChipPresident} title={t.shDiscardPrompt} hint={t.shDiscardHint} hand={v.hand} button={t.shDiscardThis} t={t}
       onPick={(i) => act("discard", { index: i })} />;
@@ -268,15 +269,15 @@ export function SecretHitlerPhone({ view: v, t, lang, send }: { view: SHPlayerVi
         button={t.shExecuteBtn} v={v} t={t} onPick={(id) => act("execute", { target: id })} />;
     }
   } else if (v.chancellor === me && (v.phase === "president" || v.phase === "power")) {
-    body = <StateCard img="/pingo/pose-wave.svg" title={t.shYouChancellor} hint={t.shWaitPresident} />;
+    body = <StateCard pose="wave" title={t.shYouChancellor} hint={t.shWaitPresident} />;
   } else if (v.president === me && (v.phase === "chancellor" || v.phase === "veto")) {
-    body = <StateCard img="/pingo/pose-wave.svg" title={t.shYouPresident} hint={t.shWaitChancellor} />;
+    body = <StateCard pose="wave" title={t.shYouPresident} hint={t.shWaitChancellor} />;
   } else {
     const phaseText = {
       nominate: t.shPhaseNominate, vote: t.shPhaseVote, president: t.shPhasePresident, chancellor: t.shPhaseChancellor,
       veto: t.shPhaseVeto, power: t.shPhasePower, ended: t.shPhaseEnded,
     }[v.phase];
-    body = <StateCard img="/pingo/expr-suspicious.svg" title={phaseText} hint={t.shWait} />;
+    body = <StateCard pose="think" title={phaseText} hint={t.shWait} />;
   }
 
   return (

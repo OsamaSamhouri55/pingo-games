@@ -3,6 +3,7 @@ import { Avatar, PhaseBar, PlayerRows, StateCard } from "./game-ui";
 import type { AppHostView, AppPlayerView, AppPublicPlayer, MafiaRole, Prompt } from "@pingo/game-mafia";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { fmt, Reveal, num } from "./ui";
+import { PingoHost } from "./pingo-host";
 
 // Mafia with the app as the narrator: TV (table) and phone screens (design: mafia-final-v2).
 // Layout: a phase chip and timer at the top, a title and hint, player rows to choose from, and the action at the bottom.
@@ -163,7 +164,7 @@ export function MafiaAppTable({ view: v, t, lang, send }: { view: AppHostView; t
       chip = t.mafiaChipOver;
       body = (
         <div className="mafia-over">
-          <img src={v.winner === "mafia" ? "/pingo/expr-sad.svg" : "/pingo/pose-wave.svg"} alt="" width={130} height={163} />
+          <PingoHost state={v.winner === "mafia" ? "oops" : "wave"} height={163} />
           <h2 className="tv-headline">{v.winner === "mafia" ? t.mafiaWin : v.winner === "citizens" ? t.citizensWin : t.endGame}</h2>
         </div>
       );
@@ -214,15 +215,15 @@ export function MafiaAppPhone({ view: v, t, lang, send }: { view: AppPlayerView;
       </>
     );
   } else if (!me.alive && v.phase !== "ended") {
-    body = <StateCard img="/pingo/expr-sad.svg" title={t.mafiaOutTitle} hint={t.mafiaOutHint} />;
+    body = <StateCard pose="oops" title={t.mafiaOutTitle} hint={t.mafiaOutHint} />;
   } else if (v.phase === "night" && night) {
     const choice = night.choice;
     if (choice?.confirmed) {
-      body = <StateCard img="/pingo/pose-sleep.svg" title={t.mafiaSleep} hint={t.waitingCity} />;
+      body = <StateCard pose="sleep" title={t.mafiaSleep} hint={t.waitingCity} />;
     } else if (night.prompts.length === 0) {
       // Citizens sleep; their Ready lets the night end as soon as everyone is ready.
       body = (
-        <StateCard img="/pingo/pose-sleep.svg" title={t.mafiaSleep} hint={t.mafiaSleepHint}>
+        <StateCard pose="sleep" title={t.mafiaSleep} hint={t.mafiaSleepHint}>
           <button className="ghost" onClick={() => send({ type: "action", action: "night", payload: { confirm: true } })}>{t.ready}</button>
         </StateCard>
       );
@@ -295,7 +296,7 @@ export function MafiaAppPhone({ view: v, t, lang, send }: { view: AppPlayerView;
   } else if (v.phase === "vote" && v.vote) {
     chip = t.mafiaChipVote;
     const alive = v.players.filter((p) => p.alive).length;
-    body = !me.canVote ? <p className="hint">{t.cantVote}</p> : v.myVote ? <StateCard img="/pingo/pose-sleep.svg" title={t.voteSent} /> : (
+    body = !me.canVote ? <p className="hint">{t.cantVote}</p> : v.myVote ? <StateCard pose="sleep" title={t.voteSent} /> : (
       <>
         <h2 className="phone-title">{v.vote.revote ? t.revoteTitle : t.votePrompt}</h2>
         <p className="muted">{fmt(t.mafiaMajorityShort, { need: Math.floor(alive / 2) + 1, n: alive })}</p>
@@ -310,10 +311,10 @@ export function MafiaAppPhone({ view: v, t, lang, send }: { view: AppPlayerView;
     chip = v.result?.eliminated ? t.mafiaChipEliminated : t.mafiaChipTie;
     body = v.result?.eliminated
       ? <div className="card"><ResultSummary v={v} t={t} lang={lang} /></div>
-      : <StateCard img="/pingo/expr-sad.svg" title={t.mafiaNoOneOut}><ResultSummary v={v} t={t} lang={lang} /></StateCard>;
+      : <StateCard pose="oops" title={t.mafiaNoOneOut}><ResultSummary v={v} t={t} lang={lang} /></StateCard>;
   } else if (v.phase === "ended") {
     chip = t.mafiaChipOver;
-    body = <StateCard img={v.winner === "mafia" ? "/pingo/expr-sad.svg" : "/pingo/pose-wave.svg"} title={v.winner === "mafia" ? t.mafiaWin : v.winner === "citizens" ? t.citizensWin : t.endGame} />;
+    body = <StateCard pose={v.winner === "mafia" ? "oops" : "wave"} title={v.winner === "mafia" ? t.mafiaWin : v.winner === "citizens" ? t.citizensWin : t.endGame} />;
   }
 
   const seeRoles = v.players.some((p) => p.role);

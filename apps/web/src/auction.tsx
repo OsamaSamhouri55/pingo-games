@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AuctionHostView, AuctionPlayerView } from "@pingo/game-auction";
 import type { STRINGS, Lang } from "./lib/i18n";
 import { fmt, useCountdown } from "./ui";
+import { PingoHost } from "./pingo-host";
 
 // المزاد (Auction): bid coins for prize cards with hidden values (design: auction).
 
@@ -78,7 +79,7 @@ export function AuctionPhone({ view: v, t, lang, send }: { view: AuctionPlayerVi
     const card = me.myCards[me.myCards.length - 1];
     return (
       <div className="state-screen">
-        <img src={me.justWon ? "/pingo/pose-wave.svg" : "/pingo/expr-sad.svg"} alt="" width={110} height={138} />
+        <PingoHost state={me.justWon ? "wave" : "oops"} height={138} />
         <h2>{me.justWon ? t.auYours : v.last?.winnerName ? fmt(t.auWonFor, { name: v.last.winnerName, n: v.last.amount }) : t.auUnsold}</h2>
         {me.justWon && card && <p className="big" style={{ margin: 0 }}>{card.name[lang]} · {fmt(t.auPoints, { n: card.value })}</p>}
         {me.justWon && <p className="muted">{fmt(t.auPaid, { n: v.last?.amount ?? 0, b: me.coins })}</p>}

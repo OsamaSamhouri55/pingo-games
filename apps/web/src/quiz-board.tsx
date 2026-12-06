@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { num } from "./ui";
 import type { STRINGS } from "./lib/i18n";
+import { PingoHost, type PingoState } from "./pingo-host";
 
 // The category board shared by Answer Right and Board quiz (designs aj-tv, bq-tv, bq-phone): each category is a
 // card with a Pingo face and its name, with point pills beside it. A used cell stays as an empty dashed slot.
@@ -8,8 +9,8 @@ import type { STRINGS } from "./lib/i18n";
 type Strings = (typeof STRINGS)[keyof typeof STRINGS];
 export interface BoardCategory { label: string; cells: { value: number; used: boolean }[] }
 
-const FACES = ["expr-happy", "expr-laugh", "expr-wink", "expr-proud", "expr-suspicious", "expr-surprised"];
-export const faceOf = (i: number) => `/pingo/${FACES[i % FACES.length]}.svg`;
+const FACES: PingoState[] = ["happy", "cheer", "happy", "cheer", "think", "oops"];
+export const faceOf = (i: number): PingoState => FACES[i % FACES.length];
 
 function Pill({ cell, onClick, picked, disabled }: { cell: { value: number; used: boolean }; onClick?: () => void; picked?: boolean; disabled?: boolean }) {
   if (cell.used) return <span className="qb-pill used" aria-hidden="true" />;
@@ -26,7 +27,7 @@ export function CategoryBoard({ cats, sides, onPick }: { cats: BoardCategory[]; 
       {cats.map((c, ci) => (
         <div key={ci} className="qb-cat">
           <div className="qb-card">
-            <img src={faceOf(ci)} alt="" width={96} height={120} />
+            <PingoHost state={faceOf(ci)} height={120} />
             <span className="qb-label">{c.label}</span>
           </div>
           <div className="qb-col">
@@ -46,7 +47,7 @@ export function CategoryPicker({ cats, t, onConfirm }: { cats: BoardCategory[]; 
     <div className="stack">
       {cats.map((c, ci) => (
         <div key={ci} className="qb-row">
-          <span className="qb-chip"><img src={faceOf(ci)} alt="" width={22} height={28} />{c.label}</span>
+          <span className="qb-chip"><PingoHost state={faceOf(ci)} height={28} />{c.label}</span>
           <div className="qb-row-pills">
             {c.cells.map((cell, row) => (
               <Pill key={row} cell={cell} picked={picked?.[0] === ci && picked?.[1] === row} onClick={() => setPick([ci, row])} />
