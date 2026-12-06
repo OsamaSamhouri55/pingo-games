@@ -35,7 +35,11 @@ test("charades: only the actor sees the word, and a right guess scores the team"
   // Whole-word match only: a plain substring check failed on "car" inside class="card".
   const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const wholeWord = new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "u");
-  expect(await host.page.content()).not.toMatch(wholeWord);
+  // On failure, the message shows the HTML around the match, so a leak can be traced to its element.
+  const hostHtml = await host.page.content();
+  const leak = hostHtml.match(wholeWord);
+  expect(leak ? hostHtml.slice(Math.max(0, leak.index - 200), leak.index + 200) : null,
+    `secret word "${word}" found in the host page`).toBeNull();
 
   // The host marks the word as guessed: the acting team scores.
   await host.page.getByRole("button", { name: "✅ Got it" }).click();
