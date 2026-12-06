@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { WordChainHostView, WordChainPlayerView } from "@pingo/game-word-chain";
 import type { STRINGS } from "./lib/i18n";
 import { PhaseBar, StateCard } from "./game-ui";
-import { fmt, useCountdown } from "./ui";
+import { fmt, useCountdown, countOf } from "./ui";
 import { PingoMark } from "./pingo-mark";
 
 // سلسلة الكلمات (word chain), design: wordchain. Players say the word out loud and type it.
@@ -93,7 +93,7 @@ export function WordChainPhone({ view: v, t, send }: { view: WordChainPlayerView
   }
   // My last go was a miss (wrong, repeated or out of time): show the life I lost.
   if (last && !last.ok && me && last.name === me.name) {
-    return <StateCard pose="oops" title={t.wcLostLife} hint={fmt(t.wcLivesLeft, { n: v.me.lives })} />;
+    return <StateCard pose="oops" title={t.wcLostLife} hint={fmt(t.wcLivesLeft, { lives: countOf(t.plural.life, v.me.lives) })} />;
   }
   return (
     <div className="stack">

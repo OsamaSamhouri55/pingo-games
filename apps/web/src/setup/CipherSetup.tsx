@@ -1,6 +1,6 @@
 // cipher setup form (ARCH-009): the host's settings and start button for this game.
 import { useState } from "react";
-import { fmt, SettingNote, Stepper, Toggle } from "../ui";
+import { fmt, SettingNote, Stepper, Toggle, countOf } from "../ui";
 
 import type { SetupProps } from "./shared";
 
@@ -31,7 +31,7 @@ export function CipherSetup({ t, lang, players, send, error }: SetupProps) {
               <SettingNote>{t.cpBankNote}</SettingNote>
               {(() => {
                 const spiesOk = cpRandom || (cpSpies[0] && cpSpies[1] && players.some((p) => p.playerId === cpSpies[0]) && players.some((p) => p.playerId === cpSpies[1]));
-                const problem = players.length < 4 ? fmt(t.needMin, { min: 4, have: players.length }) : players.length > 10 ? t.cpTooMany : !spiesOk ? t.cpPickSpies : "";
+                const problem = players.length < 4 ? fmt(t.needMin, { players: countOf(t.plural.player, 4), have: players.length }) : players.length > 10 ? t.cpTooMany : !spiesOk ? t.cpPickSpies : "";
                 return (
                   <>
                     <p className="error" role="alert" aria-live="polite">{problem || error}</p>

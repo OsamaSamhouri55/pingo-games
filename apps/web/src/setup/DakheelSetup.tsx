@@ -1,6 +1,6 @@
 // dakheel setup form (ARCH-009): the host's settings and start button for this game.
 import { useState } from "react";
-import { fmt, OptionGroup, SettingNote, Stepper } from "../ui";
+import { fmt, OptionGroup, SettingNote, Stepper, countOf } from "../ui";
 import { DK_CFG, CategoryId } from "./shared";
 import type { SetupProps } from "./shared";
 
@@ -9,7 +9,7 @@ export function DakheelSetup({ t, lang, players, send, error }: SetupProps) {
   const [spies, setSpies] = useState(1);
   const [dkSeconds, setDkSeconds] = useState(120);
   const maxSpies = Math.max(1, players.length - 2);
-  const dakheelProblem = players.length < 3 ? fmt(t.needMin, { min: 3, have: players.length }) : "";
+  const dakheelProblem = players.length < 3 ? fmt(t.needMin, { players: countOf(t.plural.player, 3), have: players.length }) : "";
   return (
     <>
               <OptionGroup label={t.category} value={categoryId} iconFolder={DK_CFG.iconFolder}

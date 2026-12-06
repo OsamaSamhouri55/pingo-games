@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale";
 import type { STRINGS } from "./lib/i18n";
-import { fmt, useCountdown, showTeam, num } from "./ui";
+import { fmt, useCountdown, showTeam, num, countOf } from "./ui";
 
 // المقياس (The Scale): a secret target on a line between two words. The giver says a clue; both teams place a marker.
 
@@ -73,7 +73,7 @@ export function ScaleTable({ view: v, t, lang, send }: { view: ScaleHostView; t:
               <p className="muted" style={{ margin: 0 }}>{t.scMarks}</p>
               {v.reveal.marks.map((m) => (
                 <p key={m.teamId} className="big" style={{ margin: 0, color: colourOf(m.teamId) }}>
-                  {teamName(m.teamId)}: {fmt(t.scPoints, { n: m.points })}
+                  {teamName(m.teamId)}: {fmt(t.scPoints, { pts: countOf(t.plural.point, m.points) })}
                 </p>
               ))}
             </div>
@@ -128,7 +128,7 @@ export function ScalePhone({ view: v, t, lang, send }: { view: ScalePlayerView; 
       {v.stage === "guess" && v.me.isGiver && <p className="muted big">{t.scWaitGuess}</p>}
       {v.stage === "scored" && (
         <p className="big" style={{ margin: 0 }}>
-          {myMark ? fmt(t.scPoints, { n: myMark.points }) : t.scNone}
+          {myMark ? fmt(t.scPoints, { pts: countOf(t.plural.point, myMark.points) }) : t.scNone}
         </p>
       )}
     </div>

@@ -1,6 +1,6 @@
 // oneHint setup form (ARCH-009): the host's settings and start button for this game.
 import { useState } from "react";
-import { fmt, OptionGroup, Stepper } from "../ui";
+import { fmt, OptionGroup, Stepper, countOf } from "../ui";
 
 import type { SetupProps } from "./shared";
 
@@ -22,7 +22,7 @@ export function OneHintSetup({ t, lang, players, send, error }: SetupProps) {
               <OptionGroup label={t.ohTeamsLabel} value={String(ohTeams)}
                 options={[{ value: "0", title: t.soloPlay, icon: "p1" }, { value: "2", title: t.scTwoTeams, icon: "p2" }]}
                 onChange={(v) => setOhTeams(v === "2" ? 2 : 0)} />
-              <p className="error" role="alert">{players.length < 3 ? fmt(t.needMin, { min: 3, have: players.length }) : error}</p>
+              <p className="error" role="alert">{players.length < 3 ? fmt(t.needMin, { players: countOf(t.plural.player, 3), have: players.length }) : error}</p>
               <button className="primary" disabled={players.length < 3} onClick={() => send({ type: "start", game: "oneHint", config: { rounds: ohRounds, hints: ohHints, guessSeconds: ohGuessSeconds, teams: ohTeams } })}>{t.startGame}</button>
             </>
   );
