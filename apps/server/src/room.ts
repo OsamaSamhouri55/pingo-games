@@ -1,6 +1,8 @@
 import { hashToken } from "./auth";
 import { ClientMessage, GAME_MANIFEST, PROTOCOL_VERSION, RELOAD_CLOSE_CODE, standings, type ServerMessage } from "@pingo/shared";
 import type { GameView } from "@pingo/shared";
+import { drawingFrame } from "@pingo/game-drawing/delta";
+import type { Stroke } from "@pingo/game-drawing";
 import {
   canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, ROOM_TTL_MS, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
@@ -39,7 +41,8 @@ const KICKED_KEY = "kickedUntil";
 const KICK_BLOCK_MS = 10 * 60 * 1000;
 const OPEN = 1; // WebSocket.readyState OPEN
 
-interface Attachment { playerId: string | null; screen?: boolean; userId?: string | null; screenToken?: string | null; proto?: number }
+// drawSeq: the last drawing stroke this socket was sent (PERF-004). Absent until a drawing is sent.
+interface Attachment { playerId: string | null; screen?: boolean; userId?: string | null; screenToken?: string | null; proto?: number; drawSeq?: number }
 // Account that holds the host screen, so only that account can take the host role back (SEC-001).
 const HOST_USER_KEY = "hostUserId";
 
@@ -381,13 +384,24 @@ export class Room {
       const hostId = ownsHost ? lobby.hostId : playerHost;
       if ((att.proto ?? 1) >= 2) {
         // One message, so the client renders once (PERF-014).
-        this.send(peer, { type: "room", roomCode: lobby.roomCode, hostId, players: lobby.players, view: this.viewFor(game, att) });
+        this.send(peer, { type: "room", roomCode: lobby.roomCode, hostId, players: lobby.players, ...this.gameFieldsFor(peer, game, att) });
         continue;
       }
       const lobbyMsg: ServerMessage = { type: "lobby", roomCode: lobby.roomCode, hostId, players: lobby.players };
       this.send(peer, lobbyMsg);
-      this.send(peer, { type: "game", view: this.viewFor(game, att) });
+      this.send(peer, { type: "game", ...this.gameFieldsFor(peer, game, att) });
     }
+  }
+
+  // The game part of a message for one socket. A drawing sends only the strokes that socket has not seen (PERF-004).
+  private gameFieldsFor(peer: WebSocket, game: Game | null, att: Attachment): { view: GameView | null; strokeDelta?: { after: number; strokes: Stroke[] } } {
+    const view = this.viewFor(game, att);
+    if (game?.id !== "drawing" || !view || typeof view !== "object" || !Array.isArray((view as { strokes?: unknown }).strokes)) {
+      return { view };
+    }
+    const frame = drawingFrame(view as unknown as { strokes: Stroke[] }, att.drawSeq);
+    peer.serializeAttachment({ ...att, drawSeq: frame.lastSeq } satisfies Attachment);
+    return frame.strokeDelta ? { view: frame.view as unknown as GameView, strokeDelta: frame.strokeDelta } : { view: frame.view as unknown as GameView };
   }
 
   async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {

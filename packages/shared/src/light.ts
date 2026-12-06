@@ -37,9 +37,9 @@ export type ServerMessage =
   | { type: "hello"; roomCode: string; playerId: string; rejoined: boolean; resumeToken?: string }
   | { type: "lobby"; roomCode: string; hostId: string | null; players: { playerId: string; name: string; seat: number; connected: boolean; remote: boolean }[] }
   | { type: "kicked" }
-  | { type: "game"; view: GameView | null }
+  | { type: "game"; view: GameView | null; strokeDelta?: { after: number; strokes: unknown[] } }
   // Protocol 2+: the lobby and the game in one message, so a client renders once per update.
-  | { type: "room"; roomCode: string; hostId: string | null; players: { playerId: string; name: string; seat: number; connected: boolean; remote: boolean }[]; view: GameView | null }
+  | { type: "room"; roomCode: string; hostId: string | null; players: { playerId: string; name: string; seat: number; connected: boolean; remote: boolean }[]; view: GameView | null; strokeDelta?: { after: number; strokes: unknown[] } }
   | { type: "pong" }
   | { type: "error"; message: string };
 
