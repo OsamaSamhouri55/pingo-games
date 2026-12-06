@@ -1,6 +1,6 @@
 # Pingo progress
 
-Last updated: 1 Dec 2026 (later the same day)
+Last updated: 6 Dec 2026
 
 ## Live (pingoapp.me)
 - Web: Cloudflare Pages project `pingo-web`, production branch `production`.
@@ -111,3 +111,20 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
 - **When:** 11 Dec 2026, 07:00 UTC (09:00 Asia/Amman). Scheduled task: `pingo-wrangler4-retry` (https://claude.ai/code/routines/trig_01Jvnn5MsdMgu44qDFzRrQGd).
 - **What the scheduled run does:** bumps the dependency and reinstalls. If pnpm still needs an exception, it stops and reports. Otherwise it runs the tests and the dry-run deploy, then opens a PR. It does not merge or deploy.
 - **Next step for a person:** read the scheduled run's report. If there is a PR, review it and say "merge it". If it stopped, decide between waiting longer and accepting the exception.
+
+## Scheduled: phone check of the game-state cards (9 Dec 2026)
+
+- **What:** the old Pingo artwork is replaced by the new Pingo states on the game-state cards and the Board quiz and Answer Right
+  category faces (PR #104, merged 6 Dec 2026, deployed). The live site's home page was checked on a phone. The game cards were not,
+  because they only show during a game.
+- **Why it waited:** `pnpm install --frozen-lockfile` fails on `main`. The policy rejects Amplitude packages published within the
+  7-day minimum release age, and it flags an undici trust downgrade. Relaxing the policy was not done without the owner's go-ahead.
+  The Amplitude packages clear the age window around 9 Dec.
+- **When:** 9 Dec 2026, 07:00 UTC (09:00 Asia/Amman). Scheduled task: `Pingo: check lockfile policy, then local phone check of game cards`
+  (https://claude.ai/code/routines/trig_01FAQNRNnsf94z2m1GmQRzgG).
+- **What the scheduled run does:** runs `pnpm install --frozen-lockfile` on `main`. If that fails, it stops and reports the rejected
+  packages. If it passes, it runs a throwaway Playwright check at 390×844 (host plus four phones, charades): screenshots of the actor's
+  card and a waiting phone, with a description of each. It changes no policy, lockfile or code, and does not merge, deploy, or touch
+  the live site.
+- **Next step for a person:** ask for "the phone check report" after 9 Dec. If the install still fails, decide between waiting longer
+  and allowing an exception for those packages. If the check passes, review the screenshots and report any cut-off or wrong text.
