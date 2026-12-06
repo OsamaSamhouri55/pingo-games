@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { DrawHostView, DrawPlayerView, StrokeColor } from "@pingo/game-drawing";
-import type { STRINGS } from "./lib/i18n";
+import type { Lang, STRINGS } from "./lib/i18n";
 import { PhaseBar } from "./game-ui";
 import { fmt, useCountdown, num } from "./ui";
 
@@ -27,7 +27,7 @@ function Picture({ strokes, height = 320 }: { strokes: Stroke[]; height?: number
   );
 }
 
-export function DrawingTable({ view: v, t, send }: { view: DrawHostView; t: Strings; send: Send }) {
+export function DrawingTable({ view: v, t, lang, send }: { view: DrawHostView; t: Strings; lang: Lang; send: Send }) {
   const act = (action: string) => send({ type: "action", action });
   // Half the time has passed: the big screen reports it once; the server checks the clock and opens the hint.
   const { left } = useCountdown(v.endsAt);
@@ -72,12 +72,15 @@ export function DrawingTable({ view: v, t, send }: { view: DrawHostView; t: Stri
   );
 }
 
-export function DrawingPhone({ view: v, t, send }: { view: DrawPlayerView; t: Strings; send: Send }) {
+export function DrawingPhone({ view: v, t, lang, send }: { view: DrawPlayerView; t: Strings; lang: Lang; send: Send }) {
   const canvas = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState<[number, number][]>([]);
   const [pen, setPen] = useState<StrokeColor>("ink");
   const [started, setStarted] = useState(false);
   const [guess, setGuess] = useState("");
+  // Keyboard route (A11Y-010): arrows move a cursor, Space starts or ends a line, Escape cancels. Same stroke data as the pointer.
+  const [cursor, setCursor] = useState<[number, number]>([0.5, 0.5]);
+  const [keyDrawing, setKeyDrawing] = useState(false);
   // a new word: show the word card again before drawing
   useEffect(() => { setStarted(false); setPen("ink"); }, [v.word?.en]);
   const toXY = (e: React.PointerEvent): [number, number] => {
@@ -98,19 +101,37 @@ export function DrawingPhone({ view: v, t, send }: { view: DrawPlayerView; t: St
       return (
         <div className="stack">
           <PhaseBar chip={t.drChipDraw} endsAt={v.endsAt} t={t} />
-          <div className="word-card"><strong className="role">{v.word.ar}</strong><span className="small">{t.drWordHint}</span></div>
+          <div className="word-card"><strong className="role">{v.word[lang]}</strong><span className="small">{t.drWordHint}</span></div>
           <button className="primary" onClick={() => setStarted(true)}>{t.drStart}</button>
         </div>
       );
     }
     return (
       <div className="stack">
-        <PhaseBar chip={`${t.drChipDraw} · ${v.word.ar}`} endsAt={v.endsAt} t={t} />
-        <div ref={canvas} className="draw-pad"
+        <PhaseBar chip={`${t.drChipDraw} · ${v.word[lang]}`} endsAt={v.endsAt} t={t} />
+        <div ref={canvas} className="draw-pad" tabIndex={0} role="application" aria-label={`${t.drPadName}. ${t.drPadHelp}`}
+          onKeyDown={(e) => {
+            const step = 0.02;
+            const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+            const d = moves[e.key];
+            if (d) {
+              e.preventDefault();
+              const next: [number, number] = [Math.min(1, Math.max(0, cursor[0] + d[0])), Math.min(1, Math.max(0, cursor[1] + d[1]))];
+              setCursor(next);
+              if (keyDrawing) setCurrent((c) => [...c, next]);
+            } else if (e.key === " " || e.key === "Enter") {
+              e.preventDefault();
+              if (!keyDrawing) { setKeyDrawing(true); setCurrent([cursor]); }
+              else { setKeyDrawing(false); endStroke(); }
+            } else if (e.key === "Escape" && keyDrawing) {
+              setKeyDrawing(false); setCurrent([]);
+            }
+          }}
           onPointerDown={(e) => { (e.target as Element).setPointerCapture(e.pointerId); setCurrent([toXY(e)]); }}
           onPointerMove={(e) => { if (e.buttons & 1) setCurrent((c) => (c.length ? [...c, toXY(e)] : c)); }}
           onPointerUp={endStroke} onPointerLeave={endStroke}>
           <Picture strokes={[...v.strokes, ...(current.length ? [{ points: current, color: pen }] : [])]} height={340} />
+          <span className="draw-cursor" aria-hidden="true" style={{ left: `${cursor[0] * 100}%`, top: `${cursor[1] * 100}%` }} />
         </div>
         <div className="draw-tools" role="toolbar" aria-label={t.drTools}>
           {PENS.map((c) => (
@@ -131,7 +152,7 @@ export function DrawingPhone({ view: v, t, send }: { view: DrawPlayerView; t: St
       {v.hint && <p className="card big" style={{ margin: 0, textAlign: "center" }}>{fmt(t.drHintShown, { letter: v.hint })}</p>}
       <Picture strokes={v.strokes} height={300} />
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (guess.trim()) { send({ type: "action", action: "guess", payload: { text: guess } }); setGuess(""); } }}>
-        <input value={guess} maxLength={40} placeholder={t.drGuess} onChange={(e) => setGuess(e.target.value)} />
+        <input value={guess} maxLength={40} placeholder={t.drGuess} aria-label={t.drGuess} onChange={(e) => setGuess(e.target.value)} />
         <button className="primary" type="submit" disabled={!guess.trim()}>{t.drSendGuess}</button>
       </form>
       <p className="muted small" style={{ margin: 0 }}>{t.drNoGuess}</p>

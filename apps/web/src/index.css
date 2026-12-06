@@ -208,7 +208,10 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 @media (max-width: 600px) { .sh-row { grid-template-columns: 1fr; gap: 6px; } }
 .sj-image { display: block; margin: 0 auto; max-height: 48vh; max-width: 100%; object-fit: contain; border-radius: 12px; background: var(--color-surface); padding: 10px; }
 .draw-pad { touch-action: none; cursor: crosshair; }
-.lt-grid { display: grid; gap: 2px; background: var(--color-surface); padding: 4px; border-radius: 10px; }
+.draw-pad { position: relative; }
+.draw-cursor { display: none; position: absolute; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--color-focus); background: color-mix(in srgb, var(--color-surface) 60%, transparent); transform: translate(-50%, -50%); pointer-events: none; }
+.draw-pad:focus-visible .draw-cursor { display: block; }
+.lt-grid { display: grid; gap: 2px; background: var(--color-surface); padding: 4px; border-radius: 10px; overflow-x: auto; }
 .lt-cell { aspect-ratio: 1; min-height: 0; padding: 0; font-size: clamp(10px, 2.2vw, 18px); background: var(--color-surface); border-radius: 4px; }
 .lt-cell.centre { background: color-mix(in srgb, var(--color-accent) 30%, var(--color-surface)); }
 .lt-cell.taken { background: var(--color-paper); color: var(--color-on-accent); }
@@ -557,6 +560,9 @@ button.waiting { width: 100%; }
 .podium-wrap { display: grid; gap: 12px; justify-items: center; }
 .podium { display: flex; align-items: flex-end; justify-content: center; gap: 16px; min-height: 260px; }
 .podium-col { display: grid; justify-items: center; gap: 4px; width: clamp(120px, 20vw, 220px); }
+.podium-col.place-1 { order: 2; }
+.podium-col.place-2 { order: 1; }
+.podium-col.place-3 { order: 3; }
 .podium-name { font-size: clamp(18px, 2vw, 28px); font-weight: 800; text-align: center; overflow-wrap: anywhere; }
 .podium-score { font-size: clamp(22px, 2.6vw, 36px); font-weight: 800; color: var(--color-accent); }
 .podium-bar { width: 100%; border-radius: 12px 12px 0 0; background: var(--color-surface); border: 2px solid var(--color-border-strong); display: flex; justify-content: center; padding-top: 10px; box-sizing: border-box; }
