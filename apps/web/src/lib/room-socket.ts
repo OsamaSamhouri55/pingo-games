@@ -1,6 +1,18 @@
-import { PROTOCOL_VERSION, type ServerMessage } from "@pingo/shared";
+import { PROTOCOL_VERSION, RELOAD_CLOSE_CODE, type ServerMessage } from "@pingo/shared";
 
-export type Status = "connecting" | "open" | "closed";
+// "outdated": the server is newer than this page and a reload did not fix it, so the socket stops retrying (OPS-005).
+export type Status = "connecting" | "open" | "closed" | "outdated";
+
+// One automatic reload per tab, so a page that stays outdated cannot reload forever.
+const RELOAD_FLAG = "pingo-protocol-reload";
+function reloadForNewVersion(): boolean {
+  try {
+    if (sessionStorage.getItem(RELOAD_FLAG)) return false;
+    sessionStorage.setItem(RELOAD_FLAG, "1");
+  } catch { /* storage blocked: still reload once, without the guard */ }
+  window.location.reload();
+  return true;
+}
 
 export interface RoomConnection {
   send(msg: object): void;
@@ -27,6 +39,7 @@ export function connectRoom(
   let attempt = 0;
   let retryTimer: number | undefined;
   let pongTimer: number | undefined;
+  let outdated = false;
 
   const detach = (socket: WebSocket) => {
     socket.onopen = socket.onmessage = socket.onclose = socket.onerror = null;
@@ -34,6 +47,7 @@ export function connectRoom(
   };
 
   const open = () => {
+    if (outdated || closedByUser) return;
     window.clearTimeout(retryTimer);
     window.clearTimeout(pongTimer);
     if (ws) detach(ws);
@@ -42,6 +56,7 @@ export function connectRoom(
     ws = socket;
     socket.onopen = () => {
       attempt = 0;
+      try { sessionStorage.removeItem(RELOAD_FLAG); } catch { /* storage blocked */ }
       onStatus("open");
       onOpen();
     };
@@ -50,8 +65,16 @@ export function connectRoom(
       if (msg.type === "pong") { window.clearTimeout(pongTimer); return; }
       onMessage(msg);
     };
-    socket.onclose = () => {
+    socket.onclose = (e: CloseEvent) => {
       if (ws !== socket) return;
+      if (e.code === RELOAD_CLOSE_CODE) {
+        // The server is newer than this page: reload once for the new code; if that does not help, stop.
+        if (reloadForNewVersion()) return;
+        outdated = true;
+        window.clearTimeout(pongTimer);
+        onStatus("outdated");
+        return;
+      }
       onStatus("closed");
       if (closedByUser) return;
       const delay = Math.min(1000 * 2 ** attempt, 8000);
@@ -61,7 +84,7 @@ export function connectRoom(
   };
 
   const check = () => {
-    if (closedByUser) return;
+    if (closedByUser || outdated) return;
     if (!ws || ws.readyState === WebSocket.CLOSING || ws.readyState === WebSocket.CLOSED) return open();
     if (ws.readyState !== WebSocket.OPEN) return; // still connecting
     ws.send(PING);

@@ -29,6 +29,9 @@ export type GameId = (typeof GAME_IDS)[number];
 // so a Pages build that outruns the Worker reconnects instead of breaking silently. Bump it only for breaking changes.
 // Version 2 adds the "room" message (lobby and game in one message, PERF-014). Version 1 clients still get the two messages.
 export const PROTOCOL_VERSION = 2;
+// Close code for "this client's protocol is not supported: reload" (an app-level code, 4000 to 4999). A browser cannot
+// read an HTTP status on a WebSocket, so the room accepts the socket and closes it with this code (OPS-005).
+export const RELOAD_CLOSE_CODE = 4426;
 
 // Client -> server messages (PLAN.md section 3).
 // The longest display name anyone can have or join with. Registration, join and the server all use this (OPS-015).

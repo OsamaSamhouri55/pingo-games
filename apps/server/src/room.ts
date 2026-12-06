@@ -1,5 +1,5 @@
 import { hashToken } from "./auth";
-import { ClientMessage, GAME_MANIFEST, standings, type ServerMessage } from "@pingo/shared";
+import { ClientMessage, GAME_MANIFEST, PROTOCOL_VERSION, RELOAD_CLOSE_CODE, standings, type ServerMessage } from "@pingo/shared";
 import type { GameView } from "@pingo/shared";
 import {
   canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, ROOM_TTL_MS, roomExpired, setConnected, type Lobby,
@@ -226,6 +226,15 @@ export class Room {
       return Response.json({ exists: !!lobby.hostId || lobby.players.length > 0 });
     }
     if (request.headers.get("Upgrade") !== "websocket") return Response.json({ error: "expected_websocket" }, { status: 426 });
+    const clientProto = Number(request.headers.get("x-protocol") ?? 1);
+    if (clientProto > PROTOCOL_VERSION) {
+      // OPS-005: this client is newer than the server. Accept, then close with 4426 so the client reloads for the new Worker.
+      const refused = new WebSocketPair();
+      const [refusedClient, refusedServer] = Object.values(refused);
+      refusedServer.accept();
+      refusedServer.close(RELOAD_CLOSE_CODE, "reload_required");
+      return new Response(null, { status: 101, webSocket: refusedClient });
+    }
     this.roomCode = request.headers.get("x-room-code") ?? this.roomCode;
     await this.expireIfIdle();
     await this.load();

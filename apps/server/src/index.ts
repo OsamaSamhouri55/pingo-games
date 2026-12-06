@@ -52,9 +52,8 @@ export default {
     }
     const match = url.pathname.match(/^\/ws\/([A-Za-z0-9]{4})$/);
     if (match) {
-      // A client newer than this Worker is refused, so it reconnects after the Worker is updated (OPS-003).
+      // The protocol version travels to the room, which refuses a client newer than itself (OPS-005).
       const v = url.searchParams.get("v");
-      if (v !== null && Number(v) > PROTOCOL_VERSION) return Response.json({ error: "upgrade_required", protocol: PROTOCOL_VERSION }, { status: 426 });
       const code = RoomCode.safeParse(match[1].toUpperCase());
       if (!code.success) return Response.json({ error: "bad_room_code" }, { status: 400 });
       // Only this site may open a room socket. A browser always sends Origin on a WebSocket; a request without one is not a browser (SEC-011).
