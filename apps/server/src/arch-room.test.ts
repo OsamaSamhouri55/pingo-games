@@ -131,3 +131,23 @@ describe("OPS-010: a pending history write survives the game being replaced", ()
     expect(s.get("finishPlan")).toBeUndefined();
   });
 });
+
+describe("PERF-015: saving a new game clears the old finished flag only when it is set", () => {
+  it("a second game that ends is written too, after the first game's flag is cleared", async () => {
+    const store = new Map<string, unknown>([["lobby", lobbyWithOnePlayer()]]);
+    const { room, writes, store: s } = makeRoom({ store });
+    (room as unknown as { viewFor: () => unknown }).viewFor = () => ({});
+    const saveGame = (g: unknown) => (room as unknown as { saveGame: (g: unknown) => Promise<void> }).saveGame(g);
+    const inserts = () => writes.filter((w) => w.sql.startsWith("INSERT INTO saved_games")).length;
+
+    await saveGame(finishedCharades());
+    expect(inserts()).toBe(1);
+    expect(s.get("finished")).toBe(true);
+
+    await saveGame({ id: "charades", state: { done: false, used: [] } }); // a new game starts: the old flag goes
+    expect(s.get("finished")).toBeUndefined();
+
+    await saveGame(finishedCharades()); // the new game ends: its history is written, not skipped
+    expect(inserts()).toBe(2);
+  });
+});
