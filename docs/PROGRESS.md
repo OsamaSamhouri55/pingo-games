@@ -145,5 +145,5 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
   pending; the table list has none of the dropped tables). No row counts are needed.
 - **CI:** the `ci` check passed on PR #107. It is advisory, not a required check, by owner decision (6 Dec 2026).
 - **Uptime:** the existing `uptime.yml` stays. An external monitor (UptimeRobot) is not added, by owner decision (6 Dec 2026).
-- **Open:** the two old branches `assurance-fixes/2026-12-01-api-data-devops` and `assurance-fixes/2026-12-01-ops-fixes` are
-  superseded by PR #107. Not decided yet: `ops-fixes` is this session's own work, and `api-data-devops` also holds commits from other sessions (`a5995f8`, `a622cc5`), so the owner decides which session checks it before anything is deleted.
+- **Old branches:** deleted on origin on 6 Dec 2026 (owner decision): `assurance-fixes/2026-12-01-api-data-devops` (local only) and `assurance-fixes/2026-12-01-ops-fixes`. Their work is on main via PRs #107 and #108. The branch `fixes/assurance-2026-12-01` is not from this session and was not touched.
+- **Also merged on 6 Dec 2026:** PR #108 (the 28 QA account tests, run on main's rules; deployed as `aad49c7`). PR #109 fixes QA-004: Google sign-in creates no account when the userinfo reply has no id.
