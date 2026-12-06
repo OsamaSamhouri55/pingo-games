@@ -79,7 +79,7 @@ Run these for a review of the whole app. Each one writes its findings to `.assur
 - **pm-copilot:product-design**: product-level design decisions before the UI work starts.
 
 ### Writing, content and documents
-- **humanizer**: run it on any prose written for the user, every time.
+- **humanizer**: use it whenever we write text anywhere: replies to the user, documents, PR descriptions, commit messages, PROGRESS.md, README, messages to other people, and any copy the app shows. Run it on the finished text before it is handed over. Translated UI strings still go through the i18n files, and humanizer runs on the English and Arabic text before it goes in.
 - **linkedin-writer**: LinkedIn posts for the owner.
 - **docx**, **pdf**, **pptx**, **xlsx**, **docs**: when the deliverable is that file type. Otherwise write Markdown.
 - **dataviz**: before any chart, graph or dashboard visual.
