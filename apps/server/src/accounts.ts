@@ -185,7 +185,10 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     });
     if (!tokenRes.ok) return json({ error: "google_exchange_failed" }, 502);
     const { access_token } = (await tokenRes.json()) as { access_token: string };
-    const info = (await (await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { authorization: `Bearer ${access_token}` } })).json()) as { sub: string; name?: string };
+    const infoRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { authorization: `Bearer ${access_token}` } });
+    const info = (await infoRes.json().catch(() => null)) as { sub?: string; name?: string } | null;
+    // no Google id means no account: never create one with an empty id (QA-004)
+    if (!infoRes.ok || !info?.sub) return json({ error: "google_userinfo_failed" }, 502);
     let user = await env.DB.prepare("SELECT id FROM users WHERE google_sub = ?").bind(info.sub).first<{ id: string }>();
     if (!user) {
       const id = crypto.randomUUID();

@@ -303,10 +303,8 @@ describe("Google sign-in callback", () => {
     expect(res!.status).toBe(400);
   });
 
-  // Code-level defect QA-004: a failed userinfo call (no `sub`) still creates an account with an empty Google id.
-  // Open on main: the fix is on the old branch only (7a2b283). it.fails keeps CI green and documents the gap; when the fix
-  // lands this test fails, and the marker should change back to it().
-  it.fails("does not create an account when Google returns no user id", async () => {
+  // Code-level defect QA-004 (fixed): a failed userinfo call (no `sub`) must not create an account with an empty Google id.
+  it("does not create an account when Google returns no user id", async () => {
     const s = setup({ GOOGLE_CLIENT_ID: "client", GOOGLE_CLIENT_SECRET: "secret" });
     vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
       const u = String(input);
