@@ -36,10 +36,10 @@ jobs:
       - name: Export the production database
         working-directory: apps/server
         run: npx wrangler d1 export pingo-db --remote --output "$RUNNER_TEMP/pingo-db.sql"
-      - name: Save the export as a private artifact (7 days)
+      - name: Save the export as a private artifact (90 days, the maximum GitHub allows)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pingo-db-export-${{ github.run_id }}
           path: ${{ runner.temp }}/pingo-db.sql
-          retention-days: 7
+          retention-days: 90
           if-no-files-found: error
