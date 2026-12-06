@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState, type ReactNode } from "react";
+import { useEffect, useId, useReducer, useState, type ReactNode } from "react";
 import { mmss, countdown } from "./lib/countdown";
 
 // Shared building blocks for game screens (PLAN section 3: packages/ui later).
@@ -31,7 +31,7 @@ export function Stepper({ label, value, min, max, step = 1, onChange, editable =
             onChange={(e) => setDraft(e.target.value)} onBlur={commit}
             onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
         ) : (
-          <span className="stepper-value">{shown}</span>
+          <span className="stepper-value" aria-live="polite">{shown}</span>
         )}
         <button className="ghost" aria-label={`${label} +`} disabled={value >= max} onClick={() => set(value + stepStored)}>+</button>
       </div>
@@ -96,8 +96,8 @@ export function useCountdown(endsAt: number) {
 export function Reveal({ hiddenLabel, hideLabel, children }: { hiddenLabel: string; hideLabel: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <button className={`reveal ${open ? "open" : ""}`} onClick={() => setOpen(!open)}>
-      {open ? <div className="reveal-body">{children}<span className="muted small">{hideLabel}</span></div> : <span>{hiddenLabel}</span>}
+    <button className={`reveal ${open ? "open" : ""}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+      {open ? <span className="reveal-body">{children}<span className="muted small">{hideLabel}</span></span> : <span>{hiddenLabel}</span>}
     </button>
   );
 }
@@ -128,9 +128,10 @@ export function OptionGroup<T extends string>({ label, value, options, onChange,
 }) {
   const darkDir = iconFolder ? `${iconFolder}/dark` : "/host/icons-v2";
   const lightDir = iconFolder ? `${iconFolder}/light` : "/host/icons-v2";
+  const id = useId();
   return (
-    <div className="og">
-      <span className="og-label">{label}</span>
+    <div className="og" role="group" aria-labelledby={id}>
+      <span id={id} className="og-label">{label}</span>
       <div className="og-cards">
         {options.map((o) => {
           const on = o.value === value;

@@ -129,7 +129,7 @@ export function FillListPhone({ view: v, t, lang, send }: { view: FLPlayerView; 
           <>
             {v.mode === "turns" && <p className="hint" style={{ margin: 0 }}>{t.flYourTurn}</p>}
             <input ref={input} value={text} maxLength={60} autoComplete="off" autoCorrect="off" spellCheck={false}
-              placeholder={t.flTypeHere} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
+              placeholder={t.flTypeHere} aria-label={t.flTypeHere} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
             <button className="primary" disabled={!text.trim()} onClick={submit}>{t.send}</button>
           </>
         ) : v.stage === "playing" && v.turn ? (

@@ -61,7 +61,7 @@ export function FiveRightPhone({ view: v, t, send }: { view: FivePlayerView; t: 
       {v.prompt && <div className="prompt-card">{v.prompt.ar}</div>}
       {v.prompt && <p className="muted" style={{ margin: 0, textAlign: "center" }}>{fmt(t.frFound, { n: v.prompt.shown.length, total: v.prompt.total })}</p>}
       <form className="row-gap" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { send({ type: "action", action: "answer", payload: { text } }); setText(""); } }}>
-        <input value={text} maxLength={40} placeholder={t.frType} onChange={(e) => setText(e.target.value)} />
+        <input value={text} maxLength={40} placeholder={t.frType} aria-label={t.frType} onChange={(e) => setText(e.target.value)} />
         <button className="primary" type="submit" disabled={!text.trim()}>{t.send}</button>
       </form>
     </div>

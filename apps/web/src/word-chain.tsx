@@ -84,7 +84,7 @@ export function WordChainPhone({ view: v, t, send }: { view: WordChainPlayerView
         <PhaseBar chip={t.wcYourTurnChip} endsAt={v.endsAt} t={t} />
         <div className="word-card"><span className="small">{t.wcStartWith}</span><strong className="chain-letter">{v.lastLetter ?? "✱"}</strong></div>
         <form className="stack" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { send({ type: "action", action: "word", payload: { text } }); setText(""); setSent(true); } }}>
-          <input value={text} maxLength={30} placeholder={v.lastLetter ? fmt(t.wcTypeStarting, { letter: v.lastLetter }) : t.wcAnyWord} onChange={(e) => setText(e.target.value)} />
+          <input value={text} maxLength={30} placeholder={v.lastLetter ? fmt(t.wcTypeStarting, { letter: v.lastLetter }) : t.wcAnyWord} aria-label={v.lastLetter ? fmt(t.wcTypeStarting, { letter: v.lastLetter }) : t.wcAnyWord} onChange={(e) => setText(e.target.value)} />
           {word && <p className="muted small" style={{ margin: 0 }}>{fmt(t.wcPrevious, { word })}</p>}
           <button className="primary" type="submit" disabled={!text.trim()}>{t.send}</button>
         </form>

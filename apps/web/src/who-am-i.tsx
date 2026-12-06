@@ -110,7 +110,7 @@ export function WhoAmIPhone({ view: v, t, send }: { view: WAIPlayerView; t: Stri
       {typed && v.me.isGuesser && (
         <form className="stack" onSubmit={(e) => { e.preventDefault(); if (guess.trim()) { send({ type: "action", action: "guess", payload: { text: guess } }); setGuess(""); } }}>
           <h2 className="phone-title">{t.waGuessYourCard}</h2>
-          <input value={guess} maxLength={40} placeholder={t.waGuessPlaceholder} onChange={(e) => setGuess(e.target.value)} />
+          <input value={guess} maxLength={40} placeholder={t.waGuessPlaceholder} aria-label={t.waGuessPlaceholder} onChange={(e) => setGuess(e.target.value)} />
           <button className="primary" type="submit" disabled={!guess.trim()}>{t.drSendGuess}</button>
         </form>
       )}
