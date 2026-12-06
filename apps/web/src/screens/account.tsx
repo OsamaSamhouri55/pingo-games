@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Strings, TopBar } from "./chrome";
+import { PingoHost } from "../pingo-host";
 
 // Login is required to play: username + password, or Google.
 // Create an account: labels above the fields, the username rule and the password hint, and a button that
@@ -69,7 +70,7 @@ export function LoginScreen({ t, toggle, onDone }: { t: Strings; toggle: () => v
   return (
     <main className="shell">
       <TopBar t={t} toggle={toggle} />
-      <div className="auth-hero"><img src="/pingo/pose-wave.svg" alt="" width={130} height={163} /></div>
+      <div className="auth-hero"><PingoHost state="wave" height={170} /></div>
       <div className="card stack">
         <h2 className="auth-title">{mode === "login" ? t.loginTitle : t.signupTitle}</h2>
         <label htmlFor="user">{t.loginUser}</label>
