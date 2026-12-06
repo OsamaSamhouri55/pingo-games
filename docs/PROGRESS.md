@@ -135,7 +135,9 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
   deploy ran from the merge. The live `/api/health` reports release `30bdefc` and protocol 2.
 - **Protocol refusal (OPS-005):** a page older than the server is refused by the room with close code 4426. The page reloads once
   and then shows "Reload the page to keep playing" instead of retrying. The browser test `tests/browser/protocol-reload.spec.mjs`
-  checks this. The live protocol is still 2, so the real 4426 path has not run in production yet.
+  checks this. Checked on the live site on 6 Dec 2026 (release `3d26560`): a real socket with protocol 3 is closed with 4426
+  `reload_required`, and protocol 2 stays open. The page reloads once and then shows the notice. The browser check ran without
+  registering an account, so nothing was written to production.
 - **Export (OPS-001):** `export.yml` keeps the artifact for 90 days, merged in PR #107. The scheduled run of 6 Dec 2026 produced
   its artifact (the 7-day run from that date is still stored; runs after PR #107 keep 90 days).
 - **Restore drill (OPS-001):** the Time Travel drill on staging passed on 4 Dec 2026. On 6 Dec 2026 the 6 Dec export was restored
