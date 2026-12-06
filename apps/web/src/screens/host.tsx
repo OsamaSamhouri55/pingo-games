@@ -1,6 +1,6 @@
 import { errorText } from "../lib/errors";
 import { asHostGameView, type HostGameView } from "../lib/game-view";
-import { nextGameView, type GameFrame } from "../lib/game-delta";
+import { nextGameView, sameOrNext, type GameFrame } from "../lib/game-delta";
 import { useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { type Lang } from "../lib/i18n";
@@ -173,7 +173,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
         seenIds.current = new Set(lobbyMsg.players.map((p) => p.playerId));
         if (fresh.length > 0) pingo.react("playerJoined", fresh[fresh.length - 1].name);
         seenPlayers.current = lobbyMsg.players.length;
-        setLobby(lobbyMsg);
+        setLobby((prev) => sameOrNext(prev, lobbyMsg));
       };
       const onGame = (frame: GameFrame) => {
         const view = asHostGameView(frame.view);

@@ -1,5 +1,5 @@
 import { type GameView } from "../lib/game-view";
-import { nextGameView } from "../lib/game-delta";
+import { nextGameView, sameOrNext } from "../lib/game-delta";
 import { useContext, useEffect, useRef, useState } from "react";
 import { MAX_NAME, isRoomCode } from "@pingo/shared/light";
 import { type Lang } from "../lib/i18n";
@@ -35,8 +35,8 @@ export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings
   useEffect(() => {
     const c = connectRoom(wsBase(), code, (m) => {
       // Protocol 2 sends one "room" message; both states are set in one handler, so React renders once (PERF-014).
-      if (m.type === "room") { setLobby({ type: "lobby", roomCode: m.roomCode, hostId: m.hostId, players: m.players }); setGame((prev) => nextGameView(prev, m)); }
-      if (m.type === "lobby") setLobby(m);
+      if (m.type === "room") { setLobby((prev) => sameOrNext(prev, { type: "lobby", roomCode: m.roomCode, hostId: m.hostId, players: m.players })); setGame((prev) => nextGameView(prev, m)); }
+      if (m.type === "lobby") setLobby((prev) => sameOrNext(prev, m));
       if (m.type === "game") setGame((prev) => nextGameView(prev, m));
       if (m.type === "hello") { setMyId(m.playerId); setJoined(true); setError(""); if (m.resumeToken) saveResumeToken(m.resumeToken); }
       if (m.type === "kicked") { localStorage.removeItem(nameKey); setKicked(true); c.close(); }
