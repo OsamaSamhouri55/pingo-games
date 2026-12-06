@@ -225,7 +225,7 @@ export class Room {
       const lobby = await this.load();
       return Response.json({ exists: !!lobby.hostId || lobby.players.length > 0 });
     }
-    if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected WebSocket", { status: 426 });
+    if (request.headers.get("Upgrade") !== "websocket") return Response.json({ error: "expected_websocket" }, { status: 426 });
     this.roomCode = request.headers.get("x-room-code") ?? this.roomCode;
     await this.expireIfIdle();
     await this.load();

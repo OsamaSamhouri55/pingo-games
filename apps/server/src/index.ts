@@ -43,7 +43,7 @@ export default {
     const exists = url.pathname.match(/^\/api\/rooms\/([A-Za-z0-9]{4})$/);
     if (exists && request.method === "GET") {
       const code = RoomCode.safeParse(exists[1].toUpperCase());
-      if (!code.success) return Response.json({ exists: false });
+      if (!code.success) return Response.json({ error: "bad_room_code" }, { status: 400 });
       const me = await currentUser(env, request);
       if (!me) return Response.json({ error: "login_required" }, { status: 401 });
       // SEC-007: a code check is limited per account (30 a minute), so codes cannot be tried quickly.

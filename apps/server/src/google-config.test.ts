@@ -7,7 +7,8 @@ const noDb = {} as AccountEnv["DB"];
 
 async function startGoogle(env: Partial<AccountEnv>) {
   const url = new URL("https://pingoapp.me/api/auth/google");
-  return handleAccount(new Request(url), { DB: noDb, ...env }, url);
+  const limiter = {} as AccountEnv["LIMITER"]; // not used by the Google start route
+  return handleAccount(new Request(url), { DB: noDb, LIMITER: limiter, ...env }, url);
 }
 
 describe("Google sign-in configuration (OPS-011)", () => {
