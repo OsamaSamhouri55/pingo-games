@@ -1,6 +1,6 @@
 import { asGameView, type GameView } from "../lib/game-view";
 import { useContext, useEffect, useRef, useState } from "react";
-import { MAX_NAME, RoomCode } from "@pingo/shared";
+import { MAX_NAME, isRoomCode } from "@pingo/shared/light";
 import { type Lang } from "../lib/i18n";
 import { connectRoom, wsBase, type RoomConnection, type Status } from "../lib/room-socket";
 import { getResumeToken, saveResumeToken } from "../lib/session";
@@ -165,7 +165,7 @@ export function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
   const [bad, setBad] = useState(false);
   const [checking, setChecking] = useState(false);
   const [focused, setFocused] = useState(false);
-  const valid = RoomCode.safeParse(code).success;
+  const valid = isRoomCode(code);
   const join = async () => {
     if (!valid) return;
     setChecking(true);

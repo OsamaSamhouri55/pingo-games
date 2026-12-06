@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ERROR_CODES } from "@pingo/shared";
+import { ERROR_CODES } from "@pingo/shared/light";
 import { errorKey, errorText } from "./errors";
 import { STRINGS } from "./i18n";
 

@@ -2,7 +2,7 @@ import hostSettings from "./host-settings.json";
 // One list of the 16 games for the host: the id the engine uses, the cover file, and the names as the app shows them
 // today. The ids come from @pingo/shared (ARCH-001). The record below must have every id, so a missing game fails the
 // typecheck. The names must match the translations in lib/i18n.ts (a test checks this).
-import type { StartGameId } from "@pingo/shared";
+import type { StartGameId } from "@pingo/shared/light";
 
 export type GameId = StartGameId;
 

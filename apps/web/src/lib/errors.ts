@@ -1,6 +1,6 @@
 // The message for each error code the server can send (ARCH-021). Every code has an entry: the compiler rejects a new
 // code in ERROR_CODES that has no entry here. A code that has no message of its own uses the generic one, on purpose.
-import type { ErrorCode } from "@pingo/shared";
+import type { ErrorCode } from "@pingo/shared/light";
 import type { STRINGS } from "./i18n";
 
 type Strings = (typeof STRINGS)[keyof typeof STRINGS];
