@@ -50,6 +50,27 @@ Socket scripts: see [tests/e2e/README.md](tests/e2e/README.md).
 4. Check: `https://pingoapp.me/api/health` returns `{"ok":true,...}`.
    If something goes wrong, see [docs/runbook.md](docs/runbook.md) for the rollback and backup steps.
 
+## Migrations (OPS-012)
+- Migrations are forward-only. There are no "down" files, and D1 has no automatic rollback. Where a migration can be undone by hand, its header says how.
+- Use expand, migrate, contract:
+  1. **Expand:** add tables, nullable columns and indexes. Old code keeps working. Apply the migration first.
+  2. **Migrate:** deploy code that writes and reads the new shape. Backfill data in batches if needed.
+  3. **Contract:** drop old columns or tables only in a later release, after the owner has confirmed the data is not needed.
+- Never rename or drop a column in the same release as the code that stops using it.
+- Before applying to production, run the migration on a local copy: `pnpm --filter @pingo/server db:migrate:local`.
+
+## Backup and restore (OPS-001)
+What is stored in D1 (`pingo-db`): accounts (usernames, password hashes, Google IDs), sessions, saved games and the questions each player has seen.
+Live room state is in Durable Objects, not D1, and expires after 12 hours idle. This procedure does not cover it.
+
+- **Built-in point-in-time recovery:** D1 Time Travel. Check the retention window in the Cloudflare dashboard for `pingo-db`.
+- **Check the restore points:** `cd apps/server && npx wrangler d1 time-travel info pingo-db --remote` (read-only).
+- **Restore the live database:** `npx wrangler d1 time-travel restore pingo-db --timestamp <RFC3339>`. **This overwrites production.** Only the owner may run it, after a decision recorded in `docs/PROGRESS.md`.
+- **Export a copy:** `npx wrangler d1 export pingo-db --remote --output <file>.sql` (read-only). The file contains password hashes: store it in private storage only, never in git, and delete it when no longer needed.
+- **Restore drill (no live change):** create a scratch database, `npx wrangler d1 create pingo-restore-drill`, import the export with `npx wrangler d1 execute pingo-restore-drill --remote --file <file>.sql`, compare row counts for `users`, `sessions` and `saved_games`, then delete the scratch database. Each step needs the owner's approval.
+
+**RPO and RTO:** not measured yet. They will be written here after the first drill, with the date and the elapsed time. Until then, do not promise players a recovery time.
+
 ## Credits
 
 - Sound effects: Kenney, kenney.nl, CC0 (see apps/web/public/sounds/LICENSE-Kenney-CC0.txt).
