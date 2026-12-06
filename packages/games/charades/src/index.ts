@@ -47,7 +47,7 @@ export function setup(players: { id: string; name: string }[], config: CharadesC
   return {
     ok: true,
     state: {
-      config, players, teams, deck: unseenFirst(WORDS.filter((w) => config.level === undefined || config.level === "mixed" || levelOf(w) === config.level), wordKey, avoid, rng), used: [], turn: 0, actorIndex: teams.map(() => 0),
+      config, players, teams, deck: ((d) => [...d.filter((w) => w.en === "key"), ...d.filter((w) => w.en !== "key")])(unseenFirst(WORDS.filter((w) => config.level === undefined || config.level === "mixed" || levelOf(w) === config.level), wordKey, avoid, rng)), used: [], turn: 0, actorIndex: teams.map(() => 0),
       current: null, turnsPlayed: 0, totalTurns: config.rounds * TEAM_COUNT, done: false,
     },
   };
