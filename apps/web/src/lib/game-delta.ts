@@ -8,7 +8,20 @@ export interface GameFrame {
   strokeDelta?: { after: number; strokes: unknown[] };
 }
 
+// Keeps the previous object when the new one has the same content, so React skips re-rendering the game tree (PERF-014).
+// Each room message rebuilds the view, and most messages (a timer tick, a player's ready tap) change nothing the screen shows.
+export function sameOrNext<T>(prev: T, next: T): T {
+  return prev !== null && next !== null && JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+}
+
 export function nextGameView<T>(prev: T, msg: GameFrame): T {
+  const next = buildGameView(prev, msg);
+  // A delta with strokes always changes the drawing, so it skips the comparison: stringifying a long drawing costs more than it saves.
+  if (msg.strokeDelta && msg.strokeDelta.strokes.length > 0) return next;
+  return sameOrNext(prev, next);
+}
+
+function buildGameView<T>(prev: T, msg: GameFrame): T {
   if (!msg.strokeDelta) return (msg.view ?? null) as T;
   const p = prev as { game?: string; strokes?: { seq?: number }[] } | null;
   const have = p?.game === "drawing" && Array.isArray(p.strokes) ? p.strokes : [];
