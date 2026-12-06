@@ -95,8 +95,8 @@ export function CharadesPhone({ view: v, t, send }: { view: CharadesPlayerView; 
       </form>
     </div>
   );
-  else if (v.actor) body = <StateCard img="/pingo/pose-wave.svg" title={fmt(t.chActing, { name: v.actor })} hint={v.canGuess ? t.chGuessNow : undefined} />;
-  else body = <StateCard img="/pingo/pose-sleep.svg" title={t.chWait} />;
+  else if (v.actor) body = <StateCard pose="wave" title={fmt(t.chActing, { name: v.actor })} hint={v.canGuess ? t.chGuessNow : undefined} />;
+  else body = <StateCard pose="sleep" title={t.chWait} />;
   return (
     <div className="stack">
       <PhaseBar chip={me ? `${me.name} · ${num(me.score, t)}` : t.charades} endsAt={v.actor && !v.done ? v.endsAt : null} t={t} />

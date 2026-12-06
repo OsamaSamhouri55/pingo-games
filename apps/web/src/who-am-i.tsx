@@ -84,7 +84,7 @@ export function WhoAmIPhone({ view: v, t, send }: { view: WAIPlayerView; t: Stri
   const typed = v.askMode === "typed";
   const cardCards = v.cardsOfOthers;
   const guesserName = v.players.find((p) => p.id === v.guesser)?.name ?? "";
-  if (v.done) return <StateCard img="/pingo/pose-wave.svg" title={`🏆 ${v.winners.map((w) => v.players.find((p) => p.id === w)?.name ?? "").join(" · ")}`} />;
+  if (v.done) return <StateCard pose="wave" title={`🏆 ${v.winners.map((w) => v.players.find((p) => p.id === w)?.name ?? "").join(" · ")}`} />;
   return (
     <div className="stack">
       <PhaseBar chip={fmt(t.waChip, { n: v.round, total: v.rounds })} endsAt={v.guesser ? v.guessEndsAt : null} t={t} />

@@ -104,7 +104,7 @@ export function LettersPhone({ view: v, t, send }: { view: LettersPlayerView; t:
   const rackKey = v.me.rack.join("");
   useEffect(() => { setPending([]); setPicked(null); setSwap(null); }, [rackKey, v.me.isMyTurn]);
 
-  if (v.done) return <StateCard img="/pingo/pose-wave.svg" title={`🏆 ${fmt(t.ltWins, { name: winnerNames(v) })}`}><Scores v={v} /></StateCard>;
+  if (v.done) return <StateCard pose="wave" title={`🏆 ${fmt(t.ltWins, { name: winnerNames(v) })}`}><Scores v={v} /></StateCard>;
 
   const pts = (ch: string) => v.tilePoints[ch] ?? 0;
   const myScore = v.players.find((p) => p.id === v.me.id)?.score ?? 0;
@@ -115,7 +115,7 @@ export function LettersPhone({ view: v, t, send }: { view: LettersPlayerView; t:
   // Just played: bingo or "sent", until the player taps Continue.
   if (v.moveCount > seenMoves && mine?.playerId === v.me.id) {
     if (mine.bingo) {
-      return <StateCard img="/pingo/pose-wave.svg" title={t.ltBingo} hint={fmt(t.ltBingoHint, { n: BINGO_BONUS })}>{continueBtn}</StateCard>;
+      return <StateCard pose="wave" title={t.ltBingo} hint={fmt(t.ltBingoHint, { n: BINGO_BONUS })}>{continueBtn}</StateCard>;
     }
     return (
       <div className="stack">
@@ -127,7 +127,7 @@ export function LettersPhone({ view: v, t, send }: { view: LettersPlayerView; t:
       </div>
     );
   }
-  if (checking && v.dictionary) return <StateCard img="/pingo/expr-suspicious.svg" title={t.ltChecking} hint={t.ltCheckingHint} />;
+  if (checking && v.dictionary) return <StateCard pose="think" title={t.ltChecking} hint={t.ltCheckingHint} />;
 
   const pass = () => send({ type: "action", action: "pass" });
   if (v.me.rejected && !editing) {

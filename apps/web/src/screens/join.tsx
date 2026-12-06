@@ -72,7 +72,7 @@ export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings
       <main className="shell">
         <TopBar t={t} toggle={toggle} status={status} />
         <div className="state-screen" role="alert">
-          <img src="/pingo/expr-sad.svg" alt="" width={120} height={150} />
+          <PingoHost state={"oops"} height={150} />
           <h2>{t.reconnectTitle}</h2>
           <p className="muted">{t.reconnectBody}</p>
         </div>
@@ -181,7 +181,7 @@ export function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
       <main className="shell auth-signup">
         <TopBar t={t} toggle={toggle} />
         <div className="state-screen" role="alert">
-          <img src="/pingo/expr-sad.svg" alt="" width={120} height={150} />
+          <PingoHost state={"oops"} height={150} />
           <h2>{t.roomNotFound}</h2>
           <p className="muted">{t.roomNotFoundHint}</p>
         </div>
@@ -194,7 +194,7 @@ export function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
   return (
     <main className="shell auth-signup">
       <TopBar t={t} toggle={toggle} />
-      {!bad && <div className="auth-hero"><img src="/pingo/pose-wave.svg" alt="" width={110} height={138} /></div>}
+      {!bad && <div className="auth-hero"><PingoHost state={"wave"} height={138} /></div>}
       <h2 className="auth-title" style={{ textAlign: "center" }}>{t.joinCodeTitle}</h2>
       <label className="code-boxes" dir="ltr" lang="en">
         {[0, 1, 2, 3].map((i) => (

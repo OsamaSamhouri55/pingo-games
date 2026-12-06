@@ -73,7 +73,7 @@ export function WordChainPhone({ view: v, t, send }: { view: WordChainPlayerView
   const me = v.players.find((p) => p.id === v.me.id);
   const current = v.players.find((p) => p.current);
   const last = v.history[v.history.length - 1];
-  if (v.done) return <StateCard img="/pingo/pose-wave.svg" title={`🏆 ${v.winner ? v.players.find((p) => p.id === v.winner)?.name : ""}`} />;
+  if (v.done) return <StateCard pose="wave" title={`🏆 ${v.winner ? v.players.find((p) => p.id === v.winner)?.name : ""}`} />;
   // Pingo's mark on this phone only: "out" when the lives are gone, "turn" on this player's go.
   if (v.me.lives <= 0) return <div className="state-screen"><PingoMark kind="out" size={96} /><h2>{t.wcOut}</h2></div>;
   const word = lastWord(v);
@@ -93,7 +93,7 @@ export function WordChainPhone({ view: v, t, send }: { view: WordChainPlayerView
   }
   // My last go was a miss (wrong, repeated or out of time): show the life I lost.
   if (last && !last.ok && me && last.name === me.name) {
-    return <StateCard img="/pingo/expr-sad.svg" title={t.wcLostLife} hint={fmt(t.wcLivesLeft, { n: v.me.lives })} />;
+    return <StateCard pose="oops" title={t.wcLostLife} hint={fmt(t.wcLivesLeft, { n: v.me.lives })} />;
   }
   return (
     <div className="stack">

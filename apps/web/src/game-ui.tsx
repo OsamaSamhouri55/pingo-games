@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { useCountdown } from "./ui";
+import { PingoHost, type PingoState } from "./pingo-host";
 
 // Shared pieces for game screens (designs: mafia-final-v2, dakheel): phase chip and timer, avatars,
 // player rows to choose from, and full-screen Pingo states.
@@ -46,10 +47,10 @@ export function PlayerRows({ ids, selected, name, indexOf, onPick }: {
 }
 
 // A full screen with Pingo, a title and a hint (sleep, eliminated, no one eliminated).
-export function StateCard({ img, title, hint, children }: { img: string; title: string; hint?: string; children?: ReactNode }) {
+export function StateCard({ pose, title, hint, children }: { pose: PingoState; title: string; hint?: string; children?: ReactNode }) {
   return (
     <div className="state-screen">
-      <img src={img} alt="" width={120} height={150} />
+      <PingoHost state={pose} height={150} />
       <h2>{title}</h2>
       {hint && <p className="muted">{hint}</p>}
       {children}

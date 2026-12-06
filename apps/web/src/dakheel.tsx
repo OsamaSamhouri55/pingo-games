@@ -3,6 +3,7 @@ import type { DakheelHostView, DakheelPlayerView } from "@pingo/game-dakheel";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { Avatar, PhaseBar, PlayerRows, StateCard } from "./game-ui";
 import { fmt, Reveal } from "./ui";
+import { PingoHost } from "./pingo-host";
 
 // الدخيل (Al-Dakheel), design: dakheel. Talking with a speaker turn, then a secret vote, then the reveal.
 
@@ -18,7 +19,7 @@ function Result({ v, t, lang }: { v: DakheelHostView | DakheelPlayerView; t: Str
     : v.winner === "spies" ? fmt(t.dkSpiesWin, { word }) : fmt(t.dkWordWas, { word });
   return (
     <div className="mafia-over">
-      <img src={v.winner === "citizens" ? "/pingo/pose-wave.svg" : "/pingo/expr-suspicious.svg"} alt="" width={120} height={150} />
+      <PingoHost state={v.winner === "citizens" ? "wave" : "think"} height={150} />
       <div>
         <h2 className="tv-headline" style={{ margin: 0 }}>{title}</h2>
         <p className="muted">{sub}</p>
@@ -86,7 +87,7 @@ export function DakheelPhone({ view: v, t, lang, send }: { view: DakheelPlayerVi
       <Reveal hiddenLabel={t.dkTapWord} hideLabel={t.tapToHide}>
         {v.spy ? (
           <span className="word-card spy">
-            <img src="/pingo/expr-suspicious.svg" alt="" width={90} height={113} />
+            <PingoHost state={"think"} height={113} />
             <strong>{t.youAreSpy}</strong>
             <span>{t.spyHint}</span>
           </span>
@@ -100,7 +101,7 @@ export function DakheelPhone({ view: v, t, lang, send }: { view: DakheelPlayerVi
       </Reveal>
       {v.stage === "talking" && <p className="muted" style={{ textAlign: "center" }}>{fmt(t.dkSpeaking, { name: v.speaker })}</p>}
       {v.stage === "vote" && (
-        v.myVote ? <StateCard img="/pingo/pose-sleep.svg" title={fmt(t.dkYouVoted, { name: name(v.myVote) })} hint={t.dkChangeVote} /> : null
+        v.myVote ? <StateCard pose="sleep" title={fmt(t.dkYouVoted, { name: name(v.myVote) })} hint={t.dkChangeVote} /> : null
       )}
       {v.stage === "vote" && (
         <>
