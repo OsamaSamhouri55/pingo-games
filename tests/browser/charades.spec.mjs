@@ -36,7 +36,8 @@ test("charades: only the actor sees the word, and a right guess scores the team"
   const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const wholeWord = new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "u");
   // On failure, the message shows the HTML around the match, so a leak can be traced to its element.
-  const hostHtml = await host.page.content();
+  // Style and script text is not what a viewer sees: a CSS class such as .key would match the word key.
+  const hostHtml = (await host.page.content()).replace(/<style[\s\S]*?<\/style>/gi, "").replace(/<script[\s\S]*?<\/script>/gi, "");
   const leak = hostHtml.match(wholeWord);
   expect(leak ? hostHtml.slice(Math.max(0, leak.index - 200), leak.index + 200) : null,
     `secret word "${word}" found in the host page`).toBeNull();
