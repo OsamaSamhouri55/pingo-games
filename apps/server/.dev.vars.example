@@ -1,0 +1,10 @@
+# Copy to apps/server/.dev.vars for local development. Never commit .dev.vars.
+# Names only; put real values in the file, and set production values with `wrangler secret put <NAME>`.
+
+# Google sign-in. Both are needed together: if only one is set, Google sign-in is switched off (503).
+GOOGLE_CLIENT_ID=      # OAuth client ID from Google Cloud Console
+GOOGLE_CLIENT_SECRET=  # OAuth client secret (a secret; never commit it)
+
+# Where Google sends the user back. Production: https://pingoapp.me
+# If unset, the request's own origin is used (fine for local dev, keep it set in production).
+PUBLIC_ORIGIN=

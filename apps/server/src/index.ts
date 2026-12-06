@@ -43,7 +43,7 @@ export default {
     const exists = url.pathname.match(/^\/api\/rooms\/([A-Za-z0-9]{4})$/);
     if (exists && request.method === "GET") {
       const code = RoomCode.safeParse(exists[1].toUpperCase());
-      if (!code.success) return Response.json({ exists: false });
+      if (!code.success) return Response.json({ error: "bad_room_code" }, { status: 400 });
       const me = await currentUser(env, request);
       if (!me) return Response.json({ error: "login_required" }, { status: 401 });
       // SEC-007: a code check is limited per account (30 a minute), so codes cannot be tried quickly.
@@ -52,9 +52,8 @@ export default {
     }
     const match = url.pathname.match(/^\/ws\/([A-Za-z0-9]{4})$/);
     if (match) {
-      // A client newer than this Worker is refused, so it reconnects after the Worker is updated (OPS-003).
+      // The protocol version travels to the room, which refuses a client newer than itself (OPS-005).
       const v = url.searchParams.get("v");
-      if (v !== null && Number(v) > PROTOCOL_VERSION) return Response.json({ error: "upgrade_required", protocol: PROTOCOL_VERSION }, { status: 426 });
       const code = RoomCode.safeParse(match[1].toUpperCase());
       if (!code.success) return Response.json({ error: "bad_room_code" }, { status: 400 });
       // Only this site may open a room socket. A browser always sends Origin on a WebSocket; a request without one is not a browser (SEC-011).
