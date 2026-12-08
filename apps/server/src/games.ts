@@ -159,8 +159,7 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   },
   seenJeem: {
     usesSeen: true,
-    // The answer timer ends the question at zero (BIZ-015). The room's alarm wakes at this time.
-    deadline: (g) => { const c = g.state.current; return c && c.stage === "answer" && c.endsAt ? c.endsAt : null; },
+    // No deadline: the answer timer is informational (owner decision, 8 Dec 2026), so the room sets no alarm for it.
     setup: ({ players, config, rng, now, seen }) => fromResult("seenJeem", sjm().setup(players, sjm().parseConfig(config), rng, now, seen)),
     act: (g, { actorId, isHost, action, payload, now, rng }) => {
       const next = sjm().act(g.state, actorId, isHost, action, payload, { now, rng: rng() });

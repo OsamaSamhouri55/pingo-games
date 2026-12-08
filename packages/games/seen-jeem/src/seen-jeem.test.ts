@@ -311,12 +311,11 @@ describe("lifelines (board round)", () => {
 });
 
 describe("answer timer (BIZ-015)", () => {
-  it("the answer ends at zero, with nobody scoring, and not before", () => {
+  it("the answer timer is informational: at zero nothing ends the answer or scores (owner decision, 8 Dec 2026)", () => {
     const s = play(start(), "p0", "buzz");
     const endsAt = s.current!.endsAt;
-    refused(s, "tv", "timeout", undefined, true); // ctx.now is before the end: refused
-    const late = act(s, "tv", true, "timeout", undefined, { now: endsAt + 1, rng: createRng(1) });
-    expect(late!.current!.stage).toBe("revealed");
-    expect(late!.teams.map((t) => t.score)).toEqual(s.teams.map((t) => t.score));
+    const late = act(s, "tv", true, "timeout", undefined, { now: endsAt + 60_000, rng: createRng(1) });
+    expect(late).toBeNull();
+    expect(s.current!.stage).toBe("answer");
   });
 });
