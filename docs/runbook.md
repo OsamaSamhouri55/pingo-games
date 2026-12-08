@@ -46,8 +46,11 @@ Keep the export out of git (it contains personal data).
 
 ## Rehearsal
 
-Not yet done. The finding asks for a staging Worker with its own D1 database and a rehearsal within 90 days. Creating
-those resources is an owner decision.
+Staging exists: the Worker and its own D1 database (see Staging above). A Worker rollback has not been rehearsed on
+staging yet. It is blocked: the install needs the owner's decision on the `@amplitude` `minimumReleaseAge` exception
+(on hold until 9 Dec 2026). Once that is decided, deploy the current code to `pingo-server-staging` with a `RELEASE`
+var, roll back with `npx wrangler rollback <version-id> --env staging`, check `/api/health`, then roll forward and
+record the result here.
 
 ## Backup and restore (OPS-004)
 
