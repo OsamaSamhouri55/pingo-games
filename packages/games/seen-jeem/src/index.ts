@@ -224,12 +224,7 @@ export function act(state: SJState, actor: string, isHost: boolean, action: stri
       resolve(s, p.correct === true);
       ok = true;
       break;
-    case "timeout": // the server's clock ran out on the answer: the question ends and nobody scores (BIZ-015). The clock is checked here.
-      if (!isHost || !c || c.stage !== "answer" || !c.endsAt || ctx.now < c.endsAt - 1000) break;
-      c.stage = "revealed";
-      c.answering = null;
-      ok = true;
-      break;
+    // No "timeout" intent: the answer timer is informational (owner decision, 8 Dec 2026), so nothing ends the answer at zero.
     case "show": // show the answer on the TV while a team is answering
       if (!isHost || !c || c.stage !== "answer") break;
       c.shown = true;
