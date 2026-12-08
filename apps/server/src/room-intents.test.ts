@@ -61,6 +61,8 @@ function fakeDb() {
       async run() {
         if (sql.startsWith("INSERT INTO saved_games")) savedGames.push({ game: args[1], roomCode: args[2] });
         if (sql.includes("seen_questions")) seen.push([args[0], args[1]]);
+        // seen_games holds one row per player and game: the user id and the JSON list of question keys.
+        if (sql.includes("INSERT INTO seen_games")) seen.push([args[0], args[2]]);
         return { success: true };
       },
       async first() { return null; },
@@ -203,6 +205,25 @@ describe("room: watch intent (screen role)", () => {
 });
 
 describe("room: game end is recorded", () => {
+  // BIZ-016 (owner decision): questions shown in a game the host ends early count as seen for signed-in players.
+  it("BIZ-016: ending a game early marks the questions it used as seen for signed-in players", async () => {
+    const { connect, send, db } = setup();
+    const a = connect(uid(), "A");
+    await send(a, { type: "join", name: "Alice" });
+    const b = connect(uid(), "B");
+    await send(b, { type: "join", name: "Bob" });
+    const c = connect(uid(), "C");
+    await send(c, { type: "join", name: "Cara" });
+    const d = connect(uid(), "D");
+    await send(d, { type: "join", name: "Dina" });
+    await send(a, { type: "start", game: "seenJeem", config: { doubles: 0 } });
+    expect(a.last("error")).toBeUndefined();
+    await send(a, { type: "endGame" });
+    expect(db.seen.length).toBeGreaterThan(0);
+    const keys = JSON.parse(db.seen[0][1] as string) as string[];
+    expect(keys.length).toBeGreaterThan(0);
+  });
+
   // Regression: room.ts gameDone() has no case for "dakheel" or "mafia" (human narrator), so their
   // finished games are never saved to saved_games and never mark questions as seen for logged-in players.
   it("saves a finished Dakheel game to history", async () => {

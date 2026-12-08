@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { track } from "./lib/analytics";
 import { LANDING_STRINGS as T } from "./lib/i18n/landing";
 // The landing page shows the same names as the game picker (BIZ-012).
-import { GAMES } from "./lib/games-catalog";
+import { GAMES, type GameId } from "./lib/games-catalog";
 import { Logo, Mascot } from "./brand";
 
 // The public landing page, shown to signed-out visitors at "/" (Arabic) and "/en" (English).
@@ -12,23 +12,29 @@ export type LandingLang = "ar" | "en";
 type Text = { ar: string; en: string };
 export type LandingGame = { id: string; name: Text; description: Text; status: "live" | "soon" };
 
+// The name of a game comes from the games catalogue, so the landing page and the game picker always agree (BIZ-012).
+const catalogName = (id: GameId): Text => {
+  const g = GAMES.find((x) => x.id === id);
+  if (!g) throw new Error(`no catalogue entry for ${id}`);
+  return g.name;
+};
 export const LANDING_GAMES: LandingGame[] = [
-  { id: "mafia", name: { ar: "المافيا", en: "Mafia" }, description: { ar: "قرية فيها مافيا، والكل يحاول يكشفهم قبل ما يخلصون على الأهالي.", en: "A village with a hidden Mafia; everyone tries to find them before they finish the town." }, status: "live" },
-  { id: "dakheel", name: { ar: "الدخيل", en: "Al-Dakheel" }, description: { ar: "كلكم تعرفون الكلمة إلا واحد. هو لازم يكتشف الكلمة من أسئلتكم.", en: "Everyone knows the word except one spy, who has to work it out from your questions." }, status: "live" },
-  { id: "secret-cabinet", name: { ar: "الحكومة السرية", en: "Secret Cabinet" }, description: { ar: "لعبة سياسية: ليبراليون وفاشيون، ووزراء يتفقون ويختلفون بالتصويت السري.", en: "A political game of Liberals and Fascists, ministers and secret votes." }, status: "live" },
-  { id: "fill-list", name: { ar: "املأ القائمة", en: "Fill the list" }, description: { ar: "كل واحد يكتب إجابات قبل الوقت، والمكرر يلغي على الطرفين.", en: "Everyone writes answers before time runs out; duplicates cancel on both sides." }, status: "live" },
-  { id: "charades", name: { ar: "تمثيل", en: "Charades" }, description: { ar: "واحد يمثل من جواله بدون كلام، والباقي يخمّن قبل الوقت.", en: "One person acts a word from their phone, without speaking; the rest guess." }, status: "live" },
-  { id: "who-am-i", name: { ar: "من أنا؟", en: "Who am I?" }, description: { ar: "كل واحد يشوف بطاقة الثاني ولا يشوف بطاقته، ويسأل أسئلة نعم ولا.", en: "Everyone sees the other cards but not their own, and asks yes-or-no questions." }, status: "live" },
-  { id: "drawing", name: { ar: "الرسّام", en: "Drawing" }, description: { ar: "واحد يرسم الكلمة على الشاشة، والباقي يخمّنون من جوالاتهم.", en: "One person draws the word on the big screen; the rest guess from their phones." }, status: "live" },
-  { id: "word-chain", name: { ar: "سلسلة الكلمات", en: "Word chain" }, description: { ar: "كل كلمة تبدأ بآخر حرف من اللي قبلها، وكل واحد عنده أرواح.", en: "Each word starts with the last letter of the one before; everyone has lives." }, status: "live" },
-  { id: "five-right", name: { ar: "خمسة صح", en: "Five right" }, description: { ar: "أول فريق يجمع خمس إجابات صح يفوز.", en: "The first team to find five correct answers wins." }, status: "live" },
-  { id: "letters", name: { ar: "حروف", en: "Letters" }, description: { ar: "لعبة كلمات بالبلاط على لوحة 15×15، كل كلمة لازم تكون في القاموس.", en: "A word-tile game on a 15×15 board; every word must be in the dictionary." }, status: "live" },
-  { id: "auction", name: { ar: "المزاد", en: "Auction" }, description: { ar: "بطاقات جوايز قيمتها مخفية، والمزايدة تحدد من يكسبها.", en: "Prize cards with hidden values; bidding decides who wins each one." }, status: "live" },
-  { id: "cipher", name: { ar: "شفرة", en: "Cipher" }, description: { ar: "لعبة كلمات للفرق: كلمة تلميح وعدد، والعميل يخمّن الكلمات.", en: "A word-grid team game: one clue and a number; operatives guess the words." }, status: "live" },
-  { id: "answer-right", name: { ar: "جاوب صح", en: "Answer Right" }, description: { ar: "أسئلة متنوعة، أول من يضغط بزّ يجاوب.", en: "Mixed questions; the first to buzz answers." }, status: "live" },
-  { id: "board-quiz", name: { ar: "جاوب بالرقم", en: "Board quiz" }, description: { ar: "لوحة فئات وقيم، كل فريق يختار خانة ويجاوب.", en: "A board of categories and values; teams pick a cell and answer." }, status: "live" },
-  { id: "scale", name: { ar: "المقياس", en: "The Scale" }, description: { ar: "هدف سري على خط بين كلمتين. المُعطي يقول تلميحاً، والفريقان يضعان مؤشراً على الخط.", en: "A secret target on a line between two words. The giver says a clue, and both teams place a marker on the line." }, status: "live" },
-  { id: "one-hint", name: { ar: "تلميح واحد", en: "One Hint" }, description: { ar: "لاعب يخمّن الكلمة، والباقون يعطون كلمة واحدة كتلميح لكل جولة.", en: "One player guesses the word; everyone else gives a single word as a clue." }, status: "live" },
+  { id: "mafia", name: catalogName("mafia"), description: { ar: "قرية فيها مافيا، والكل يحاول يكشفهم قبل ما يخلصون على الأهالي.", en: "A village with a hidden Mafia; everyone tries to find them before they finish the town." }, status: "live" },
+  { id: "dakheel", name: catalogName("dakheel"), description: { ar: "كلكم تعرفون الكلمة إلا واحد. هو لازم يكتشف الكلمة من أسئلتكم.", en: "Everyone knows the word except one spy, who has to work it out from your questions." }, status: "live" },
+  { id: "secret-cabinet", name: catalogName("secretHitler"), description: { ar: "لعبة سياسية: ليبراليون وفاشيون، ووزراء يتفقون ويختلفون بالتصويت السري.", en: "A political game of Liberals and Fascists, ministers and secret votes." }, status: "live" },
+  { id: "fill-list", name: catalogName("fillList"), description: { ar: "كل واحد يكتب إجابات قبل الوقت، والمكرر يلغي على الطرفين.", en: "Everyone writes answers before time runs out; duplicates cancel on both sides." }, status: "live" },
+  { id: "charades", name: catalogName("charades"), description: { ar: "واحد يمثل من جواله بدون كلام، والباقي يخمّن قبل الوقت.", en: "One person acts a word from their phone, without speaking; the rest guess." }, status: "live" },
+  { id: "who-am-i", name: catalogName("whoAmI"), description: { ar: "كل واحد يشوف بطاقة الثاني ولا يشوف بطاقته، ويسأل أسئلة نعم ولا.", en: "Everyone sees the other cards but not their own, and asks yes-or-no questions." }, status: "live" },
+  { id: "drawing", name: catalogName("drawing"), description: { ar: "واحد يرسم الكلمة على الشاشة، والباقي يخمّنون من جوالاتهم.", en: "One person draws the word on the big screen; the rest guess from their phones." }, status: "live" },
+  { id: "word-chain", name: catalogName("wordChain"), description: { ar: "كل كلمة تبدأ بآخر حرف من اللي قبلها، وكل واحد عنده أرواح.", en: "Each word starts with the last letter of the one before; everyone has lives." }, status: "live" },
+  { id: "five-right", name: catalogName("fiveRight"), description: { ar: "أول فريق يجمع خمس إجابات صح يفوز.", en: "The first team to find five correct answers wins." }, status: "live" },
+  { id: "letters", name: catalogName("letters"), description: { ar: "لعبة كلمات بالبلاط على لوحة 15×15، كل كلمة لازم تكون في القاموس.", en: "A word-tile game on a 15×15 board; every word must be in the dictionary." }, status: "live" },
+  { id: "auction", name: catalogName("auction"), description: { ar: "بطاقات جوايز قيمتها مخفية، والمزايدة تحدد من يكسبها.", en: "Prize cards with hidden values; bidding decides who wins each one." }, status: "live" },
+  { id: "cipher", name: catalogName("cipher"), description: { ar: "لعبة كلمات للفرق: كلمة تلميح وعدد، والعميل يخمّن الكلمات.", en: "A word-grid team game: one clue and a number; operatives guess the words." }, status: "live" },
+  { id: "answer-right", name: catalogName("seenJeem"), description: { ar: "أسئلة متنوعة، أول من يضغط بزّ يجاوب.", en: "Mixed questions; the first to buzz answers." }, status: "live" },
+  { id: "board-quiz", name: catalogName("boardQuiz"), description: { ar: "لوحة فئات وقيم، كل فريق يختار خانة ويجاوب.", en: "A board of categories and values; teams pick a cell and answer." }, status: "live" },
+  { id: "scale", name: catalogName("scale"), description: { ar: "هدف سري على خط بين كلمتين. المُعطي يقول تلميحاً، والفريقان يضعان مؤشراً على الخط.", en: "A secret target on a line between two words. The giver says a clue, and both teams place a marker on the line." }, status: "live" },
+  { id: "one-hint", name: catalogName("oneHint"), description: { ar: "لاعب يخمّن الكلمة، والباقون يعطون كلمة واحدة كتلميح لكل جولة.", en: "One player guesses the word; everyone else gives a single word as a clue." }, status: "live" },
 ];
 
 
