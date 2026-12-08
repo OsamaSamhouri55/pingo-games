@@ -2,7 +2,7 @@
 export const LETTERS_STRINGS = {
   ar: {
     ltPlayersCount: "عدد اللاعبين (من ٢ إلى ٤)",
-    ltTurnSeconds: "وقت الدور (ثواني)",
+    ltTurnSeconds: "وقت الدور (بالثواني)",
     ltDictionary: "القاموس (كل كلمة لازم تكون فيه)",
     ltBingoNote: "٧ أحرف في لعبة وحدة = بينجو +١٠ نقاط",
     ltTooMany: "حروف للعب من ٢ إلى ٤ لاعبين",
@@ -20,7 +20,7 @@ export const LETTERS_STRINGS = {
     ltRuleFree: "حط الحروف في خط واحد متصل.",
     ltSubmit: "أرسل الكلمة",
     ltExchange: "بدّل حروف",
-    ltExchangePick: "اختر الحروف اللي تبي تبدّلها. التبديل ياخذ دورك.",
+    ltExchangePick: "اختر الحروف التي تريد تبديلها. التبديل يأخذ دورك.",
     ltExchangeN: "بدّل {n}",
     ltCancel: "إلغاء",
     ltSentChip: "انرسلت",
@@ -33,7 +33,7 @@ export const LETTERS_STRINGS = {
     ltEdit: "عدّل",
     ltCheckChip: "فحص الكلمة",
     ltChecking: "نتأكد من الكلمة…",
-    ltCheckingHint: "ثواني بس",
+    ltCheckingHint: "ثوانٍ فقط",
     ltBingo: "بينجو! ٧ حروف",
     ltBingoHint: "+{n} نقاط إضافية",
     ltLastPlay: "آخر لعبة: {word} · {n}",
@@ -42,7 +42,7 @@ export const LETTERS_STRINGS = {
     ltCellEmpty: "فارغة",
     ltOver: "حروف · انتهت",
     ltWins: "فاز {name}",
-    ltWaiting: "استنى دورك. تقدر تشوف حروفك.",
+    ltWaiting: "انتظر دورك. يمكنك رؤية حروفك.",
   },
   en: {
     ltPlayersCount: "Number of players (2 to 4)",
