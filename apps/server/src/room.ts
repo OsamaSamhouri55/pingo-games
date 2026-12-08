@@ -26,6 +26,8 @@ import { loadSeen, recordSeen } from "./seen";
 // lobby and game state are saved after every change, and every socket gets only its own view.
 const LOBBY_KEY = "lobby";
 const GAME_KEY = "game";
+// SEC-017: ids the host removed. The running game still holds them, so they may not act until the game ends.
+const REMOVED_KEY = "removed";
 // ARCH-019: a finished game whose history write failed is retried by the alarm after this many milliseconds.
 const FINISH_PENDING_KEY = "finishPending";
 const FINISH_RETRY_MS = 5000;
@@ -80,6 +82,8 @@ export class Room {
     this.game = game;
     if (game) await this.state.storage.put({ [GAME_KEY]: game, [LAST_ACTIVE_KEY]: Date.now() });
     else await this.state.storage.delete(GAME_KEY);
+    // SEC-017: removals last only as long as the game they were made in.
+    if (!game) await this.state.storage.delete(REMOVED_KEY);
     await this.scheduleTimer(game);
     await this.finishGame();
   }
@@ -380,6 +384,14 @@ export class Room {
     return loadSeen(this.env.DB, users.filter((u): u is string => !!u));
   }
 
+  private async removedIds(): Promise<string[]> {
+    return (await this.state.storage.get<string[]>(REMOVED_KEY)) ?? [];
+  }
+
+  private async rememberRemoved(playerId: string) {
+    await this.state.storage.put(REMOVED_KEY, [...(await this.removedIds()), playerId]);
+  }
+
   private async broadcast() {
     const lobby = await this.load();
     const game = await this.loadGame();
@@ -459,7 +471,7 @@ export class Room {
     if (msg.type === "watch") {
       let lobby = await this.load();
       // A screen token must never be a seated player's id: a watcher would then act with that player's powers (SEC-001, SEC-012).
-      if (lobby.players.some((p) => p.playerId === msg.token)) return this.send(ws, { type: "error", message: "not_allowed" });
+      if (lobby.players.some((p) => p.playerId === msg.token) || (await this.removedIds()).includes(msg.token)) return this.send(ws, { type: "error", message: "not_allowed" });
       if (msg.claimHost && lobby.hostId !== msg.token) {
         const hostIsPlayer = lobby.players.some((p) => p.playerId === lobby.hostId);
         // A screen takes over when there is no host, the host screen is gone, or a phone held it.
@@ -485,6 +497,8 @@ export class Room {
     // The id that acts: a seated player's id, or a screen's token.
     const actorId = att.screen ? (att.screenToken ?? null) : att.playerId;
     if (!actorId) return this.send(ws, { type: "error", message: "not_joined" });
+    // SEC-017: a player removed mid-game may not act in that game, from their old socket or a watch socket.
+    if (msg.type === "action" && (await this.removedIds()).includes(actorId)) return this.send(ws, { type: "error", message: "not_allowed" });
     const lobby = await this.load();
     // Only the screen that holds the host role runs the game; a screen that is not host cannot.
     const isHost = att.screen ? actorId === lobby.hostId : canHostCommand(lobby, actorId);
@@ -496,6 +510,7 @@ export class Room {
       if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
       await this.save(next);
       if (msg.command === "kick") {
+        await this.rememberRemoved(msg.playerId);
         for (const peer of this.state.getWebSockets()) {
           if ((peer.deserializeAttachment() as Attachment).playerId === msg.playerId) this.send(peer, { type: "kicked" });
         }
@@ -514,6 +529,7 @@ export class Room {
       const seen = adapter.usesSeen ? await this.seenFor(lobby) : new Set<string>();
       const r = adapter.setup({ players, config: msg.config, rng: createRng(seed()), now: Date.now(), seen });
       if (!r.ok) return this.send(ws, { type: "error", message: r.error });
+      await this.state.storage.delete(REMOVED_KEY);
       await this.saveGame(r.game);
       return this.broadcast();
     }
