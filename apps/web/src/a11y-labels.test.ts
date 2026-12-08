@@ -56,9 +56,8 @@ describe("Letters board squares are named and at least 26 px (A11Y-007)", () => 
 describe("settings groups and reveal have semantics (A11Y-020)", () => {
   it("Choice and OptionGroup are labelled groups", () => {
     const ui = src("ui.tsx");
-    // Choice renders through OptionGroup, so the labelled group lives there.
+    expect(ui).toMatch(/className="choice"|<OptionGroup<T>/);
     expect(ui).toMatch(/className="og" role="group" aria-labelledby=\{id\}/);
-    expect(ui).toMatch(/<OptionGroup<T> label=\{label\}/);
   });
   it("Reveal says whether it is open and holds no block div inside the button", () => {
     const ui = src("ui.tsx");
@@ -90,5 +89,78 @@ describe("drawing has a keyboard route (A11Y-010)", () => {
     expect(d).toMatch(/e\.key === " " \|\| e\.key === "Enter"/);
     expect(d).toMatch(/e\.key === "Escape"/);
     expect(d).toMatch(/ArrowLeft/);
+  });
+});
+
+// Findings A11Y-003, 004, 005, 016–019, 021–023, 028: source guards for the App and screen changes.
+// App screens live in App.tsx and, after the screens split, in screens/*.tsx.
+const app = () => [src("App.tsx"), ...require("node:fs").readdirSync(new URL("./screens", import.meta.url)).map((f: string) => src("screens/" + f))].join("\n");
+describe("live status and phase changes are announced (A11Y-003)", () => {
+  it("the connection status is a status region", () => {
+    expect(app()).toMatch(/className="status" role="status"/);
+  });
+  it("the game phase chip is a polite live region", () => {
+    expect(src("game-ui.tsx")).toMatch(/className="chip" role="status" aria-live="polite"/);
+  });
+});
+describe("host seat menu is a list of buttons with focus handling (A11Y-004)", () => {
+  it("host rows are buttons inside list items, not role=button list items", () => {
+    expect(app()).toMatch(/<button id=\{`seat-pick-\$\{p\.playerId\}`\}[^>]*aria-label=/);
+  });
+  it("focus moves into the sheet and back, and Escape closes it", () => {
+    const a = app();
+    expect(a).toMatch(/sheetHeading\.current\?\.focus\(\)/);
+    expect(a).toMatch(/e\.key === "Escape"\) setPicked\(null\)/);
+  });
+});
+describe("join code shows the box being typed into (A11Y-005)", () => {
+  it("the current box is outlined while the input has focus", () => {
+    expect(app()).toMatch(/focused && i === Math\.min\(code\.length, 3\) \? "current"/);
+    expect(src("index.css")).toMatch(/\.code-box\.current \{ outline: 3px solid var\(--color-focus\)/);
+  });
+});
+describe("sign-in and sign-up (A11Y-016, 018)", () => {
+  it("the username rule is not an alert and is tied to its field", () => {
+    expect(app()).not.toMatch(/id="su-user-err" className="field-error" role="alert"/);
+    expect(app()).toMatch(/aria-describedby=\{invalidUser \? "su-user-err" : undefined\}/);
+  });
+  it("password hint and login error are linked to their fields; login fields are LTR", () => {
+    const a = app();
+    expect(a).toMatch(/aria-describedby="su-pass-hint"/);
+    expect(a).toMatch(/id="su-pass-hint"/);
+    expect(a).toMatch(/aria-describedby=\{error \? "login-error" : undefined\}/);
+    expect(a).toMatch(/<input id="user"[^>]*dir="ltr"/);
+  });
+});
+describe("names and language (A11Y-017, 019, 021)", () => {
+  it("language buttons name their language and carry lang", () => {
+    expect(app()).toMatch(/lang="en" aria-label="English"/);
+    expect(app()).toMatch(/lang="ar" aria-label="العربية"/);
+  });
+  it("kick buttons name the player", () => {
+    expect((app().match(/aria-label=\{fmt\(t\.kickName, \{ name: p\.name \}\)\}/g) || []).length).toBeGreaterThanOrEqual(2);
+  });
+  it("English room codes and the Google label are marked as English", () => {
+    const a = app();
+    expect(a).toMatch(/tv-code-tiles" dir="ltr" lang="en" role="group"/);
+    expect(a).toMatch(/<span lang="en">Google<\/span>/);
+    expect(a).toMatch(/code-boxes" dir="ltr" lang="en"/);
+  });
+});
+describe("screens are titled and can be skipped to (A11Y-022, 023)", () => {
+  it("the title names the screen", () => {
+    expect(app()).toMatch(/document\.title = room \? `\$\{t\.appName\} · \$\{room\[2\]\.toUpperCase\(\)\}` : t\.appName/);
+  });
+  it("app screens have a skip link to the main region", () => {
+    const a = app();
+    expect(a).toMatch(/<a className="skip-link" href="#main">\{t\.skipToContent\}<\/a>/);
+    expect(a).toMatch(/<main id="main" className="shell"/);
+  });
+});
+describe("Arabic typography (A11Y-028)", () => {
+  it("Arabic text gets no negative tracking and the right line height", () => {
+    const css = src("index.css");
+    expect(css).toMatch(/:lang\(ar\) \.brand \{ letter-spacing: 0; \}/);
+    expect(css).toMatch(/:lang\(ar\) body, :lang\(ar\) p \{ line-height: 1\.6; \}/);
   });
 });

@@ -45,10 +45,11 @@ export function App() {
     user: typeof me === "object" ? me : null,
     signOut: () => { fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).finally(() => setMe("out")); },
   };
-  const screen = (node: JSX.Element) => <SessionContext.Provider value={session}>{node}</SessionContext.Provider>;
+  // Skip link for keyboard users: the first stop on app screens, jumping to the main region (A11Y-023).
+  const screen = (node: JSX.Element) => <SessionContext.Provider value={session}><a className="skip-link" href="#main">{t.skipToContent}</a>{node}</SessionContext.Provider>;
   // The privacy page is public: it shows to everyone, signed in or not.
   if (path === "/privacy" || path === "/en/privacy") return <PrivacyPage lang={path === "/en/privacy" ? "en" : "ar"} />;
-  if (me === "loading") return screen(<main className="shell"><TopBar t={t} toggle={toggle} /><div className="state-screen"><Mark size={96} /></div></main>);
+  if (me === "loading") return screen(<main id="main" className="shell"><TopBar t={t} toggle={toggle} /><div className="state-screen"><Mark size={96} /></div></main>);
   // Signed-out visitors see the landing page at "/" (Arabic) and "/en" (English); "Start a game" opens sign-in at /start.
   if (me === "out" && (path === "/" || path === "/en")) return <Landing lang={path === "/en" ? "en" : "ar"} onStart={() => location.assign("/start")} />;
   const join = path.match(/^\/join\/([A-Za-z0-9]{4})$/);

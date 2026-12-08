@@ -6,7 +6,7 @@ import { type Lang } from "../lib/i18n";
 import { connectRoom, wsBase, type RoomConnection, type Status } from "../lib/room-socket";
 import { getResumeToken, saveResumeToken } from "../lib/session";
 import { GamePhone } from "../games";
-import { fmt } from "../ui";
+import { fmt, num } from "../ui";
 import { Mark } from "../brand";
 import { PingoHost } from "../pingo-host";
 import "../styles/join.css";
@@ -63,14 +63,14 @@ export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings
   };
 
   if (kicked) {
-    return <main className="shell"><TopBar t={t} toggle={toggle} /><p className="card" role="alert">{t.kicked}</p></main>;
+    return <main id="main" className="shell"><TopBar t={t} toggle={toggle} /><p className="card" role="alert">{t.kicked}</p></main>;
   }
 
   const inLobby = joined && myId !== null && lobby?.players.some((p) => p.playerId === myId);
   // Lost the connection after joining: the seat is kept while the phone reconnects.
   if (joined && lobby && status !== "open") {
     return (
-      <main className="shell">
+      <main id="main" className="shell">
         <TopBar t={t} toggle={toggle} status={status} />
         <div className="state-screen" role="alert">
           <PingoHost state={"oops"} height={150} />
@@ -81,7 +81,7 @@ export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings
     );
   }
   return (
-    <main className="shell">
+    <main id="main" className="shell">
       <TopBar t={t} toggle={toggle} status={status} />
       {!inLobby && <div className="join-hero"><Mark size={120} /></div>}
       {!inLobby && <p className="muted join-code">{t.roomCode}: <strong dir="ltr">{code}</strong></p>}
@@ -136,7 +136,7 @@ export function PhoneLobby({ lobby, t, code, meId, send }: { lobby: LobbyMsg | n
               <button id={`seat-pick-${p.playerId}`} type="button" className="seat-pick" aria-label={fmt(t.seatOf, { name: p.name, n: p.seat + 1 })}
                 onClick={() => setPicked(p.playerId)} />
             )}
-            <span className="seat-num">{p.seat + 1}</span>
+            <span className="seat-num">{num(p.seat + 1, t)}</span>
             <span className="avatar" style={{ background: COLOURS[p.seat % COLOURS.length] }}>{[...p.name][0]}</span>
             <span className="name">{p.playerId === meId ? t.you : p.name}</span>
             {p.playerId === lobby?.hostId && <span className="tag">{t.hostBadge}</span>}
@@ -179,7 +179,7 @@ export function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
   // Design: "Room no longer exists" (states): a full screen with Pingo, the reason and a way to try another code.
   if (bad) {
     return (
-      <main className="shell auth-signup">
+      <main id="main" className="shell auth-signup">
         <TopBar t={t} toggle={toggle} />
         <div className="state-screen" role="alert">
           <PingoHost state={"oops"} height={150} />
@@ -193,7 +193,7 @@ export function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
     );
   }
   return (
-    <main className="shell auth-signup">
+    <main id="main" className="shell auth-signup">
       <TopBar t={t} toggle={toggle} />
       {!bad && <div className="auth-hero"><PingoHost state={"wave"} height={138} /></div>}
       <h2 className="auth-title" style={{ textAlign: "center" }}>{t.joinCodeTitle}</h2>

@@ -1,6 +1,6 @@
 // seenJeem setup form (ARCH-009): the host's settings and start button for this game.
 import { useState } from "react";
-import { fmt, OptionGroup, Stepper, countOf } from "../ui";
+import { fmt, OptionGroup, Stepper, countOf, num } from "../ui";
 import { SJ_DEFAULTS, type SJSetupValue } from "../seen-jeem";
 
 import type { SetupProps } from "./shared";
@@ -25,7 +25,7 @@ export function SeenJeemSetup({ t, lang, players, send, error }: SetupProps) {
                 onChange={(v) => setSj({ ...sj, board: v === "yes" })} />
               {sj.board && <Stepper label={t.doublesLabel} value={sj.doubles} min={0} max={2} onChange={(n) => setSj({ ...sj, doubles: n })} />}
               <OptionGroup label={t.answerSeconds} value={String(sj.answerSeconds)}
-                options={[15, 30, 45, 60].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
+                options={[15, 30, 45, 60].map((n) => ({ value: String(n), title: `${num(n, t)} ${t.secondsShort}`, icon: "clock" }))}
                 onChange={(v) => setSj({ ...sj, answerSeconds: Number(v) })} />
               <OptionGroup label={t.judgeLabel} value={sj.judgeId ?? ""}
                 options={[{ value: "", title: t.judgeScreen, sub: t.judgeScreenSub, icon: "screen" }, ...players.map((p) => ({ value: p.playerId, title: p.name, icon: "p1" }))]}

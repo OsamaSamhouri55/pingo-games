@@ -1,6 +1,6 @@
 // fillList setup form (ARCH-009): the host's settings and start button for this game.
 import { useState } from "react";
-import { fmt, OptionGroup, Stepper, countOf } from "../ui";
+import { fmt, OptionGroup, Stepper, countOf, num } from "../ui";
 import { FL_CFG } from "./shared";
 import type { SetupProps } from "./shared";
 
@@ -20,10 +20,10 @@ export function FillListSetup({ t, lang, players, send, error }: SetupProps) {
               <Stepper label={t.flLists} value={flc.lists} min={1} max={10} onChange={(n) => setFlc({ ...flc, lists: n })} />
               {flc.mode === "race"
                 ? <OptionGroup label={t.flRaceSeconds} value={String(flc.raceSeconds)}
-                    options={[60, 90, 120, 180].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
+                    options={[60, 90, 120, 180].map((n) => ({ value: String(n), title: `${num(n, t)} ${t.secondsShort}`, icon: "clock" }))}
                     onChange={(v) => setFlc({ ...flc, raceSeconds: Number(v) })} />
                 : <OptionGroup label={t.flTurnSeconds} value={String(flc.turnSeconds)}
-                    options={[10, 15, 20, 30].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
+                    options={[10, 15, 20, 30].map((n) => ({ value: String(n), title: `${num(n, t)} ${t.secondsShort}`, icon: "clock" }))}
                     onChange={(v) => setFlc({ ...flc, turnSeconds: Number(v) })} />}
               <p className="error" role="alert">{flProblem || error}</p>
               <button className="primary" disabled={!!flProblem} onClick={() => send({ type: "start", game: "fillList", config: flc })}>{t.startGame}</button>

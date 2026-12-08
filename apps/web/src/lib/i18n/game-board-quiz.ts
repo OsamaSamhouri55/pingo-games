@@ -1,8 +1,8 @@
 // Strings for Board quiz, Arabic and English. Split from games.ts by game (ARCH-009).
 export const BOARD_QUIZ_STRINGS = {
   ar: {
-    bqNobody: "ما حدا",
-    bqCategories: "اختر 6 فئات ({n}/6)",
+    bqNobody: "لا أحد",
+    bqCategories: "اختر ٦ فئات ({n}/٦)",
     bqNames: "أسماء الفرق",
     bqTeamName: "اسم الفريق {n}",
     bqPickNumber: "اختر رقماً",

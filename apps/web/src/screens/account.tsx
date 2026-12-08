@@ -24,7 +24,7 @@ export function SignupForm({ t, toggle, onDone, onSwitch }: { t: Strings; toggle
     setError(body.error === "username_taken" ? t.loginTaken : body.error === "bad_password" ? t.loginBadPass : body.error === "bad_username" ? t.usernameRuleText : t.error);
   };
   return (
-    <main className="shell auth-signup">
+    <main id="main" className="shell auth-signup">
       <TopBar t={t} toggle={toggle} />
       <h2 className="auth-title">{t.signupTitle}</h2>
       <div className="auth-form">
@@ -68,7 +68,7 @@ export function LoginScreen({ t, toggle, onDone }: { t: Strings; toggle: () => v
   };
   if (mode === "signup") return <SignupForm t={t} toggle={toggle} onDone={onDone} onSwitch={() => setMode("login")} />;
   return (
-    <main className="shell">
+    <main id="main" className="shell">
       <TopBar t={t} toggle={toggle} />
       <div className="auth-hero"><PingoHost state="wave" height={170} /></div>
       <div className="card stack">

@@ -18,7 +18,7 @@ export const DRAWING_STRINGS = {
     drPadHelp: "الأسهم للتحريك، المسافة لبدء الخط أو إنهائه، Esc للإلغاء",
     drSendGuess: "ابعت تخمينك",
     drRounds: "عدد الدورات",
-    drSeconds: "ثواني الرسم",
+    drSeconds: "مدة الرسم بالثواني",
     drHintLabel: "تلميح للمخمّنين في منتصف الوقت",
     drHintShown: "التلميح: أول حرف «{letter}»",
     drYourWord: "ارسم هذه الكلمة",

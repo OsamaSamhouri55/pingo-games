@@ -1,6 +1,6 @@
 // charades setup form (ARCH-009): the host's settings and start button for this game.
 import { useState } from "react";
-import { Choice, fmt, OptionGroup, SettingNote, Stepper, countOf } from "../ui";
+import { Choice, fmt, OptionGroup, SettingNote, Stepper, countOf, num } from "../ui";
 
 import type { SetupProps } from "./shared";
 
@@ -14,7 +14,7 @@ export function CharadesSetup({ t, lang, players, send, error }: SetupProps) {
     <>
               <Stepper label={t.chRounds} value={chRounds} min={1} max={10} onChange={setChRounds} />
               <OptionGroup label={t.chSeconds} value={String(chSeconds)}
-                options={[30, 60, 90].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
+                options={[30, 60, 90].map((n) => ({ value: String(n), title: `${num(n, t)} ${t.secondsShort}`, icon: "clock" }))}
                 onChange={(v) => setChSeconds(Number(v))} />
               <OptionGroup label={t.chLevelLabel} value={chLevel}
                 options={[{ value: "easy" as const, title: t.chLevelEasy, icon: "star" }, { value: "mixed" as const, title: t.chLevelMixed, icon: "dice" }, { value: "hard" as const, title: t.chLevelHard, icon: "bulb" }]}

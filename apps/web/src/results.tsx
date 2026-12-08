@@ -28,7 +28,7 @@ export function Podium({ rows, t }: { rows: Standing[]; t: Strings }) {
               <span className="podium-name">{r.name}</span>
               <strong className="podium-score">{num(r.score, t)}</strong>
               <div className="podium-bar" style={{ height: `${Math.max(72, (r.score / max) * 200)}px` }}>
-                <span>{place}</span>
+                <span>{num(place, t)}</span>
               </div>
             </div>
           );

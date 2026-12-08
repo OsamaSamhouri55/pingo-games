@@ -3,8 +3,8 @@ export const FIVE_RIGHT_STRINGS = {
   ar: {
     frChip: "خمسة صح · السؤال {i} من {n}",
     frOver: "انتهت اللعبة",
-    frSeconds: "ثواني كل سؤال",
-    frTargetLabel: "الإجابات الصحيحة اللي تقفل السؤال",
+    frSeconds: "مدة كل سؤال بالثواني",
+    frTargetLabel: "الإجابات الصحيحة التي تغلق السؤال",
     frHintLabel: "تلميح في منتصف الوقت",
     frHintShown: "التلميح: أول حرف «{letter}»",
     frPrompts: "عدد الأسئلة",

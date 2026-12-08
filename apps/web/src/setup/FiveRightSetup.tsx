@@ -1,6 +1,6 @@
 // fiveRight setup form (ARCH-009): the host's settings and start button for this game.
 import { useState } from "react";
-import { fmt, OptionGroup, Stepper, countOf } from "../ui";
+import { fmt, OptionGroup, Stepper, countOf, num } from "../ui";
 
 import type { SetupProps } from "./shared";
 
@@ -13,7 +13,7 @@ export function FiveRightSetup({ t, lang, players, send, error }: SetupProps) {
     <>
               <Stepper label={t.frPrompts} value={frPrompts} min={1} max={8} onChange={setFrPrompts} />
               <OptionGroup label={t.frSeconds} value={String(frSeconds)}
-                options={[20, 30].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
+                options={[20, 30].map((n) => ({ value: String(n), title: `${num(n, t)} ${t.secondsShort}`, icon: "clock" }))}
                 onChange={(v) => setFrSeconds(Number(v))} />
               <OptionGroup label={t.frTargetLabel} value={String(frTarget)}
                 options={[5, 7].map((n) => ({ value: String(n), title: String(n), icon: "check" }))}
