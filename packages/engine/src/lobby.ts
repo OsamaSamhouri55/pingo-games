@@ -60,7 +60,7 @@ export function joinLobby(lobby: Lobby, playerId: string, rawName: string, remot
   if (existing) {
     const updated = lobby.players.map((p) => (p.playerId === playerId ? { ...p, connected: true } : p));
     const player = updated.find((p) => p.playerId === playerId)!;
-    return { ok: true, lobby: { ...lobby, hostId: lobby.hostId ?? playerId, ownerId: lobby.ownerId ?? lobby.hostId ?? playerId, players: updated }, player, rejoined: true };
+    return { ok: true, lobby: { ...lobby, hostId: lobby.hostId ?? (lobby.ownerId ? null : playerId), ownerId: lobby.ownerId ?? lobby.hostId ?? playerId, players: updated }, player, rejoined: true };
   }
   const name = normaliseName(rawName);
   if (!name) return { ok: false, error: "invalid_name" };
@@ -73,7 +73,8 @@ export function joinLobby(lobby: Lobby, playerId: string, rawName: string, remot
     connected: true,
     remote,
   };
-  const next: Lobby = { ...lobby, hostId: lobby.hostId ?? playerId, ownerId: lobby.ownerId ?? lobby.hostId ?? playerId, players: [...lobby.players, player] };
+  // A room that once had a host (ownerId set) keeps its seat empty until that host returns (SEC-018); only a new room gives the seat to a joiner.
+  const next: Lobby = { ...lobby, hostId: lobby.hostId ?? (lobby.ownerId ? null : playerId), ownerId: lobby.ownerId ?? lobby.hostId ?? playerId, players: [...lobby.players, player] };
   return { ok: true, lobby: next, player, rejoined: false };
 }
 
