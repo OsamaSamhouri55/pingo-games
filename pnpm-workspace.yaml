@@ -9,3 +9,11 @@ packages:
 trustPolicy: no-downgrade
 blockExoticSubdeps: true
 minimumReleaseAge: 10080
+
+# Trust exception (sign-off, 2026-12-08, repo owner in chat): undici@5.29.0 is pulled in by miniflare@3.20250718.3
+# (Wrangler local dev runtime, dev only). The check flags it as a no-downgrade trust change. Checked: publisher is one of
+# the three known undici maintainers (matteo.collina, ronag, ethan_arrowood); the registry shows no provenance
+# attestations for 5.28.5, 5.29.0 or 6.21.3, so the flag is not explained by a new publisher. Overriding to another
+# undici version was tried and was flagged too. Scoped to this exact version; remove it when miniflare drops undici 5.
+trustPolicyExclude:
+  - undici@5.29.0
