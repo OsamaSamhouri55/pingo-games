@@ -6,7 +6,7 @@ import { type Lang } from "../lib/i18n";
 import { connectRoom, wsBase, type RoomConnection, type Status } from "../lib/room-socket";
 import { getResumeToken, saveResumeToken } from "../lib/session";
 import { GamePhone } from "../games";
-import { fmt } from "../ui";
+import { fmt, num } from "../ui";
 import { Mark } from "../brand";
 import { PingoHost } from "../pingo-host";
 import "../styles/join.css";
