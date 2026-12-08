@@ -99,7 +99,19 @@ export function Reveal({ hiddenLabel, hideLabel, children }: { hiddenLabel: stri
   );
 }
 
-export const fmt = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
+// Arabic-Indic digits (A11Y-025): numbers in Arabic text use ٠–٩. Names and other text are left as they are.
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+export const arDigits = (s: string | number) => String(s).replace(/[0-9]/g, (d) => AR_DIGITS[+d]);
+// A number in JSX: Arabic-Indic digits in the Arabic table, Western digits in English (A11Y-025).
+export const nd = (v: number | string, t: { locale: string }) => (t.locale === "ar" ? arDigits(v) : String(v));
+export const fmt = (s: string, vars: Record<string, string | number>) => {
+  const arabic = /[\u0600-\u06FF]/.test(s);
+  return s.replace(/\{(\w+)\}/g, (_, k: string) => {
+    const v = vars[k] ?? "";
+    if (!arabic) return String(v);
+    return typeof v === "number" || /^[0-9]+$/.test(String(v)) ? arDigits(v) : String(v);
+  });
+};
 
 // Count nouns (A11Y-014): one string per CLDR plural form for the language, picked by Intl.PluralRules.
 // Forms may contain {n}. English has one and other; Arabic has all six forms.

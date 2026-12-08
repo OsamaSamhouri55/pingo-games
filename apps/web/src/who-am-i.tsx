@@ -1,7 +1,7 @@
 import type { WAIHostView, WAIPlayerView } from "@pingo/game-who-am-i";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { useEffect, useRef, useState } from "react";
-import { fmt, useCountdown } from "./ui";
+import { fmt, useCountdown, nd } from "./ui";
 import { PhaseBar, StateCard } from "./game-ui";
 
 // أنا مين (who am I). A player's own card is never sent to their phone.
@@ -27,7 +27,7 @@ export function WhoAmITable({ view: v, t, send }: { view: WAIHostView; t: String
       <PhaseBar chip={v.done ? t.waOver : fmt(t.waChip, { n: v.round, total: v.rounds })} endsAt={!v.done && v.guesser ? v.guessEndsAt : null} t={t} />
       <div className="name-chips">
         {v.players.map((p) => (
-          <span key={p.id} className={`name-chip ${p.guessing ? "on" : ""} ${p.out ? "out" : ""}`}>{p.name} · {p.score}</span>
+          <span key={p.id} className={`name-chip ${p.guessing ? "on" : ""} ${p.out ? "out" : ""}`}>{p.name} · {nd(p.score, t)}</span>
         ))}
       </div>
       {v.askMode === "typed" && <QuestionLog v={v} t={t} />}
@@ -38,7 +38,7 @@ export function WhoAmITable({ view: v, t, send }: { view: WAIHostView; t: String
         <p className="phase-title">🏆 {v.winners.map(name).join(" · ")}</p>
       ) : (
         <div className="phase day stack">
-          <p className="big" style={{ margin: 0 }}>{fmt(t.waRound, { n: v.round })} / {v.rounds}</p>
+          <p className="big" style={{ margin: 0 }}>{fmt(t.waRound, { n: v.round })} / {nd(v.rounds, t)}</p>
           {v.guesser
             ? <>
                 <p className="big" style={{ margin: 0 }}>{fmt(t.waGuessing, { name: name(v.guesser) })}</p>

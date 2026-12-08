@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { LettersHostView, LettersPlayerView } from "@pingo/game-letters";
 import type { STRINGS } from "./lib/i18n";
 import { PhaseBar, StateCard } from "./game-ui";
-import { countOf, fmt, useCountdown } from "./ui";
+import { countOf, fmt, useCountdown, nd } from "./ui";
 
 // حروف (word tiles), design: letters. A rack of seven letters; tap a letter, then the square to place it, then play.
 // Phone screens: your turn, sent, word not accepted, checking, bingo. TV: the board with the last play lit, scores.
@@ -37,12 +37,12 @@ function Tile({ ch, pts, on, disabled, onClick }: { ch: string; pts?: number; on
   );
 }
 
-function Scores({ v, highlight }: { v: LettersHostView | LettersPlayerView; highlight?: boolean }) {
+function Scores({ v, t, highlight }: { v: LettersHostView | LettersPlayerView; t: Strings; highlight?: boolean }) {
   return (
     <div className="stack">
       {[...v.players].sort((a, b) => b.score - a.score).map((p) => (
         <div key={p.id} className={`card-row ${highlight && p.turn ? "correct" : ""}`}>
-          <span className="name">{p.name}</span><strong>{p.score}</strong>
+          <span className="name">{p.name}</span><strong>{nd(p.score, t)}</strong>
         </div>
       ))}
     </div>
@@ -77,7 +77,7 @@ export function LettersTable({ view: v, t, send }: { view: LettersHostView; t: S
         <Grid board={v.board} last={last} t={t} />
         <div className="stack">
           {!v.done && v.endsAt > 0 && <PhaseBar chip={fmt(t.ltBag, { n: v.bagLeft })} endsAt={v.endsAt} t={t} />}
-          <Scores v={v} highlight />
+          <Scores v={v} t={t} highlight />
           {lastMove && <p className="muted">{fmt(t.ltWords, { words: iso(lastMove.words.join("، ")) })}</p>}
         </div>
       </div>
@@ -106,7 +106,7 @@ export function LettersPhone({ view: v, t, send }: { view: LettersPlayerView; t:
   const rackKey = v.me.rack.join("");
   useEffect(() => { setPending([]); setPicked(null); setSwap(null); }, [rackKey, v.me.isMyTurn]);
 
-  if (v.done) return <StateCard img="/pingo/pose-wave.svg" title={`🏆 ${fmt(t.ltWins, { name: winnerNames(v) })}`}><Scores v={v} /></StateCard>;
+  if (v.done) return <StateCard img="/pingo/pose-wave.svg" title={`🏆 ${fmt(t.ltWins, { name: winnerNames(v) })}`}><Scores v={v} t={t} /></StateCard>;
 
   const pts = (ch: string) => v.tilePoints[ch] ?? 0;
   const myScore = v.players.find((p) => p.id === v.me.id)?.score ?? 0;
@@ -124,7 +124,7 @@ export function LettersPhone({ view: v, t, send }: { view: LettersPlayerView; t:
         <PhaseBar chip={t.ltSentChip} t={t} />
         <h2 className="phone-title">{fmt(t.ltYouPlayed, { word: iso(mine.words[0]) })}</h2>
         <p className="muted" style={{ margin: 0, textAlign: "center" }}>{fmt(t.ltSentHint, { pts: countOf(t.plural.point, mine.points), name: current?.name ?? "" })}</p>
-        <Scores v={v} />
+        <Scores v={v} t={t} />
         {continueBtn}
       </div>
     );

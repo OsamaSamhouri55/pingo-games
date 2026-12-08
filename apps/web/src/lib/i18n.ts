@@ -3,6 +3,7 @@ export type Lang = "ar" | "en";
 
 export const STRINGS = {
   ar: {
+    locale: "ar",
     appName: "بينجو",
     newRoom: "ابدأ غرفة جديدة",
     roomCode: "رمز الغرفة",
@@ -119,7 +120,7 @@ export const STRINGS = {
     addMinute: "+ دقيقة",
     startNominations: "ابدأ الترشيح",
     nominateTitle: "الترشيح",
-    nominateHint: "رشّحوا على جوالاتكم",
+    nominateHint: "رشّح على جوالك",
     needsSecond: "يحتاج تثنية",
     startDefence: "ابدأ الدفاع",
     defenceTitle: "الدفاع",
@@ -141,7 +142,7 @@ export const STRINGS = {
     revengeTitle: "ياخذ حدا معه",
     skip: "تخطَّ",
     endEarly: "أنهِ اللعبة واكشف الأدوار",
-    promptKill: "مين تقتلوا الليلة؟",
+    promptKill: "مين تقتل الليلة؟",
     promptSilence: "مين تسكت بكرا؟",
     promptProtect: "مين تحمي الليلة؟",
     promptCheck: "مين تفحص الليلة؟",
@@ -184,7 +185,7 @@ export const STRINGS = {
     judgeScreen: "الشاشة",
     teamN: "فريق {n}",
     buzz: "بزّ!",
-    buzzOpen: "اضغطوا بزّ على جوالاتكم",
+    buzzOpen: "اضغط بزّ على جوالك",
     stealOpen: "فرصة للفرق الثانية: بزّ!",
     buzzed: "{name} ضغط أولاً",
     answeringNow: "{team} يجاوب",
@@ -202,19 +203,19 @@ export const STRINGS = {
     nobodyGotIt: "ما حدا عرفها",
     questionOf: "سؤال {i} من {n}",
     boardTurn: "دور {team} يختار خانة",
-    yourTurnPick: "دوركم! اختاروا خانة وقولوها للمضيف",
-    doubleCell: "مضاعفة ×2",
+    yourTurnPick: "دورك! اختر خانة وقلها للمضيف",
+    doubleCell: "مضاعفة ×٢",
     finalTitle: "السؤال الأخير",
     finalWager: "كل فريق يراهن بالسر على جواله",
-    wagerPrompt: "كم بدكم تراهنوا؟",
+    wagerPrompt: "كم بدك تراهن؟",
     wagerSent: "رهانكم",
     wagered: "{n} من {total} راهنوا",
     showQuestion: "اعرض السؤال",
     answeredCount: "{n} من {total} جاوبوا",
-    typeAnswer: "اكتبوا جوابكم",
-    answerSent: "جوابكم وصل، بتقدروا تغيّروه لحد الكشف",
+    typeAnswer: "اكتب جوابك",
+    answerSent: "جوابك وصل، بتقدر تغيّره لحد الكشف",
     showResults: "اكشف الأجوبة",
-    waitResults: "استنوا النتيجة على الشاشة",
+    waitResults: "استنَّ النتيجة على الشاشة",
     finish: "النتيجة النهائية",
     judgeSees: "أنت الحكم: الجواب الصحيح يظهر لك وحدك",
     nextClue: "التلميح التالي",
@@ -273,11 +274,11 @@ export const STRINGS = {
     shVetoAnswer: "الرئيس: تقبل الفيتو؟",
     shVetoAccept: "أقبل",
     shVetoRefuse: "أرفض",
-    shPeek: "كشف 3 سياسات",
+    shPeek: "كشف ٣ سياسات",
     shInvestigate: "تحقيق",
     shSpecial: "انتخابات خاصة",
     shExecute: "إعدام",
-    shPeekTitle: "أول 3 سياسات بالكومة",
+    shPeekTitle: "أول ٣ سياسات بالكومة",
     shDone: "تمام",
     shInvestigatePrompt: "حقّق مع مين؟",
     shSpecialPrompt: "رشّح الرئيس القادم",
@@ -311,8 +312,8 @@ export const STRINGS = {
     shWaitPresident: "استنى قرار الرئيس",
     shYouPresident: "أنت الرئيس",
     shWaitChancellor: "استنى قرار المستشار",
-    shRoleLiberal: "أنت ليبرالي. طبّقوا ٥ سياسات ليبرالية.",
-    shRoleFascist: "أنت فاشي. طبّقوا ٦ سياسات فاشية أو خلّوا هتلر يصير مستشاراً.",
+    shRoleLiberal: "أنت ليبرالي. طبّق ٥ سياسات ليبرالية.",
+    shRoleFascist: "أنت فاشي. طبّق ٦ سياسات فاشية أو خلّ هتلر يصير مستشاراً.",
     shRoleHitler: "أنت هتلر. اختبئ، وحاول تصير مستشاراً.",
     shPhaseNominate: "الرئيس يرشّح المستشار",
     shPhaseVote: "التصويت السري",
@@ -325,7 +326,7 @@ export const STRINGS = {
     shFascistWin: "فاز الفاشيون",
     shKnows: "تعرف",
     shInvestigated: "نتائج تحقيقك",
-    shTooMany: "أكثر من 10 لاعبين",
+    shTooMany: "أكثر من ١٠ لاعبين",
     boardQuiz: "جاوب بالرقم",
     charades: "مثّل",
     whoAmI: "أنا مين",
@@ -348,8 +349,8 @@ export const STRINGS = {
     qbPicked: "اخترت",
     qbConfirm: "أكّد الخانة",
     qbExit: "خروج",
-    qbMinus: "نقص 100",
-    qbPlus: "زيد 100",
+    qbMinus: "نقص ١٠٠",
+    qbPlus: "زيد ١٠٠",
     judgeCorrectFor: "{team}: الجواب صحيح",
     judgeWrongFor: "{team}: الجواب خطأ",
     wagerUp: "زيادة الرهان {n}",
@@ -359,10 +360,10 @@ export const STRINGS = {
     lfRunHint: "تخطّي السؤال. ما يطلع فيه نقاط، والدور يروح للفريق الثاني.",
     lfCall: "اتصال",
     lfCallHint: "السؤال يروح للفريق الثاني.",
-    lfDouble: "×2",
+    lfDouble: "×٢",
     lfDoubleHint: "قبل ما تختار الخانة: الخانة اللي تختارها بنقاط مضاعفة.",
-    lfDoubled: "×2",
-    lfArmed: "×2 مفعّل للسؤال الجاي",
+    lfDoubled: "×٢",
+    lfArmed: "×٢ مفعّل للسؤال الجاي",
     cpSpyRandom: "رئيس الفريق: عشوائي",
     cpSpyRed: "رئيس الفريق الأحمر",
     cpSpyGreen: "رئيس الفريق الأخضر",
@@ -373,6 +374,7 @@ export const STRINGS = {
     cpTooMany: "شفرة من ٤ إلى ١٠ لاعبين",
     cpPickSpies: "اختر رئيس لكل فريق",
     cpRed: "الأحمر",
+    skipToContent: "تخطَّ إلى المحتوى",
     drPadName: "لوحة الرسم",
     drPadHelp: "الأسهم للتحريك، المسافة لبدء الخط أو إنهائه، Esc للإلغاء",
     cpNeutralName: "محايد",
@@ -383,7 +385,7 @@ export const STRINGS = {
     cpSpyChip: "أنت الرئيس · {team}",
     cpTurnChip: "دور {team}",
     cpYouAre: "أنت في {team}",
-    cpYourTurn: "دوركم",
+    cpYourTurn: "دورك",
     cpTypeClue: "اكتب تلميح من كلمة وحدة",
     cpNumber: "العدد",
     cpNumberHint: "العدد = كم كلمة يربطها التلميح. ٠ أو ٩ = بدون حد.",
@@ -442,7 +444,7 @@ export const STRINGS = {
     ohWord: "الكلمة",
     ohGiveClue: "كلمة واحدة بلا مسافات",
     ohSent: "أرسلت تلميحك",
-    ohWaitClues: "انتظروا التلميحات…",
+    ohWaitClues: "انتظر التلميحات…",
     ohReveal: "اعرض التلميحات",
     ohGuessPh: "اكتب تخمينك",
     ohGuess: "خمّن",
@@ -464,8 +466,8 @@ export const STRINGS = {
     noSavedGames: "ما عندك ألعاب بعد",
     orLabel: "أو",
     loadingLabel: "جارٍ التحميل…",
-    lobbyHeadline: "انضموا بالكود",
-    lobbySub: "افتحوا الرابط أو امسحوا الرمز بهواتفكم",
+    lobbyHeadline: "انضم بالكود",
+    lobbySub: "افتح الرابط أو امسح الرمز بهاتفك",
     quickSubYes: "سؤال سريع قبل كل جولة",
     quickSubNo: "بدون أسئلة سريعة",
     boardSubYes: "لوحة بالفئات",
@@ -626,7 +628,7 @@ export const STRINGS = {
     hostBadge: "المضيف",
     playersOf: "{n} من {max} لاعبين",
     usernameRuleText: "اسم المستخدم لازم يكون أحرف إنجليزية وأرقام وشرطة سفلية",
-    passwordHint: "لازم 8 أحرف على الأقل، وفيها رقم",
+    passwordHint: "لازم ٨ أحرف على الأقل، وفيها رقم",
     deleteDataHint: "يحذف حسابك وجلساتك وسجل أسئلتك. الألعاب المنتهية تبقى في السجل بالأسماء فقط بدون ربطها بحسابك.",
     deleteDataType: "اكتب DELETE للتأكيد",
     deleteDataConfirm: "احذف نهائيًا",
@@ -642,8 +644,8 @@ export const STRINGS = {
     loginGoogle: "الدخول بحساب Google",
     loginWrong: "اسم المستخدم أو كلمة السر غلط",
     loginTaken: "اسم المستخدم مأخوذ",
-    loginBadUser: "اسم المستخدم: 3 إلى 20 حرف أو رقم أو _",
-    loginBadPass: "كلمة السر: 8 أحرف على الأقل",
+    loginBadUser: "اسم المستخدم: ٣ إلى ٢٠ حرف أو رقم أو _",
+    loginBadPass: "كلمة السر: ٨ أحرف على الأقل",
     letters: "حروف",
     ltRack: "حروفك",
     ltPlay: "العب الكلمة",
@@ -687,7 +689,7 @@ export const STRINGS = {
     frHintLabel: "تلميح في منتصف الوقت",
     frHintShown: "التلميح: أول حرف «{letter}»",
     frPrompts: "عدد الأسئلة",
-    frType: "اكتبوا الجواب",
+    frType: "اكتب الجواب",
     frScore: "النقاط",
     frNext: "السؤال التالي",
     scRounds: "عدد الجولات",
@@ -704,7 +706,7 @@ export const STRINGS = {
     scGiver: "الملقِّن: {name}",
     scClueSay: "قُل التلميح بصوت عالٍ، ثم اضغط تم",
     scClueDone: "تم التلميح",
-    scWaitClue: "انتظروا التلميح…",
+    scWaitClue: "انتظر التلميح…",
     scTarget: "الهدف السري",
     scYouGive: "أنت الملقِّن: الهدف أمامك فقط",
     scPlace: "ضع المؤشر",
@@ -714,7 +716,7 @@ export const STRINGS = {
     scNext: "الجولة التالية",
     scPoints: "+{pts}",
     scNone: "لم يضع فريقك مؤشرًا",
-    scWaitGuess: "انتظروا الكشف…",
+    scWaitGuess: "انتظر الكشف…",
     scLeft: "يسار",
     scRight: "يمين",
     scMarks: "مؤشرات الفرق",
@@ -739,7 +741,7 @@ export const STRINGS = {
     drSkip: "تخطّي الكلمة",
     drGuesses: "التخمينات",
     drCorrect: "✅ خمّن الكلمة",
-    drNoGuess: "استنوا الرسم",
+    drNoGuess: "استنَّ الرسم",
     waRounds: "عدد الجولات",
     waKnow: "أنا عرفت!",
     waGuessing: "{name} يخمّن الآن",
@@ -747,10 +749,10 @@ export const STRINGS = {
     waCardsOfOthers: "شخصيات الآخرين",
     waRight: "✅ صح",
     waWrong: "❌ غلط",
-    waWait: "اسألوا بعضكم بصوت عالٍ، وقولوا «أنا عرفت» عندما تعرفون",
+    waWait: "اسأل بعضك بصوت عالٍ، وقل «أنا عرفت» لما تعرف",
     waRound: "الجولة",
     chWord: "مثّل هذه الكلمة بدون كلام",
-    chGuessNow: "خمّنوا!",
+    chGuessNow: "خمّن!",
     chActing: "{name} يمثّل الآن",
     chYourWord: "كلمتك",
     chCorrect: "✅ صح",
@@ -765,15 +767,15 @@ export const STRINGS = {
     chHintShown: "التلميح: الحرف الأول «{letter}»",
     chRounds: "عدد الجولات",
     chGuessing: "الفريق يخمّن",
-    chWait: "انتظروا دوركم",
+    chWait: "انتظر دورك",
     bqNobody: "ما حدا",
     tie: "تعادل",
-    bqCategories: "اختاروا 6 فئات ({n}/6)",
+    bqCategories: "اختر ٦ فئات ({n}/٦)",
     bqNames: "أسماء الفرق",
     bqTeamName: "اسم الفريق {n}",
-    bqPickNumber: "اختاروا رقماً",
+    bqPickNumber: "اختر رقماً",
     bqTurnPick: "دور {team} يختار رقماً",
-    bqPhoneYourPick: "دوركم! اختاروا رقماً من اللوحة",
+    bqPhoneYourPick: "دورك! اختر رقماً من اللوحة",
     mafiaRoles: {
       mafia: "مافيا", secretMafia: "شيخ المافيا", mafiaJack: "ولد المافيا", sheikh: "الشيخ",
       queen: "البنت", sniper: "القنّاص", citizenJack: "ولد المواطنين", citizen: "مواطن",
@@ -795,8 +797,198 @@ export const STRINGS = {
       life: { locale: "ar", one: "روح واحدة", two: "روحين", few: "{n} أرواح", many: "{n} روحاً", other: "{n} روح" },
       player: { locale: "ar", one: "لاعب واحد", two: "لاعبين", few: "{n} لاعبين", many: "{n} لاعباً", other: "{n} لاعب" },
     },
+    landing: {
+      "nav": {
+        "games": "الألعاب",
+        "how": "كيف تبدأ",
+        "platform": "المنصة",
+        "faq": "الأسئلة",
+        "start": "ابدأ لعبة",
+        "lang": "English",
+        "logo": "بينجو"
+      },
+      "kicker": "ألعاب الجلسات والمجموعات",
+      "heroTitle": "شاشة وحدة، وكل واحد بجواله",
+      "heroLead": "الشاشة الكبيرة تعرض اللعبة للجميع، وجوالات اللاعبين تعرض الشي الخاص: دورك، كلمتك، تصويتك. ما تحتاج تنزيل ولا بطاقات ولا أوراق.",
+      "heroNote": "تحتاج حساب بسيط لتبدأ. الألعاب المنتهية تُحفظ في سجلك.",
+      "ctaStart": "ابدأ لعبة",
+      "ctaJoin": "عندك كود؟ انضم",
+      "videoSlot": "فيديو: شرح عام للمنصة (قريبًا)",
+      "howTitle": "كيف تبدأ في دقيقة",
+      "steps": [
+        {
+          "t": "سجّل دخولك",
+          "d": "حساب بسيط بالاسم وكلمة السر، أو بحساب Google."
+        },
+        {
+          "t": "افتح غرفة",
+          "d": "الشاشة الكبيرة تعرض رمز الغرفة و QR. الكل يدخل من جواله."
+        },
+        {
+          "t": "اختر اللعبة وابدأ",
+          "d": "الجوالات تعرض الشي الخاص، والشاشة تعرض الشي للكل."
+        }
+      ],
+      "gamesTitle": "{n} لعبة، من الهدوء للمنافسة",
+      "gameSoon": "قريبًا",
+      "gamesMore": "ألعاب أكثر قادمة",
+      "platformTitle": "كل شي يشتغل على المنصة",
+      "features": [
+        {
+          "t": "شاشة وجوالات",
+          "d": "الشاشة للكل، والجوالات للخاص. الكل يشوف نفس اللحظة."
+        },
+        {
+          "t": "ما تفوت الدور",
+          "d": "إذا قطع النت، ترجع لمكانك تلقائيًا."
+        },
+        {
+          "t": "الترتيب العربي",
+          "d": "كل النصوص عربية من البداية، والإنجليزية متوفرة من زر واحد."
+        },
+        {
+          "t": "ما تتكرر الأسئلة",
+          "d": "الأسئلة والكلمات اللي شفتها ما تتكرر عليك في الألعاب الجاية."
+        },
+        {
+          "t": "حساب وسجل",
+          "d": "تسجيل دخول بالاسم أو Google، وسجل ألعابك المنتهية."
+        },
+        {
+          "t": "خصوصيتك",
+          "d": "تقدر تحذف بياناتك من الصفحة الرئيسية في أي وقت."
+        }
+      ],
+      "faqTitle": "أسئلة شائعة",
+      "faq": [
+        {
+          "q": "هل أحتاج حساب؟",
+          "a": "نعم، تسجيل دخول بسيط بالاسم وكلمة السر، أو عبر Google. الدخول مطلوب قبل أي غرفة."
+        },
+        {
+          "q": "هل أحتاج تطبيق؟",
+          "a": "لا، كل شي يشتغل من المتصفح على الجوال والكمبيوتر."
+        },
+        {
+          "q": "كم لاعب يقدر يلعب؟",
+          "a": "يعتمد على اللعبة، وعادةً من ٣ إلى ١٢ لاعب مع شاشة واحدة."
+        },
+        {
+          "q": "هل أحتاج كاميرا أو مكالمة فيديو؟",
+          "a": "لا، الكل يلعب في نفس المكان."
+        },
+        {
+          "q": "هل يتم حفظ بياناتي؟",
+          "a": "نحفظ الحساب والجلسات وسجل الألعاب المنتهية فقط. تقدر تحذف كل شي من الصفحة الرئيسية."
+        }
+      ],
+      "closeTitle": "جاهز تبدأ؟",
+      "closeLead": "افتح غرفة، وخلّ الكل يدخل من جواله.",
+      "footerAbout": "عن بينجو",
+      "footerPrivacy": "الخصوصية",
+      "footerContact": "تواصل",
+      "games": [
+        {
+          "id": "mafia",
+          "name": "المافيا",
+          "description": "قرية فيها مافيا، والكل يحاول يكشفهم قبل ما يخلصون على الأهالي.",
+          "status": "live"
+        },
+        {
+          "id": "dakheel",
+          "name": "الدخيل",
+          "description": "الكل يعرف الكلمة إلا واحد، وهذا الواحد لازم يكتشفها من الأسئلة.",
+          "status": "live"
+        },
+        {
+          "id": "secret-cabinet",
+          "name": "الحكومة السرية",
+          "description": "لعبة سياسية: ليبراليون وفاشيون، ووزراء يتفقون ويختلفون بالتصويت السري.",
+          "status": "live"
+        },
+        {
+          "id": "fill-list",
+          "name": "املأ القائمة",
+          "description": "كل واحد يكتب إجابات قبل الوقت، والمكرر يلغي على الطرفين.",
+          "status": "live"
+        },
+        {
+          "id": "charades",
+          "name": "تمثيل",
+          "description": "واحد يمثل من جواله بدون كلام، والباقي يخمّن قبل الوقت.",
+          "status": "live"
+        },
+        {
+          "id": "who-am-i",
+          "name": "من أنا؟",
+          "description": "كل واحد يشوف بطاقة الثاني ولا يشوف بطاقته، ويسأل أسئلة نعم ولا.",
+          "status": "live"
+        },
+        {
+          "id": "drawing",
+          "name": "الرسّام",
+          "description": "واحد يرسم الكلمة على الشاشة، والباقي يخمّنون من جوالاتهم.",
+          "status": "live"
+        },
+        {
+          "id": "word-chain",
+          "name": "سلسلة الكلمات",
+          "description": "كل كلمة تبدأ بآخر حرف من اللي قبلها، وكل واحد عنده أرواح.",
+          "status": "live"
+        },
+        {
+          "id": "five-right",
+          "name": "خمسة صح",
+          "description": "أول فريق يجمع خمس إجابات صح يفوز.",
+          "status": "live"
+        },
+        {
+          "id": "letters",
+          "name": "حروف",
+          "description": "لعبة كلمات بالبلاط على لوحة ١٥×١٥، كل كلمة لازم تكون في القاموس.",
+          "status": "live"
+        },
+        {
+          "id": "auction",
+          "name": "المزاد",
+          "description": "بطاقات جوايز قيمتها مخفية، والمزايدة تحدد من يكسبها.",
+          "status": "live"
+        },
+        {
+          "id": "cipher",
+          "name": "شفرة",
+          "description": "لعبة كلمات للفرق: كلمة تلميح وعدد، والعميل يخمّن الكلمات.",
+          "status": "live"
+        },
+        {
+          "id": "answer-right",
+          "name": "جاوب صح",
+          "description": "أسئلة متنوعة، أول من يضغط بزّ يجاوب.",
+          "status": "live"
+        },
+        {
+          "id": "board-quiz",
+          "name": "جاوب بالرقم",
+          "description": "لوحة فئات وقيم، كل فريق يختار خانة ويجاوب.",
+          "status": "live"
+        },
+        {
+          "id": "scale",
+          "name": "المقياس",
+          "description": "هدف سري على خط بين كلمتين. المُعطي يقول تلميحاً، والفريقان يضعان مؤشراً على الخط.",
+          "status": "live"
+        },
+        {
+          "id": "one-hint",
+          "name": "تلميح واحد",
+          "description": "لاعب يخمّن الكلمة، والباقون يعطون كلمة واحدة كتلميح لكل جولة.",
+          "status": "live"
+        }
+      ]
+    }
   },
   en: {
+    locale: "en",
     appName: "Pingo",
     newRoom: "Start a new room",
     roomCode: "Room code",
@@ -1167,6 +1359,7 @@ export const STRINGS = {
     cpTooMany: "Cipher is for 4 to 10 players",
     cpPickSpies: "Pick a spymaster for each team",
     cpRed: "Red",
+    skipToContent: "Skip to content",
     drPadName: "Drawing pad",
     drPadHelp: "Arrow keys move, Space starts or ends a line, Escape cancels",
     cpNeutralName: "Neutral",
@@ -1589,5 +1782,194 @@ export const STRINGS = {
       life: { locale: "en", one: "{n} life", other: "{n} lives" },
       player: { locale: "en", one: "{n} player", other: "{n} players" },
     },
+    landing: {
+      "nav": {
+        "games": "Games",
+        "how": "How it works",
+        "platform": "Platform",
+        "faq": "FAQ",
+        "start": "Start a game",
+        "lang": "عربي",
+        "logo": "Pingo"
+      },
+      "kicker": "Games for gatherings and groups",
+      "heroTitle": "One screen, everyone on their phone",
+      "heroLead": "The big screen shows the game to everyone, and each phone shows what is private: your role, your word, your vote. No downloads, no cards, no paper.",
+      "heroNote": "A simple account is needed to start. Finished games are saved to your history.",
+      "ctaStart": "Start a game",
+      "ctaJoin": "Have a code? Join",
+      "videoSlot": "Video: a quick tour of the platform (coming soon)",
+      "howTitle": "How to start in a minute",
+      "steps": [
+        {
+          "t": "Sign in",
+          "d": "A simple account with a name and password, or with Google."
+        },
+        {
+          "t": "Open a room",
+          "d": "The big screen shows the room code and a QR code. Everyone joins from their phone."
+        },
+        {
+          "t": "Pick a game and start",
+          "d": "Phones show what is private; the big screen shows what everyone can see."
+        }
+      ],
+      "gamesTitle": "{n} games, from calm to competitive",
+      "gameSoon": "Coming soon",
+      "gamesMore": "More games on the way",
+      "platformTitle": "Everything that works on the platform",
+      "features": [
+        {
+          "t": "One screen, many phones",
+          "d": "The big screen is shared; phones show what is private. Everyone sees the same moment."
+        },
+        {
+          "t": "Reconnect to your seat",
+          "d": "If your connection drops, you return to your place automatically."
+        },
+        {
+          "t": "Arabic first",
+          "d": "Arabic is the default layout; English is one tap away."
+        },
+        {
+          "t": "No repeats",
+          "d": "Questions and words you have seen do not come back in later games."
+        },
+        {
+          "t": "Account and history",
+          "d": "Sign in with a name or Google, and keep a history of finished games."
+        },
+        {
+          "t": "Your data",
+          "d": "You can delete your data from the home screen at any time."
+        }
+      ],
+      "faqTitle": "Frequently asked questions",
+      "faq": [
+        {
+          "q": "Do I need an account?",
+          "a": "Yes: a simple sign-in with a name and password, or with Google. Signing in is required before any room."
+        },
+        {
+          "q": "Do I need an app?",
+          "a": "No. Everything runs in the browser on a phone or a computer."
+        },
+        {
+          "q": "How many players?",
+          "a": "It depends on the game; usually 3 to 12 players sharing one big screen."
+        },
+        {
+          "q": "Do I need a camera or a video call?",
+          "a": "No. Everyone plays in the same place."
+        },
+        {
+          "q": "Is my data saved?",
+          "a": "We keep your account, your sessions and the history of finished games. You can delete everything from the home screen."
+        }
+      ],
+      "closeTitle": "Ready to start?",
+      "closeLead": "Open a room, and let everyone join from their phone.",
+      "footerAbout": "About Pingo",
+      "footerPrivacy": "Privacy",
+      "footerContact": "Contact",
+      "games": [
+        {
+          "id": "mafia",
+          "name": "Mafia",
+          "description": "A village with a hidden Mafia; everyone tries to find them before they finish the town.",
+          "status": "live"
+        },
+        {
+          "id": "dakheel",
+          "name": "Al-Dakheel",
+          "description": "Everyone knows the word except one spy, who has to work it out from your questions.",
+          "status": "live"
+        },
+        {
+          "id": "secret-cabinet",
+          "name": "Secret Cabinet",
+          "description": "A political game of Liberals and Fascists, ministers and secret votes.",
+          "status": "live"
+        },
+        {
+          "id": "fill-list",
+          "name": "Fill the list",
+          "description": "Everyone writes answers before time runs out; duplicates cancel on both sides.",
+          "status": "live"
+        },
+        {
+          "id": "charades",
+          "name": "Charades",
+          "description": "One person acts a word from their phone, without speaking; the rest guess.",
+          "status": "live"
+        },
+        {
+          "id": "who-am-i",
+          "name": "Who am I?",
+          "description": "Everyone sees the other cards but not their own, and asks yes-or-no questions.",
+          "status": "live"
+        },
+        {
+          "id": "drawing",
+          "name": "Drawing",
+          "description": "One person draws the word on the big screen; the rest guess from their phones.",
+          "status": "live"
+        },
+        {
+          "id": "word-chain",
+          "name": "Word chain",
+          "description": "Each word starts with the last letter of the one before; everyone has lives.",
+          "status": "live"
+        },
+        {
+          "id": "five-right",
+          "name": "Five right",
+          "description": "The first team to find five correct answers wins.",
+          "status": "live"
+        },
+        {
+          "id": "letters",
+          "name": "Letters",
+          "description": "A word-tile game on a 15×15 board; every word must be in the dictionary.",
+          "status": "live"
+        },
+        {
+          "id": "auction",
+          "name": "Auction",
+          "description": "Prize cards with hidden values; bidding decides who wins each one.",
+          "status": "live"
+        },
+        {
+          "id": "cipher",
+          "name": "Cipher",
+          "description": "A word-grid team game: one clue and a number; operatives guess the words.",
+          "status": "live"
+        },
+        {
+          "id": "answer-right",
+          "name": "Answer Right",
+          "description": "Mixed questions; the first to buzz answers.",
+          "status": "live"
+        },
+        {
+          "id": "board-quiz",
+          "name": "Board quiz",
+          "description": "A board of categories and values; teams pick a cell and answer.",
+          "status": "live"
+        },
+        {
+          "id": "scale",
+          "name": "The Scale",
+          "description": "A secret target on a line between two words. The giver says a clue, and both teams place a marker on the line.",
+          "status": "live"
+        },
+        {
+          "id": "one-hint",
+          "name": "One Hint",
+          "description": "One player guesses the word; everyone else gives a single word as a clue.",
+          "status": "live"
+        }
+      ]
+    }
   },
 } as const;

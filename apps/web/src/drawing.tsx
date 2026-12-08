@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { DrawHostView, DrawPlayerView, StrokeColor } from "@pingo/game-drawing";
 import type { STRINGS } from "./lib/i18n";
 import { PhaseBar } from "./game-ui";
-import { fmt, useCountdown } from "./ui";
+import { fmt, useCountdown, nd } from "./ui";
 
 // ارسم وخمّن (draw and guess), design: drawing. Drawings are normalised 0–1 coordinates so every screen draws them
 // the same way. The drawer picks a pen colour (or the eraser), can undo and clear.
@@ -60,7 +60,7 @@ export function DrawingTable({ view: v, t, lang, send }: { view: DrawHostView; t
             </div>
           ))}
           <div className="name-chips">
-            {v.players.map((p) => <span key={p.id} className={`name-chip ${p.drawing ? "on" : ""}`}>{p.name} · {p.score}</span>)}
+            {v.players.map((p) => <span key={p.id} className={`name-chip ${p.drawing ? "on" : ""}`}>{p.name} · {nd(p.score, t)}</span>)}
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { SJ_CATEGORIES, type SJCategoryId, type SJHostView, type SJPlayerView, type Text } from "@pingo/game-seen-jeem";
 import type { Lang, STRINGS } from "./lib/i18n";
-import { fmt, useCountdown } from "./ui";
+import { fmt, useCountdown, nd } from "./ui";
 import { CategoryBoard, Lifelines } from "./quiz-board";
 
 // جاوب صح (Answer right), as on the show: no answer options. Teams buzz, answer out loud, the host judges.
@@ -36,10 +36,10 @@ function Scoreboard({ v, t, highlight, onAdjust }: { v: View; t: Strings; highli
           {onAdjust ? (
             <span className="qb-score">
               <button className="qb-adj" aria-label={`${t.qbMinus} · ${team(tm.id)}`} onClick={() => onAdjust(tm.id, -100)}>−</button>
-              <span className="score-value">{tm.score}</span>
+              <span className="score-value">{nd(tm.score, t)}</span>
               <button className="qb-adj" aria-label={`${t.qbPlus} · ${team(tm.id)}`} onClick={() => onAdjust(tm.id, 100)}>+</button>
             </span>
-          ) : <span className="score-value">{tm.score}</span>}
+          ) : <span className="score-value">{nd(tm.score, t)}</span>}
           {!v.solo && <span className="muted small">{tm.members.map(player).join("، ")}</span>}
         </div>
       ))}
@@ -131,7 +131,7 @@ function FinalTable({ v, t, lang, send }: { v: SJHostView; t: Strings; lang: Lan
           {f.answer && <p className="big">{t.answerWas}: <strong>{tx(f.answer.text, lang)}</strong></p>}
           {f.results.map((r) => (
             <div key={r.teamId} className="row-between sj-result">
-              <span style={{ color: colour(r.teamId) }}><strong>{team(r.teamId)}</strong> ({r.wager})</span>
+              <span style={{ color: colour(r.teamId) }}><strong>{team(r.teamId)}</strong> ({nd(r.wager, t)})</span>
               {r.correct === null ? (
                 <span className="row-gap">
                   <button className="primary" aria-label={fmt(t.judgeCorrectFor, { team: team(r.teamId) })} onClick={() => send({ type: "action", action: "finalJudge", payload: { teamId: r.teamId, correct: true } })}>✅</button>
@@ -153,7 +153,7 @@ function Winners({ v, t }: { v: View; t: Strings }) {
     <div className="sj-card stack">
       <p className="phase-title">🏆 {v.winners.map((w) => team(w)).join(" · ")}</p>
       {[...v.teams].sort((a, b) => b.score - a.score).map((tm) => (
-        <p key={tm.id} className="big row-between" style={{ margin: 0 }}><span style={{ color: colour(tm.id) }}>{team(tm.id)}</span><span>{tm.score}</span></p>
+        <p key={tm.id} className="big row-between" style={{ margin: 0 }}><span style={{ color: colour(tm.id) }}>{team(tm.id)}</span><span>{nd(tm.score, t)}</span></p>
       ))}
     </div>
   );
@@ -266,7 +266,7 @@ function WagerPad({ v, t, send }: { v: SJPlayerView; t: Strings; send: Send }) {
     <div className="card stack">
       <p className="big">{t.wagerPrompt}</p>
       <div className="stepper">
-        <span className="stepper-value">{amount}</span>
+        <span className="stepper-value">{nd(amount, t)}</span>
         <div className="stepper-controls">
           <button className="ghost" aria-label={fmt(t.wagerDown, { n: 100 })} disabled={amount <= 0} onClick={() => send({ type: "action", action: "wager", payload: { amount: Math.max(0, amount - 100) } })}>−</button>
           <button className="ghost" aria-label={fmt(t.wagerUp, { n: 100 })} disabled={amount >= v.maxWager} onClick={() => send({ type: "action", action: "wager", payload: { amount: Math.min(v.maxWager, amount + 100) } })}>+</button>
