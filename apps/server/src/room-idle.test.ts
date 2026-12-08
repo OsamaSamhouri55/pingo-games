@@ -53,17 +53,30 @@ describe("room idle expiry (PERF-016)", () => {
     expect(store.has("lastActive")).toBe(false);
   });
 
-  it("a room with someone connected is kept, and its next check is 12 hours away", async () => {
-    const { room, store, sockets, alarms } = makeRoom();
+  // BIZ-010: an open TV does not keep an idle room alive. The room closes and the TV is told.
+  it("an idle room closes even with a TV connected, and the TV is closed", async () => {
+    const { room, store, sockets } = makeRoom();
     store.set("lobby", { roomCode: "ABCD", players: [], hostId: null });
     store.set("lastActive", Date.now() - ROOM_TTL_MS - 60_000);
-    sockets.push(new FakeSocket());
-    const before = Date.now();
+    const tv = new FakeSocket();
+    let closed = false;
+    tv.close = () => { closed = true; };
+    sockets.push(tv);
     await room.alarm();
-    expect(store.has("lobby")).toBe(true);
-    const next = alarms[alarms.length - 1]!;
-    expect(next).toBeGreaterThanOrEqual(before + ROOM_TTL_MS - 1000);
-    expect(next).toBeLessThanOrEqual(Date.now() + ROOM_TTL_MS + 1000);
+    expect(store.has("lobby")).toBe(false);
+    expect(closed).toBe(true);
+  });
+
+  // BIZ-010: a socket that closes after the wipe must not save an empty room back.
+  it("a socket that closes after the wipe does not recreate the room", async () => {
+    const { room, store, sockets } = makeRoom();
+    store.set("lobby", { roomCode: "ABCD", players: [], hostId: null });
+    store.set("lastActive", Date.now() - ROOM_TTL_MS - 60_000);
+    const tv = new FakeSocket();
+    sockets.push(tv);
+    await room.alarm();
+    await (room as unknown as { webSocketClose: (ws: unknown, code: number) => Promise<void> }).webSocketClose(tv, 1000);
+    expect(store.has("lobby")).toBe(false);
   });
 
   it("an active room's next check is 12 hours after its last activity", async () => {

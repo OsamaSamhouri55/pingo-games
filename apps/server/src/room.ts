@@ -36,9 +36,6 @@ interface FinishPlan {
   seats: { seat: number; name: string; userId: string | null }[]; accounts: string[]; keys: string[];
 }
 const LAST_ACTIVE_KEY = "lastActive";
-// A kicked player cannot rejoin the same room for 10 minutes (BIZ-017). Keyed by seat, so the same account or the same device is blocked.
-const KICKED_KEY = "kickedUntil";
-const KICK_BLOCK_MS = 10 * 60 * 1000;
 const OPEN = 1; // WebSocket.readyState OPEN
 
 // drawSeq: the last drawing stroke this socket was sent (PERF-004). Absent until a drawing is sent.
@@ -143,9 +140,9 @@ export class Room {
   // timeout it has just refused would otherwise wake the room again at once, forever.
   private async armAlarm(allowOverdue = true): Promise<void> {
     const now = Date.now();
-    // Open sockets keep the room alive, so the idle check is due 12 hours from now, not from the old last activity.
+    // BIZ-010: an open TV does not keep an idle room alive, so the idle check is always 12 hours after the last activity.
     const last = (await this.state.storage.get<number>(LAST_ACTIVE_KEY)) ?? now;
-    const idleAt = this.state.getWebSockets().length > 0 ? now + ROOM_TTL_MS : last + ROOM_TTL_MS;
+    const idleAt = last + ROOM_TTL_MS;
     const wakes = [idleAt];
     const game = await this.loadGame();
     const roundAt = game ? deadlineOfGame(game) : null;
@@ -157,10 +154,8 @@ export class Room {
   // The alarm: first the idle check (a room nobody has used for 12 hours is wiped), then the due work, then the next wake-up.
   async alarm(): Promise<void> {
     const last = await this.state.storage.get<number>(LAST_ACTIVE_KEY);
-    if (roomExpired(last, Date.now(), this.state.getWebSockets().length)) {
-      await this.state.storage.deleteAll();
-      this.lobby = null;
-      this.game = undefined;
+    if (roomExpired(last, Date.now())) {
+      await this.wipeRoom();
       return;
     }
     await this.runDueWork();
@@ -186,11 +181,15 @@ export class Room {
   // A room nobody has used for 12 hours starts fresh, so old codes never block a new room.
   private async expireIfIdle() {
     const last = await this.state.storage.get<number>(LAST_ACTIVE_KEY);
-    if (roomExpired(last, Date.now(), this.state.getWebSockets().length)) {
-      await this.state.storage.deleteAll();
-      this.lobby = null;
-      this.game = undefined;
-    }
+    if (roomExpired(last, Date.now())) await this.wipeRoom();
+  }
+
+  // BIZ-010: an idle room is wiped and every open socket (a TV left open) is closed, so the screen learns the room has closed.
+  private async wipeRoom(): Promise<void> {
+    await this.state.storage.deleteAll();
+    this.lobby = null;
+    this.game = undefined;
+    for (const ws of this.state.getWebSockets()) ws.close(4000, "room_closed");
   }
 
   // Is this id connected on any socket other than `except`? A phone that reconnects can have
@@ -443,8 +442,6 @@ export class Room {
       // A guest's seat is kept by a secret the server issued (SEC-012): the seat id is public, the secret is not.
       const guest = att.userId ? null : await this.guestSeat(msg.token);
       const playerId = att.userId ? await this.seatFor(att.userId) : guest!.seat;
-      const blocked = (await this.state.storage.get<Record<string, number>>(KICKED_KEY)) ?? {};
-      if ((blocked[playerId] ?? 0) > Date.now()) return this.send(ws, { type: "error", message: "kicked_recently" });
       const r = joinLobby(await this.load(), playerId, msg.name);
       if (!r.ok) return this.send(ws, { type: "error", message: r.error });
       if (guest?.persist) await guest.persist();
@@ -499,9 +496,6 @@ export class Room {
       if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
       await this.save(next);
       if (msg.command === "kick") {
-        const blocked = (await this.state.storage.get<Record<string, number>>(KICKED_KEY)) ?? {};
-        blocked[msg.playerId] = Date.now() + KICK_BLOCK_MS;
-        await this.state.storage.put(KICKED_KEY, blocked);
         for (const peer of this.state.getWebSockets()) {
           if ((peer.deserializeAttachment() as Attachment).playerId === msg.playerId) this.send(peer, { type: "kicked" });
         }
@@ -550,6 +544,8 @@ export class Room {
 
   async webSocketClose(ws: WebSocket, _code: number): Promise<void> {
     // Don't call ws.close() here: the client's close code (e.g. 1005) can't be echoed back and would throw.
+    // A wiped room (BIZ-010) has no activity mark. A late close must not save a new, empty room over it.
+    if (!(await this.state.storage.get(LAST_ACTIVE_KEY))) return;
     const att = ws.deserializeAttachment() as Attachment | null;
     // Keep the seat; mark offline (greyed out on the TV) only if no other socket of theirs is still open.
     if (att?.playerId && !att.screen && !this.isConnected(att.playerId, ws)) {
