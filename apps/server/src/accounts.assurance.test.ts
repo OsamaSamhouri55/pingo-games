@@ -175,7 +175,7 @@ describe("registration rules (boundaries)", () => {
     ["abc", 201],
     ["a".repeat(20), 201],
     ["a".repeat(21), 400],
-    ["أحمد", 400],
+    ["أحمد", 201], // BIZ-021: Arabic letters are allowed in usernames
     ["ali smith", 400],
   ])("username %j gets %i", async (username, status) => {
     expect((await reg(setup(), username))!.status).toBe(status);

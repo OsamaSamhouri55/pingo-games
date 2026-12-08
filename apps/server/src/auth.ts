@@ -12,9 +12,9 @@ const fromHex = (h: string) => Uint8Array.from(h.match(/.{2}/g)!.map((x) => pars
 // (NOCASE, migration 0010), so this only trims and lower-cases the key (ARCH-012).
 export const normaliseUsername = (u: string): string => u.trim().toLowerCase();
 
-// English letters, digits and underscores, 3 to 20 characters (the register form shows the same rule).
+// Arabic or English letters, digits (Latin or Arabic-Indic) and underscores, 3 to 20 characters (the register form shows the same rule). BIZ-021.
 export function validUsername(u: string): boolean {
-  return /^[A-Za-z0-9_]{3,20}$/.test(u);
+  return /^[A-Za-z0-9_\u0621-\u064A\u0660-\u0669]{3,20}$/.test(u);
 }
 // At least 8 characters, at most 128, and at least one digit.
 export function validPassword(p: string): boolean {

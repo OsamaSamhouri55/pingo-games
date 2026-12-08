@@ -2,7 +2,7 @@
 // per-address counter (which a guesser avoids by changing address).
 import { describe, expect, it } from "vitest";
 import { handleAccount } from "../accounts";
-import { applyAttempt, type Counter } from "../login-limiter";
+import { ADMIN_PIN_LIMIT, applyAttempt, type Counter } from "../login-limiter";
 
 
 type Row = { id: string; username: string | null; display_name: string; password_hash: string | null; password_salt: string | null };
@@ -98,4 +98,11 @@ describe("SEC-016: a username-wide sign-in backstop", () => {
     // Once the username is locked, a fresh address cannot sign in either.
     expect(statuses.slice(-1)[0]).toBe(429);
   }, 60_000);
+});
+
+// BIZ-020: the owner PIN limit is 5 attempts per 10 minutes (PLAN section 4), not the sign-in window.
+describe("BIZ-020: the owner PIN lock", () => {
+  it("is 5 attempts in a 10-minute window", () => {
+    expect(ADMIN_PIN_LIMIT).toEqual({ max: 5, windowMs: 10 * 60 * 1000 });
+  });
 });

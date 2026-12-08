@@ -10,6 +10,8 @@ export const SIGN_UP_PER_ADDRESS: Limit = { max: 50, windowMs: 60 * 60 * 1000 };
 // SEC-016: a username-wide backstop. Counts wrong sign-ins to one username from every address, so guessing that
 // rotates addresses still stops. Set well above what one owner typing a password would ever need.
 export const SIGN_IN_USERNAME: Limit = { max: 20, windowMs: 15 * 60 * 1000 };
+// BIZ-020: the owner PIN for unlocking. PLAN section 4: a 10-minute lock after 5 wrong attempts from one address.
+export const ADMIN_PIN_LIMIT: Limit = { max: 5, windowMs: 10 * 60 * 1000 };
 
 // One attempt at time `now`, counted first. Over the limit when the window holds more than `max` attempts. Counts from
 // before `since` (an owner unlock) are ignored. A count started in the same millisecond as the unlock is also ignored:
