@@ -230,18 +230,14 @@ function sameText(a: string, b: string): boolean {
 
 // Delete my data: removes the account, its sessions and its seen-question records. Finished games stay in the history
 // for the other players, but the link to this account is removed (the name stays, the account does not).
-async function deleteAccount(env: AccountEnv, userId: string, username: string | null): Promise<void> {
-  // The games I played in, found through the table (not a text search). players_json is rewritten to match, so an
+export async function deleteAccount(env: AccountEnv, userId: string, username: string | null): Promise<void> {
+  // One statement rewrites every finished game the account played in, so the request makes a fixed number of queries
+  // (PERF-018: a loop of two queries per game went past the Workers free limit of 50 subrequests for heavy accounts).
+  // Each player entry keeps its name; only the account's userId becomes null. players_json is rewritten to match, so an
   // older Worker still reads the same history after a rollback.
-  const games = await env.DB.prepare("SELECT saved_game_id AS id FROM saved_game_players WHERE user_id = ?")
-    .bind(userId).all<{ id: string }>();
-  for (const g of games.results ?? []) {
-    const row = await env.DB.prepare("SELECT players_json AS players FROM saved_games WHERE id = ?").bind(g.id).first<{ players: string }>();
-    if (!row) continue;
-    const players = (JSON.parse(row.players) as { name: string; userId: string | null }[])
-      .map((p) => (p.userId === userId ? { ...p, userId: null } : p));
-    await env.DB.prepare("UPDATE saved_games SET players_json = ? WHERE id = ?").bind(JSON.stringify(players), g.id).run();
-  }
+  await env.DB.prepare(
+    "UPDATE saved_games SET players_json = (SELECT json_group_array(json(CASE WHEN json_extract(p.value, '$.userId') = ? THEN json_set(p.value, '$.userId', NULL) ELSE p.value END)) FROM (SELECT value FROM json_each(saved_games.players_json) ORDER BY key) AS p) WHERE id IN (SELECT saved_game_id FROM saved_game_players WHERE user_id = ?)",
+  ).bind(userId, userId).run();
   // Tell each room the account joined to remove its player and close its sockets (OPS-008). A room that cannot be
   // reached keeps the id in its stored state until it expires after 12 hours idle.
   const rooms = await env.DB.prepare("SELECT room_code AS code FROM room_members WHERE user_id = ?").bind(userId).all<{ code: string }>();
