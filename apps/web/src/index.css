@@ -285,7 +285,8 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .land-hero h1 { font-size: clamp(36px, 6vw, 56px); line-height: 1.1; margin: 0; font-weight: 800; }
 .land-lead { font-size: 20px; color: var(--color-muted); margin: 0; max-width: 60ch; }
 .land-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
-.land-ctas a.ghost { display: inline-flex; align-items: center; text-decoration: none; }
+/* The join link is an anchor, so it matches button.ghost here: ink text, not the browser's default link blue */
+.land-ctas a.ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 22px; border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); border: 2px solid var(--color-border-strong); box-shadow: var(--shadow-hard); font-weight: 700; font-size: 18px; text-decoration: none; }
 .land-section { padding-block: 32px; display: grid; gap: 16px; }
 .land-section h2 { font-size: clamp(26px, 4vw, 36px); margin: 0; font-weight: 800; }
 .land-steps, .land-games, .land-features { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; grid-template-columns: 1fr; }
