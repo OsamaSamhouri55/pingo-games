@@ -14,7 +14,7 @@ test("register: username rule, disabled until valid, then signed in", async ({ p
   await expect(submit).toBeDisabled();
 
   await page.getByLabel("Username").fill("bad name!");
-  await expect(page.getByText("Username must be English letters, numbers or underscores")).toBeVisible();
+  await expect(page.getByText("Username must be Arabic or English letters, numbers or underscores")).toBeVisible();
   await expect(page.locator("#su-user")).toHaveClass(/invalid/);
 
   const suffix = Math.random().toString(36).slice(2, 8);
