@@ -79,19 +79,24 @@ npx wrangler d1 export pingo-db --remote --output backup-$(date +%Y%m%d).sql
 
 **Restore from an export** goes to a fresh database, never the live one. Steps:
 
-1. Create an empty database (for example `pingo-db-restore`), then apply the migrations to it: `npx wrangler d1 migrations apply pingo-db-restore --remote`.
+1. Create an empty database (for example `pingo-db-restore`). Do **not** apply migrations first: the export already holds the schema, and migrations would clash with it.
 2. Load the export: `npx wrangler d1 execute pingo-db-restore --remote --file backup-YYYYMMDD.sql`.
 3. Check the row counts against the live database (for example `SELECT COUNT(*) FROM users`) before pointing anything at it.
 4. Only then switch traffic, which is a deliberate owner decision.
 
 **Rehearsal (OPS-004, 8 Dec 2026, local only).** A seeded local copy with one user and 9 tables was exported, then restored into an empty local database with the same steps. The restore matched: 1 user, 9 tables. Two things to know:
-- `wrangler d1 export` writes the file that `d1 execute --file` loads. It was not run here, since the rehearsal ran with `--local` and `--persist-to`, which the export command does not accept. The file used in the rehearsal came from `sqlite3 .dump` with the `BEGIN`, `COMMIT`, `PRAGMA` and `sqlite_sequence` lines removed, because D1 refuses them. The export in use should be tested once against the staging database before a real restore.
-- The restore has not been run against a remote database yet. That needs a staging database and a recorded duration (see the restore drill below).
+- `wrangler d1 export` writes the file that `d1 execute --file` loads. It was not run here, since the rehearsal ran with `--local` and `--persist-to`, which the export command does not accept. The file used in the rehearsal came from `sqlite3 .dump` with the `BEGIN`, `COMMIT`, `PRAGMA` and `sqlite_sequence` lines removed, because D1 refuses them. The real `wrangler d1 export` file was tested against staging afterwards (see the drill result below).
 
 **Targets.** RPO and RTO are not set yet; the owner sets them (for example RPO 24 hours, RTO 2 hours).
 
-**Still open.** The restore from an export has not been run against a remote database. Run the steps above on
-`pingo-db-staging` once, record the duration, and add the result here.
+**Drill result (OPS-004, 8 Dec 2026, staging, remote).** Exported `pingo-db-staging` with `wrangler d1 export --remote`
+(4 seconds). Loaded it into a new empty database with `d1 execute --file` (28 queries, 3 seconds). A marked test user
+written to staging before the export came back with the same id, username and display name. Row counts matched on every
+table. The drill database and the marker row were then deleted; staging is unchanged. The export loads with the steps
+above, with no migrations.
+
+**Still open.** Scheduled exports are in place (`export.yml`). Run this drill again on a larger database before launch,
+and time it then, since the 3-second result is for an almost empty database.
 
 ## Staging (OPS-002)
 
