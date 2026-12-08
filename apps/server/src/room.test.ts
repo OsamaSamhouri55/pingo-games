@@ -110,33 +110,22 @@ describe("room: joining, seats and host permissions (QA-010)", () => {
   });
 });
 
-describe("kick block (BIZ-017)", () => {
-  it("a kicked account cannot rejoin for 10 minutes, and can after that", async () => {
-    const { store, connect, send } = makeRoom();
+// BIZ-019: a kick removes the player from the seat only. The kicked account may join again straight away.
+describe("kick does not block a rejoin (BIZ-019)", () => {
+  it("a kicked account can rejoin at once", async () => {
+    const { send, connect } = makeRoom();
     const host = connect();
     await send(host, { type: "join", name: "Ali" });
     const saraSocket = connect("acct-sara");
     await send(saraSocket, { type: "join", name: "Sara" });
     const saraSeat = helloOf(saraSocket).playerId;
     await send(host, { type: "host", command: "kick", playerId: saraSeat });
-    const now = Date.now();
-    const spy = vi.spyOn(Date, "now");
-    try {
-      const again = connect("acct-sara");
-      spy.mockReturnValue(now + 60_000);
-      await send(again, { type: "join", name: "Sara" });
-      expect(again.sent.find((m) => (m as { message?: string }).message === "kicked_recently")).toBeDefined();
-      const later = connect("acct-sara");
-      spy.mockReturnValue(now + 11 * 60_000);
-      await send(later, { type: "join", name: "Sara" });
-      expect(helloOf(later)).toBeDefined();
-    } finally {
-      spy.mockRestore();
-    }
-    expect(store.has(KICKED_KEY_TEST)).toBe(true);
+    const again = connect("acct-sara");
+    await send(again, { type: "join", name: "Sara" });
+    expect(again.sent.find((m) => (m as { message?: string }).message === "kicked_recently")).toBeUndefined();
+    expect(helloOf(again)).toBeDefined();
   });
 });
-const KICKED_KEY_TEST = "kickedUntil";
 
 describe("room: host controls (QA-010)", () => {
   beforeAll(() => {
