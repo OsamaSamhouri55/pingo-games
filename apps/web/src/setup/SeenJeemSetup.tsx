@@ -27,6 +27,7 @@ export function SeenJeemSetup({ t, lang, players, send, error }: SetupProps) {
               <OptionGroup label={t.answerSeconds} value={String(sj.answerSeconds)}
                 options={[15, 30, 45, 60].map((n) => ({ value: String(n), title: `${num(n, t)} ${t.secondsShort}`, icon: "clock" }))}
                 onChange={(v) => setSj({ ...sj, answerSeconds: Number(v) })} />
+              <p className="sj-hint">{t.answerSecondsHint}</p>
               <OptionGroup label={t.judgeLabel} value={sj.judgeId ?? ""}
                 options={[{ value: "", title: t.judgeScreen, sub: t.judgeScreenSub, icon: "screen" }, ...players.map((p) => ({ value: p.playerId, title: p.name, icon: "p1" }))]}
                 onChange={(v) => setSj({ ...sj, judgeId: v || null })} />

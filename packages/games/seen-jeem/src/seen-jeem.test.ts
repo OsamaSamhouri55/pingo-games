@@ -264,6 +264,20 @@ describe("lifelines (board round)", () => {
     expect(picked.current!.value).toBe(base * 2);
     expect(hostView(picked).armedDouble).toBe(false);
   });
+  it("BIZ-008: ×2 armed before a hidden double cell stacks to four times the base value", () => {
+    const s = toBoard();
+    const cells = s.board!.cells;
+    let found: [number, number] | null = null;
+    cells.forEach((col, ci) => col.forEach((c, ri) => { if (!found && c.double && !c.used) found = [ci, ri]; }));
+    expect(found).not.toBeNull();
+    const [ci, ri] = found!;
+    const base = cells[ci][ri].value;
+    const armed = host(s, "lifeline", { kind: "double" });
+    const picked = host(armed, "pick", { category: ci, row: ri });
+    expect(picked.current!.value).toBe(base * 4);
+    expect(picked.current!.double).toBe(true);
+    expect(hostView(picked).armedDouble).toBe(false);
+  });
   it("×2 cannot be used once a cell is chosen, and only once per team", () => {
     refused(onBoard(), "tv", "lifeline", { kind: "double" }, true);
     const armed = host(toBoard(), "lifeline", { kind: "double" });

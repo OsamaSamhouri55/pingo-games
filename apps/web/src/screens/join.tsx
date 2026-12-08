@@ -88,7 +88,7 @@ export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings
       {!inLobby ? (
         <div className="join-form stack">
           <label htmlFor="name">{t.name}</label>
-          <input id="name" value={name} maxLength={32} placeholder={t.namePlaceholder} autoComplete="nickname"
+          <input id="name" value={name} maxLength={MAX_NAME} placeholder={t.namePlaceholder} autoComplete="nickname"
             onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
           <p className="error" role="alert">{error}</p>
           <button className="primary" onClick={submit} disabled={status !== "open"}>{t.join}</button>
