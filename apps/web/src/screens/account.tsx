@@ -9,7 +9,7 @@ export function SignupForm({ t, toggle, onDone, onSwitch }: { t: Strings; toggle
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const usernameOk = /^[A-Za-z0-9_]{3,20}$/.test(username);
+  const usernameOk = /^[A-Za-z0-9_\u0621-\u064A\u0660-\u0669]{3,20}$/.test(username);
   const passwordOk = password.length >= 8 && password.length <= 128 && /\d/.test(password);
   const invalidUser = username.length > 0 && !usernameOk;
   const valid = usernameOk && passwordOk;

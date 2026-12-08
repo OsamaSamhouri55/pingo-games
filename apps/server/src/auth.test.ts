@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { hashPassword, hashToken, newSessionToken, tokenFromCookie, validPassword, validUsername, verifyPassword } from "./auth";
 
 describe("usernames and passwords", () => {
-  it("accepts 3–20 English letters, digits or underscores only", () => {
+  it("accepts 3–20 Arabic or English letters, digits or underscores only (BIZ-021)", () => {
     expect(validUsername("osama_1")).toBe(true);
-    expect(validUsername("أحمد")).toBe(false);
+    expect(validUsername("أحمد")).toBe(true);
+    expect(validUsername("محمد_١")).toBe(true);
     expect(validUsername("ab")).toBe(false);
     expect(validUsername("bad name!")).toBe(false);
   });
