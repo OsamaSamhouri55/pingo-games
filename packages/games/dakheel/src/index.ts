@@ -169,14 +169,15 @@ export function hostView(s: DakheelState): DakheelHostView {
 }
 
 export function playerView(s: DakheelState, id: string): DakheelPlayerView | DakheelHostView {
-  if (!s.players.some((p) => p.id === id)) return hostView(s);
-  const spy = s.spyIds.includes(id);
+  // ARCH-004: a socket that is not a seated player gets the public player view, never the host view (spy count, vote status).
+  const seated = s.players.some((p) => p.id === id);
+  const spy = seated && s.spyIds.includes(id);
   const base = {
     game: "dakheel" as const, kind: "player" as const, me: id, spy, firstAsker: names(s, [s.firstAskerId])[0], endsAt: s.endsAt, revealed: s.revealed,
     stage: stageOf(s), players: s.players.map((p) => ({ id: p.id, name: p.name })), speaker: speakerOf(s), myVote: s.votes?.[id] ?? null,
   };
   if (s.revealed) return { ...base, word: category(s).items[s.itemIndex], spies: names(s, s.spyIds), accused: accusedName(s), winner: s.winner ?? null };
-  return spy ? base : { ...base, word: category(s).items[s.itemIndex] };
+  return spy || !seated ? base : { ...base, word: category(s).items[s.itemIndex] };
 }
 
 const maxSpies = (playerCount: number) => Math.max(1, playerCount - 2);
