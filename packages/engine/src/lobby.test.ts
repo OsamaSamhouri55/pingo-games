@@ -12,19 +12,19 @@ function withPlayers(names: string[]) {
 }
 
 describe("names", () => {
-  it("accepts Arabic, Latin and emoji between 2 and 16 characters", () => {
+  it("accepts Arabic, Latin and emoji between 2 and 20 characters", () => {
     expect(normaliseName("  عمر  ")).toBe("عمر");
     expect(normaliseName("Osama")).toBe("Osama");
     expect(normaliseName("🎉🎉")).toBe("🎉🎉");
   });
-  it("rejects names shorter than 2 or longer than 16", () => {
+  it("rejects names shorter than 2 or longer than 20 (BIZ-006)", () => {
     expect(normaliseName("a")).toBeNull();
-    expect(normaliseName("a".repeat(17))).toBeNull();
-    expect(normaliseName("a".repeat(16))).not.toBeNull();
+    expect(normaliseName("a".repeat(21))).toBeNull();
+    expect(normaliseName("a".repeat(20))).not.toBeNull();
   });
   it("counts emoji as one character", () => {
-    expect(normaliseName("🎉".repeat(16))).not.toBeNull();
-    expect(normaliseName("🎉".repeat(17))).toBeNull();
+    expect(normaliseName("🎉".repeat(20))).not.toBeNull();
+    expect(normaliseName("🎉".repeat(21))).toBeNull();
   });
 });
 

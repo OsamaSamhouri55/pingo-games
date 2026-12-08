@@ -157,7 +157,7 @@ Secret role reveal, secret vote / nomination, team assignment (random or manual)
 
 ### Rooms and joining
 - **Create room** on the TV/laptop (`/host`) → 4-letter code (no confusing letters: O/0, I/1) + a big **QR code** + the join URL.
-- **Join** on a phone (`/join/ABCD` or type the code at `/`) → type a name (2–16 characters, Arabic or Latin, emoji allowed) → pick an avatar colour/icon.
+- **Join** on a phone (`/join/ABCD` or type the code at `/`) → type a name (2–20 characters, Arabic or Latin, emoji allowed) → pick an avatar colour/icon.
 - Duplicate names get a number appended. The host can **kick** a player and **reorder** seats.
 - **Reconnect:** the token is stored in `localStorage`; reopening the page rejoins the same seat. A player who has dropped shows as greyed out on the TV and doesn't block timers (a configurable "wait for reconnect" pause).
 - **Phones-only mode:** the room creator's phone becomes host and its screen splits into "Table" (public view) and "Me" (private view) tabs.
