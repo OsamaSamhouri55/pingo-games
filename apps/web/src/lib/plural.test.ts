@@ -65,7 +65,7 @@ describe("numerals (A11Y-025)", () => {
 import { readFileSync, readdirSync } from "node:fs";
 describe("numerals in screens (A11Y-025)", () => {
   it("the setup screens format their seconds options with num()", () => {
-    const dir = new URL("../setup", import.meta.url);
+    const dir = new URL("../setup/", import.meta.url);
     const files = readdirSync(dir).filter((f) => f.endsWith(".tsx") && !f.includes(" 2"));
     const raw = files.filter((f) => readFileSync(new URL(f, dir), "utf8").includes("${n} ${t.secondsShort}"));
     expect(raw).toEqual([]);
