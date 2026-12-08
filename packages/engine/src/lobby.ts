@@ -26,7 +26,7 @@ export const MAX_PLAYERS = 20;
 
 export const roomMaxPlayers = (lobby: Lobby): number => lobby.maxPlayers ?? MAX_PLAYERS;
 export const NAME_MIN = 2;
-export const NAME_MAX = 16;
+export const NAME_MAX = 20; // BIZ-006: the same limit as the shared MAX_NAME and the join screen (owner, 9 Dec 2026)
 
 export function createLobby(roomCode: string): Lobby {
   return { roomCode, hostId: null, players: [], ownerId: null, visibility: "private", maxPlayers: MAX_PLAYERS };
