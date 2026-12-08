@@ -102,7 +102,7 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     const body = (await request.json().catch(() => null)) as { username?: string; password?: string; displayName?: string } | null;
     const username = body?.username?.trim() ?? "";
     const password = body?.password ?? "";
-    const displayName = (body?.displayName?.trim() || username).slice(0, MAX_NAME);
+    const displayName = truncateName(body?.displayName?.trim() || username);
     if (!validUsername(username)) return json({ error: "bad_username" }, 400);
     if (!validPassword(password)) return json({ error: "bad_password" }, 400);
     const { hash, salt } = await hashPassword(password);
@@ -197,7 +197,7 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     let user = await env.DB.prepare("SELECT id FROM users WHERE google_sub = ?").bind(info.sub).first<{ id: string }>();
     if (!user) {
       const id = crypto.randomUUID();
-      await env.DB.prepare("INSERT INTO users (id, display_name, google_sub) VALUES (?, ?, ?)").bind(id, (info.name ?? "Player").slice(0, MAX_NAME), info.sub).run();
+      await env.DB.prepare("INSERT INTO users (id, display_name, google_sub) VALUES (?, ?, ?)").bind(id, truncateName(info.name ?? "Player"), info.sub).run();
       user = { id };
     }
     const token = await startSession(env, user.id);
@@ -213,6 +213,11 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
 
 // A fixed salt for hashing an unknown user's password, so the sign-in time does not reveal whether the username exists (QA-005).
 const DUMMY_SALT = "00".repeat(16);
+
+// QA-017: cut a display name to MAX_NAME characters (code points), so an emoji at the cut is never split in half.
+export function truncateName(name: string): string {
+  return [...name].slice(0, MAX_NAME).join("");
+}
 
 // Constant-time comparison of two strings (the admin PIN).
 function sameText(a: string, b: string): boolean {
