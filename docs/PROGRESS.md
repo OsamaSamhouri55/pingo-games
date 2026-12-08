@@ -1,6 +1,6 @@
 # Pingo progress
 
-Last updated: 6 Dec 2026
+Last updated: 8 Dec 2026 (accessibility run, see below)
 
 ## Live (pingoapp.me)
 - Web: Cloudflare Pages project `pingo-web`, production branch `production`.
@@ -73,6 +73,16 @@ Last updated: 6 Dec 2026
 ## Tests
 - All packages pass: engine 22, shared 6, games (mafia 50, board quiz 13, secret Hitler 22, seen Jeem 22, Scale 7, One Hint 7, and the rest), server 9.
 - End-to-end socket scripts in `tests/e2e` (7 scripts) pass against a local server, with each simulated player signed in as its own test account. They run locally only; live checks need Playwright.
+
+## Accessibility and Arabic (app-assurance run 20261201-0145, 8 Dec 2026)
+- PR #135 (draft): 25 of 28 findings fixed. Scale markers follow RTL, contrast tokens, plural forms, 48 px phone controls,
+  TV text at 20 px, named icon buttons and inputs, keyboard drawing route, live status, seat menu focus, skip link, page
+  titles, landing list at 16 games, Arabic-Indic numerals, singular Arabic address in the table.
+- Open: A11Y-007 (Letters squares are 26 px, not 48 px: design decision), A11Y-025 (numerals audit partial), A11Y-026
+  (dialect and MSA still mixed). Owner review: Scale and One Hint landing descriptions are new copy.
+- Install: a trust exception for undici@5.29.0 is committed with its sign-off (pnpm-workspace.yaml). Amplitude packages
+  clear the 7-day release-age rule on 9 Dec 2026, 19:46 UTC; the browser suite runs after that.
+- Not verified: screen readers on real devices; Letters board at 390 px in RTL.
 
 ## Known issues
 - The top bar may crowd on narrow phones (name, sign-out, status, language toggle).
