@@ -75,7 +75,7 @@ Last updated: 8 Dec 2026 (accessibility run, see below)
 - End-to-end socket scripts in `tests/e2e` (7 scripts) pass against a local server, with each simulated player signed in as its own test account. They run locally only; live checks need Playwright.
 
 ## Accessibility and Arabic (app-assurance run 20261201-0145, 8 Dec 2026)
-- PR #135 (draft): 25 of 28 findings fixed. Scale markers follow RTL, contrast tokens, plural forms, 48 px phone controls,
+- PR #135 (merged 8 Dec 2026): 25 of 28 findings fixed. Scale markers follow RTL, contrast tokens, plural forms, 48 px phone controls,
   TV text at 20 px, named icon buttons and inputs, keyboard drawing route, live status, seat menu focus, skip link, page
   titles, landing list at 16 games, Arabic-Indic numerals, singular Arabic address in the table.
 - Accepted exception: A11Y-007 (Letters squares stay 26 px, named, scroll sideways; not the 48 px target; owner decision 8 Dec)
@@ -83,7 +83,8 @@ Last updated: 8 Dec 2026 (accessibility run, see below)
   (dialect and MSA still mixed). Owner review: Scale and One Hint landing descriptions are new copy.
 - Install: a trust exception for undici@5.29.0 is committed with its sign-off (pnpm-workspace.yaml). Amplitude packages
   clear the 7-day release-age rule on 9 Dec 2026, 19:46 UTC; the browser suite runs after that.
-- Not verified: screen readers on real devices; Letters board at 390 px in RTL.
+- Not verified: screen readers on real devices; Letters board at 390 px in RTL (need a device).
+- Browser suite: passed in CI on PR #135 (run 48133551322 and its re-run).
 
 ## Known issues
 - The top bar may crowd on narrow phones (name, sign-out, status, language toggle).
