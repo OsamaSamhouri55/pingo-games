@@ -243,7 +243,7 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .scale-line { display: grid; gap: 10px; }
 .scale-words { display: flex; justify-content: space-between; font-size: 22px; font-weight: 700; }
 .scale-track { position: relative; height: 20px; border-radius: 10px; background: var(--color-surface); }
-.scale-mark { position: absolute; top: -6px; width: 14px; height: 32px; margin-left: -7px; border-radius: 6px; border: 2px solid var(--color-bg); }
+.scale-mark { position: absolute; top: -6px; width: 14px; height: 32px; margin-inline-start: -7px; inset-inline-start: var(--at); border-radius: 6px; border: 2px solid var(--color-bg); }
 
 /* signed-in user in the top bar */
 .session { display: flex; gap: 8px; align-items: center; }

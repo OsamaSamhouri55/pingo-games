@@ -2,7 +2,7 @@
 export const BOARD_QUIZ_STRINGS = {
   ar: {
     bqNobody: "ما حدا",
-    bqCategories: "اختر 6 فئات ({n}/6)",
+    bqCategories: "اختر ٦ فئات ({n}/٦)",
     bqNames: "أسماء الفرق",
     bqTeamName: "اسم الفريق {n}",
     bqPickNumber: "اختر رقماً",

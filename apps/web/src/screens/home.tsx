@@ -76,7 +76,7 @@ export function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggl
     return cover ? `/covers/${cover}.svg` : null;
   };
   return (
-    <main className="shell home">
+    <main id="main" className="shell home">
       <TopBar t={t} toggle={toggle} />
       <div className="stack">
         <div className="home-hero">

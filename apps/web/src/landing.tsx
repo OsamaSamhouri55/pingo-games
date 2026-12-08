@@ -27,6 +27,8 @@ export const LANDING_GAMES: LandingGame[] = [
   { id: "cipher", name: { ar: "شفرة", en: "Cipher" }, description: { ar: "لعبة كلمات للفرق: كلمة تلميح وعدد، والعميل يخمّن الكلمات.", en: "A word-grid team game: one clue and a number; operatives guess the words." }, status: "live" },
   { id: "answer-right", name: { ar: "جاوب صح", en: "Answer Right" }, description: { ar: "أسئلة متنوعة، أول من يضغط بزّ يجاوب.", en: "Mixed questions; the first to buzz answers." }, status: "live" },
   { id: "board-quiz", name: { ar: "جاوب بالرقم", en: "Board quiz" }, description: { ar: "لوحة فئات وقيم، كل فريق يختار خانة ويجاوب.", en: "A board of categories and values; teams pick a cell and answer." }, status: "live" },
+  { id: "scale", name: { ar: "المقياس", en: "The Scale" }, description: { ar: "هدف سري على خط بين كلمتين. المُعطي يقول تلميحاً، والفريقان يضعان مؤشراً على الخط.", en: "A secret target on a line between two words. The giver says a clue, and both teams place a marker on the line." }, status: "live" },
+  { id: "one-hint", name: { ar: "تلميح واحد", en: "One Hint" }, description: { ar: "لاعب يخمّن الكلمة، والباقون يعطون كلمة واحدة كتلميح لكل جولة.", en: "One player guesses the word; everyone else gives a single word as a clue." }, status: "live" },
 ];
 
 
@@ -85,7 +87,7 @@ export function Landing({ lang, onStart }: { lang: LandingLang; onStart: () => v
         </section>
 
         <section id="games" className="land-section">
-          <h2>{t.gamesTitle}</h2>
+          <h2>{t.gamesTitle.replace("{n}", lang === "ar" ? String(LANDING_GAMES.length).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]) : String(LANDING_GAMES.length))}</h2>
           <ul className="land-games">
             {LANDING_GAMES.map((g) => (
               <li key={g.id} className="card game-card">

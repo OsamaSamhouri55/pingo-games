@@ -19,7 +19,7 @@ export const CIPHER_STRINGS = {
     cpSpyChip: "أنت الرئيس · {team}",
     cpTurnChip: "دور {team}",
     cpYouAre: "أنت في {team}",
-    cpYourTurn: "دوركم",
+    cpYourTurn: "دورك",
     cpTypeClue: "اكتب تلميح من كلمة وحدة",
     cpNumber: "العدد",
     cpNumberHint: "العدد = كم كلمة يربطها التلميح. ٠ أو ٩ = بدون حد.",

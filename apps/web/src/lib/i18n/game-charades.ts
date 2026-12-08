@@ -6,7 +6,7 @@ export const CHARADES_STRINGS = {
     chTypeGuess: "اكتب تخمينك",
     chNote: "الممثل يشوف الكلمة على جواله بس · بدون كلام أو إشارات حروف",
     chWord: "مثّل هذه الكلمة بدون كلام",
-    chGuessNow: "خمّنوا!",
+    chGuessNow: "خمّن!",
     chActing: "{name} يمثّل الآن",
     chYourWord: "كلمتك",
     chCorrect: "✅ صح",

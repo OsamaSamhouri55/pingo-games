@@ -47,7 +47,7 @@ export function PlayerList({ lobby, t, meId, canKick, onKick }: {
           {p.playerId === meId && <span className="tag">{t.you}</span>}
           {!p.connected && <span className="tag">{t.offline}</span>}
           {canKick && p.playerId !== meId && (
-            <button className="danger" onClick={() => onKick?.(p.playerId)}>{t.kick}</button>
+            <button className="danger" aria-label={fmt(t.kickName, { name: p.name })} onClick={() => onKick?.(p.playerId)}>{t.kick}</button>
           )}
         </div>
       ))}
@@ -196,7 +196,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
 
   if (game) {
     return (
-      <main className="tv tv-game">
+      <main id="main" className="tv tv-game">
         <TopBar t={t} toggle={toggle} status={status} />
         <SoundToggle t={t} />
         <DevPingoPanel react={pingo.react} force={pingo.forceLine} />
@@ -215,7 +215,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
 
   const players = lobby?.players ?? [];
   return (
-    <main className="tv tv-lobby">
+    <main id="main" className="tv tv-lobby">
       <TopBar t={t} toggle={toggle} status={status} />
       <SoundToggle t={t} />
       <DevPingoPanel react={pingo.react} force={pingo.forceLine} />

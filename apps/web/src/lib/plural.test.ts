@@ -37,3 +37,26 @@ describe("English count forms keep singular and plural", () => {
     expect(countOf(en.life, 2)).toBe("2 lives");
   });
 });
+
+import { fmt } from "../ui";
+// A11Y-025: Arabic numbers use Arabic-Indic digits; English and names are unchanged.
+describe("numerals (A11Y-025)", () => {
+  it("numbers in an Arabic template use Arabic-Indic digits", () => {
+    expect(fmt("{n} من {max} لاعبين", { n: 3, max: 4 })).toBe("٣ من ٤ لاعبين");
+  });
+  it("English templates keep Western digits", () => {
+    expect(fmt("{n} of {max} players", { n: 3, max: 4 })).toBe("3 of 4 players");
+  });
+  it("names are not converted", () => {
+    expect(fmt("{name} كسب البطاقة", { name: "a11y_38250" })).toBe("a11y_38250 كسب البطاقة");
+  });
+  it("the Arabic table has no ASCII digits outside placeholders", () => {
+    const bad: string[] = [];
+    const walk = (o: unknown, p: string) => {
+      if (typeof o === "string") { if (/[0-9]/.test(o.replace(/\{[^}]*\}/g, ""))) bad.push(p + ": " + o); }
+      else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) walk(v, p ? p + "." + k : k);
+    };
+    walk(STRINGS.ar, "");
+    expect(bad).toEqual([]);
+  });
+});

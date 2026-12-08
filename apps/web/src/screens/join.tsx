@@ -63,14 +63,14 @@ export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings
   };
 
   if (kicked) {
-    return <main className="shell"><TopBar t={t} toggle={toggle} /><p className="card" role="alert">{t.kicked}</p></main>;
+    return <main id="main" className="shell"><TopBar t={t} toggle={toggle} /><p className="card" role="alert">{t.kicked}</p></main>;
   }
 
   const inLobby = joined && myId !== null && lobby?.players.some((p) => p.playerId === myId);
   // Lost the connection after joining: the seat is kept while the phone reconnects.
   if (joined && lobby && status !== "open") {
     return (
-      <main className="shell">
+      <main id="main" className="shell">
         <TopBar t={t} toggle={toggle} status={status} />
         <div className="state-screen" role="alert">
           <PingoHost state={"oops"} height={150} />
@@ -81,7 +81,7 @@ export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings
     );
   }
   return (
-    <main className="shell">
+    <main id="main" className="shell">
       <TopBar t={t} toggle={toggle} status={status} />
       {!inLobby && <div className="join-hero"><Mark size={120} /></div>}
       {!inLobby && <p className="muted join-code">{t.roomCode}: <strong dir="ltr">{code}</strong></p>}
@@ -179,7 +179,7 @@ export function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
   // Design: "Room no longer exists" (states): a full screen with Pingo, the reason and a way to try another code.
   if (bad) {
     return (
-      <main className="shell auth-signup">
+      <main id="main" className="shell auth-signup">
         <TopBar t={t} toggle={toggle} />
         <div className="state-screen" role="alert">
           <PingoHost state={"oops"} height={150} />
@@ -193,7 +193,7 @@ export function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
     );
   }
   return (
-    <main className="shell auth-signup">
+    <main id="main" className="shell auth-signup">
       <TopBar t={t} toggle={toggle} />
       {!bad && <div className="auth-hero"><PingoHost state={"wave"} height={138} /></div>}
       <h2 className="auth-title" style={{ textAlign: "center" }}>{t.joinCodeTitle}</h2>

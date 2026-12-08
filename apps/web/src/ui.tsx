@@ -111,8 +111,12 @@ export const num = (n: number | string | undefined, t?: { appName: string }) => 
   return arabic ? arabicDigits(String(n ?? "")) : String(n ?? "");
 };
 export const fmt = (s: string, vars: Record<string, string | number>) => {
-  const out = s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
-  return /[\u0600-\u06FF]/.test(s) ? arabicDigits(out) : out;
+  const arabic = /[\u0600-\u06FF]/.test(s);
+  const template = arabic ? s.replace(/(\{\w+\})|[0-9]/g, (m, placeholder) => (placeholder ? placeholder : AR_DIGITS[Number(m)])) : s;
+  return template.replace(/\{(\w+)\}/g, (_, k: string) => {
+    const v = vars[k] ?? "";
+    return arabic && (typeof v === "number" || /^[0-9]+$/.test(String(v))) ? arabicDigits(String(v)) : String(v);
+  });
 };
 
 // Count nouns (A11Y-014): one string per CLDR plural form for the language, picked by Intl.PluralRules.
