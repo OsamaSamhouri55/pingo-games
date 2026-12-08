@@ -135,7 +135,7 @@ describe("speaker and secret vote (design: dakheel)", () => {
 describe("ARCH-004: a socket that is not a seated player gets no hidden game data", () => {
   it("before the reveal, a non-player sees no spy count, vote status or word", () => {
     const s = start(5);
-    const v = playerView(s, "ghost") as Record<string, unknown>;
+    const v = playerView(s, "ghost") as unknown as Record<string, unknown>;
     expect(v).not.toHaveProperty("spyCount");
     expect(v).not.toHaveProperty("word");
     expect(v).not.toHaveProperty("spies");
