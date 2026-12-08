@@ -1,6 +1,6 @@
 // letters setup form (ARCH-009): the host's settings and start button for this game.
 import { useState } from "react";
-import { fmt, OptionGroup, SettingNote, countOf } from "../ui";
+import { fmt, OptionGroup, SettingNote, countOf, num } from "../ui";
 
 import type { SetupProps } from "./shared";
 
@@ -11,7 +11,7 @@ export function LettersSetup({ t, lang, players, send, error }: SetupProps) {
     <>
               <div className="stepper"><span className="stepper-label">{t.ltPlayersCount}</span><span className="stepper-value">{players.length}</span></div>
               <OptionGroup label={t.ltTurnSeconds} value={String(ltSeconds)}
-                options={[60, 90, 120].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
+                options={[60, 90, 120].map((n) => ({ value: String(n), title: `${num(n, t)} ${t.secondsShort}`, icon: "clock" }))}
                 onChange={(v) => setLtSeconds(Number(v))} />
               <OptionGroup label={t.ltDictionary} value={ltDictionary ? "yes" : "no"}
                 options={[{ value: "yes", title: t.yes, icon: "letters" }, { value: "no", title: t.no, icon: "lock" }]}

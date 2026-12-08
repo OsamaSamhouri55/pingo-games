@@ -267,7 +267,7 @@ function WagerPad({ v, t, send }: { v: SJPlayerView; t: Strings; send: Send }) {
     <div className="card stack">
       <p className="big">{t.wagerPrompt}</p>
       <div className="stepper">
-        <span className="stepper-value">{amount}</span>
+        <span className="stepper-value">{num(amount, t)}</span>
         <div className="stepper-controls">
           <button className="ghost" disabled={amount <= 0} onClick={() => send({ type: "action", action: "wager", payload: { amount: Math.max(0, amount - 100) } })}>−</button>
           <button className="ghost" disabled={amount >= v.maxWager} onClick={() => send({ type: "action", action: "wager", payload: { amount: Math.min(v.maxWager, amount + 100) } })}>+</button>

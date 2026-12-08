@@ -136,7 +136,7 @@ export function PhoneLobby({ lobby, t, code, meId, send }: { lobby: LobbyMsg | n
               <button id={`seat-pick-${p.playerId}`} type="button" className="seat-pick" aria-label={fmt(t.seatOf, { name: p.name, n: p.seat + 1 })}
                 onClick={() => setPicked(p.playerId)} />
             )}
-            <span className="seat-num">{p.seat + 1}</span>
+            <span className="seat-num">{num(p.seat + 1, t)}</span>
             <span className="avatar" style={{ background: COLOURS[p.seat % COLOURS.length] }}>{[...p.name][0]}</span>
             <span className="name">{p.playerId === meId ? t.you : p.name}</span>
             {p.playerId === lobby?.hostId && <span className="tag">{t.hostBadge}</span>}

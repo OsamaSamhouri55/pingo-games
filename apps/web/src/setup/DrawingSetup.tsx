@@ -1,6 +1,6 @@
 // drawing setup form (ARCH-009): the host's settings and start button for this game.
 import { useState } from "react";
-import { fmt, OptionGroup, Stepper, countOf } from "../ui";
+import { fmt, OptionGroup, Stepper, countOf, num } from "../ui";
 import { DR_CFG, DrCategory, drCatName } from "./shared";
 import type { SetupProps } from "./shared";
 
@@ -16,7 +16,7 @@ export function DrawingSetup({ t, lang, players, send, error }: SetupProps) {
                 onChange={setDrCategory} />
               <Stepper label={t.drRounds} value={drRounds} min={1} max={10} onChange={setDrRounds} />
               <OptionGroup label={t.drSeconds} value={String(drSeconds)}
-                options={[45, 60, 90].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
+                options={[45, 60, 90].map((n) => ({ value: String(n), title: `${num(n, t)} ${t.secondsShort}`, icon: "clock" }))}
                 onChange={(v) => setDrSeconds(Number(v))} />
               <OptionGroup label={t.drHintLabel} value={drHint ? "yes" : "no"}
                 options={[{ value: "yes", title: t.yes, icon: "bulb" }, { value: "no", title: t.no, icon: "lock" }]}

@@ -1,6 +1,6 @@
 // boardQuiz setup form (ARCH-009): the host's settings and start button for this game.
 import { useEffect, useState } from "react";
-import { fmt, OptionGroup, countOf } from "../ui";
+import { fmt, OptionGroup, countOf, num } from "../ui";
 import { BQ_ICONS } from "../lib/board-quiz-icons";
 import { BQPlayable } from "./shared";
 import type { SetupProps } from "./shared";
@@ -41,7 +41,7 @@ export function BoardQuizSetup({ t, lang, players, send, error }: SetupProps) {
                 })}
               </div>
               <OptionGroup label={t.answerSeconds} value={String(bqSeconds)}
-                options={[15, 30, 45].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
+                options={[15, 30, 45].map((n) => ({ value: String(n), title: `${num(n, t)} ${t.secondsShort}`, icon: "clock" }))}
                 onChange={(v) => setBqSeconds(Number(v))} />
               <label className="muted">{t.bqNames}</label>
               {[0, 1].map((i) => (

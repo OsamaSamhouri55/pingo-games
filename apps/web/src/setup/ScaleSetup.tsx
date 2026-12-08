@@ -1,6 +1,6 @@
 // scale setup form (ARCH-009): the host's settings and start button for this game.
 import { useState } from "react";
-import { fmt, OptionGroup, Stepper, countOf } from "../ui";
+import { fmt, OptionGroup, Stepper, countOf, num } from "../ui";
 
 import type { SetupProps } from "./shared";
 
@@ -14,7 +14,7 @@ export function ScaleSetup({ t, lang, players, send, error }: SetupProps) {
               <p className="muted small" style={{ margin: 0 }}>{t.scRule}</p>
               <Stepper label={t.scRounds} value={scRounds} min={1} max={10} onChange={setScRounds} />
               <OptionGroup label={t.scSecondsLabel} value={String(scSeconds)}
-                options={[30, 45, 60].map((n) => ({ value: String(n), title: `${n} ${t.secondsShort}`, icon: "clock" }))}
+                options={[30, 45, 60].map((n) => ({ value: String(n), title: `${num(n, t)} ${t.secondsShort}`, icon: "clock" }))}
                 onChange={(v) => setScSeconds(Number(v))} />
               <OptionGroup label={t.scTeamsLabel} value={String(scTeams)}
                 options={[{ value: "0", title: t.soloPlay, icon: "p1" }, { value: "2", title: t.scTwoTeams, icon: "p2" }]}
