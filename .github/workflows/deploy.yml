@@ -1,15 +1,11 @@
-# Deploy to production (OPS-001, owner-approved 4 Dec). Runs on a push to main or by hand. The job runs in the
+# Deploy to production (OPS-001, owner-approved 4 Dec). Manual only: runs by hand from the Actions tab (workflow_dispatch),
+# never on a merge, to keep Actions minutes and production changes under the owner's control (8 Dec 2026). The job runs in the
 # `production` GitHub environment, which needs a reviewer's approval before any secret is released.
 # Order: database migrations first (expand-only, see docs/runbook.md), then the Worker, then the web app, then a health check.
 # Secrets (in the production environment): CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, VITE_AMPLITUDE_API_KEY.
 name: deploy
 
 on:
-  # Runs only after the ci workflow finishes on main, and only if it passed (see the job's if:).
-  workflow_run:
-    workflows: [ci]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -21,8 +17,6 @@ concurrency:
 
 jobs:
   deploy:
-    # Deploy the commit CI tested. A failed or cancelled CI run on main does not deploy.
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 30
@@ -34,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 10.34.9
@@ -48,7 +42,7 @@ jobs:
         run: npx wrangler d1 migrations apply pingo-db --remote
       - name: Worker
         working-directory: apps/server
-        run: npx wrangler deploy --var RELEASE:${{ github.event.workflow_run.head_sha || github.sha }}
+        run: npx wrangler deploy --var RELEASE:${{ github.sha }}
       - name: Web app (Pages)
         working-directory: apps/web
         run: |

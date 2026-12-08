@@ -13,6 +13,7 @@ Project status: docs/PROGRESS.md (read first, update at the end of each session)
 - **TV UI readable from 3 metres:** large type, high contrast.
 - **Tests:** Vitest for engine and game rules; Playwright multi-browser (1 host + several phones) for each game's happy path.
 - **Small commits**, one feature each. Keep README.md updated (run, test, deploy).
+- **Deploys are manual.** Production deploys only run by hand: Actions → `deploy` → Run workflow (`workflow_dispatch`). Merges to `main` do not deploy. Whenever a change needs a deploy, tell the owner to run it by hand, and do not expect or wait for an automatic one.
 - Don't copy copyrighted art or text. Credit Secret Hitler as its licence requires.
 - Build for the long-term vision (PLAN.md section 9). Don't build online mode, accounts or a board-game editor yet, but never make a choice that blocks them.
 
