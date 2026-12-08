@@ -1,7 +1,9 @@
 // ARCH-003: a game id with no view must fail closed (no view), not get another game's view.
 // ARCH-005: a finished game is written once, even when a write fails and is retried.
 import { beforeAll, describe, expect, it } from "vitest";
+import { createRng } from "@pingo/engine";
 import { Room } from "./room";
+import { REGISTRY } from "./games";
 
 class FakeSocket {
   readyState = 1;
@@ -61,9 +63,15 @@ function makeRoom(opts: { store?: Map<string, unknown>; failFirstSavedGame?: boo
   return { room, store, sockets, writes, alarms };
 }
 
-const finishedCharades = () => ({
-  id: "charades", state: { done: true, used: [] },
-});
+// A real charades game, set up by the game and then ended, so the host view can be built from it.
+const finishedCharades = () => {
+  const r = REGISTRY.charades.setup({
+    players: [{ id: "u1", name: "Ali" }, { id: "u2", name: "Bo" }, { id: "u3", name: "Cy" }, { id: "u4", name: "Di" }],
+    config: { rounds: 1, seconds: 60 }, rng: createRng(1), now: 0, seen: new Set(),
+  });
+  if (!r.ok) throw new Error(r.error);
+  return { ...r.game, state: { ...(r.game.state as object), done: true } };
+};
 const lobbyWithOnePlayer = () => ({
   roomCode: "ABCD", hostId: null, players: [{ playerId: "u1", name: "Ali", seat: 0, connected: true, remote: false }],
 });

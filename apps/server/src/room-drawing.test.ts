@@ -31,7 +31,8 @@ describe("drawing frames from the room (PERF-004)", () => {
   it("sends the new stroke only, then the whole drawing after an undo", async () => {
     const { DB } = migratedDb();
     const frames: unknown[] = [];
-    const screen = fakeSocket({ playerId: null, screen: true }, frames);
+    // The TV is the room's host screen (LEAD-001): only the host screen gets the game view.
+    const screen = fakeSocket({ playerId: null, screen: true, screenToken: "tv" }, frames);
     const storage = new Map<string, unknown>();
     const state = {
       storage: {
@@ -51,6 +52,7 @@ describe("drawing frames from the room (PERF-004)", () => {
       broadcast: () => Promise<void>; saveGame: (g: unknown) => Promise<void>; roomCode: string;
     };
     room.roomCode = "ABCD";
+    (await (room as unknown as { load: () => Promise<{ hostId: string | null }> }).load()).hostId = "tv";
     const r = setup(players, { rounds: 1, seconds: 60, hint: true }, createRng(7), 0);
     if (!r.ok) throw new Error("setup");
     let s: DrawState = r.state;

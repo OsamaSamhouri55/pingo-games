@@ -41,7 +41,8 @@ describe("unseated sockets (ARCH-004)", () => {
   it("a TV screen still gets the host view", async () => {
     const room = roomWithRunningGame();
     const game = await (room as unknown as { loadGame: () => Promise<unknown> }).loadGame();
-    const view = (room as unknown as { viewFor: (g: unknown, a: unknown) => unknown }).viewFor(game, { playerId: null, screen: true, userId: null, screenToken: "tv" });
+    // The host token is "tv": only the screen holding it gets the host view (LEAD-001).
+    const view = (room as unknown as { viewFor: (g: unknown, a: unknown, h: unknown) => unknown }).viewFor(game, { playerId: null, screen: true, userId: null, screenToken: "tv" }, "tv");
     expect(view).not.toBeNull();
   });
 });

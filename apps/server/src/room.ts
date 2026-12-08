@@ -282,12 +282,13 @@ export class Room {
   }
 
   // Built per connection: hidden information only goes to sockets allowed to see it.
-  private viewFor(game: Game | null, att: Attachment): GameView | null {
+  private viewFor(game: Game | null, att: Attachment, hostToken: string | null): GameView | null {
     if (!game) return null;
     // A socket that has not joined and is not a screen gets no game view: the same as no game (ARCH-004).
     if (!att.screen && !att.playerId) return null;
-    // A TV screen gets the host view; a seated player gets their own view.
-    return att.screen ? hostViewOf(game) : playerViewOf(game, att.playerId!);
+    // LEAD-001 / ARCH-004: the host view goes only to the screen that holds the host token. Other screens get nothing.
+    if (att.screen) return att.screenToken !== undefined && att.screenToken === hostToken ? hostViewOf(game) : null;
+    return playerViewOf(game, att.playerId!);
   }
 
   // Builds the history plan for a finished game: each seat's account (ARCH-017), the standings, and the questions
@@ -303,7 +304,8 @@ export class Room {
       for (const r of results) loggedIn.add(r.id);
     }
     const kept = (playerId: string) => { const u = accountOf.get(playerId); return u && loggedIn.has(u) ? u : null; };
-    const rows = standings(this.viewFor(game, { playerId: null, screen: true }));
+    // Standings are computed inside the Room, not sent to a socket, so they read the host view directly.
+    const rows = standings(game ? hostViewOf(game) : null);
     return {
       historyId: crypto.randomUUID(),
       gameId: game.id,
@@ -391,7 +393,7 @@ export class Room {
       const hostId = ownsHost ? lobby.hostId : playerHost;
       if ((att.proto ?? 1) >= 2) {
         // One message, so the client renders once (PERF-014).
-        this.send(peer, { type: "room", roomCode: lobby.roomCode, hostId, players: lobby.players, ...this.gameFieldsFor(peer, game, att) });
+        this.send(peer, { type: "room", roomCode: lobby.roomCode, hostId, players: lobby.players, ...this.gameFieldsFor(peer, game, att, lobby.hostId) });
         continue;
       }
       // The lobby frame depends only on the host id this socket may see, so it is serialised once per id (PERF-013).
@@ -402,13 +404,13 @@ export class Room {
         lobbyFrames.set(key, frame);
       }
       this.sendFrame(peer, frame);
-      this.send(peer, { type: "game", ...this.gameFieldsFor(peer, game, att) });
+      this.send(peer, { type: "game", ...this.gameFieldsFor(peer, game, att, lobby.hostId) });
     }
   }
 
   // The game part of a message for one socket. A drawing sends only the strokes that socket has not seen (PERF-004).
-  private gameFieldsFor(peer: WebSocket, game: Game | null, att: Attachment): { view: GameView | null; strokeDelta?: { after: number; strokes: Stroke[] } } {
-    const view = this.viewFor(game, att);
+  private gameFieldsFor(peer: WebSocket, game: Game | null, att: Attachment, hostToken: string | null): { view: GameView | null; strokeDelta?: { after: number; strokes: Stroke[] } } {
+    const view = this.viewFor(game, att, hostToken);
     if (game?.id !== "drawing" || !view || typeof view !== "object" || !Array.isArray((view as { strokes?: unknown }).strokes)) {
       return { view };
     }
@@ -465,10 +467,13 @@ export class Room {
         const hostIsPlayer = lobby.players.some((p) => p.playerId === lobby.hostId);
         // A screen takes over when there is no host, the host screen is gone, or a phone held it.
         const hostGone = !lobby.hostId || hostIsPlayer || !this.isConnected(lobby.hostId, ws);
-        // Only the account that held the host role may take it back. A host with no account can be taken by anyone once it has gone.
+        // Only the account that held the host role may take it back (SEC-018). A guest host has no account, so nobody but
+        // its own screen (the token check above) can resume it, and an empty seat is never handed to a stranger.
         const hostSeat = lobby.hostId;
         const owner = hostIsPlayer && hostSeat ? ((await this.userOf(hostSeat)) ?? hostSeat) : ((await this.state.storage.get<string | null>(HOST_USER_KEY)) ?? null);
-        if (hostGone && (!lobby.hostId || !owner || owner === att.userId)) {
+        // A brand-new room (no host and no owner yet) can be claimed by its first screen.
+        const brandNew = !lobby.hostId && !lobby.ownerId;
+        if (hostGone && (brandNew || (owner !== null && owner === att.userId))) {
           lobby = claimHost({ ...lobby, hostId: null }, msg.token);
           await this.save(lobby);
           await this.state.storage.put(HOST_USER_KEY, att.userId ?? null);
