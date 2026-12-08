@@ -1,4 +1,5 @@
-# CI (OPS-001): runs the repo's own `ci` script with `pnpm run ci` on every pull request and on pushes to main.
+# CI (OPS-001): runs the repo's own `ci` script with `pnpm run ci` on every pull request. It does not run again on push to main:
+# the PR already ran it on the same change, and a second run doubled the Actions minutes (8 Dec 2026).
 # Plain `pnpm ci` is pnpm's own command (clean install), so it never runs the script.
 # The lockfile is version 9.0, so pnpm 9 is pinned. Actions are pinned to major versions; pin them to commit SHAs
 # (SHA pins approved by the owner, 4 Dec: each action is pinned to the commit behind its v4 tag.)
@@ -6,8 +7,6 @@ name: ci
 
 on:
   pull_request:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
