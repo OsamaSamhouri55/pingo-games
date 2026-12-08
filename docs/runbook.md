@@ -77,13 +77,21 @@ npx wrangler d1 time-travel restore pingo-db --remote --bookmark <bookmark>
 npx wrangler d1 export pingo-db --remote --output backup-$(date +%Y%m%d).sql
 ```
 
-**Restore from an export** goes to a fresh database, never the live one. Test it against staging first.
+**Restore from an export** goes to a fresh database, never the live one. Steps:
+
+1. Create an empty database (for example `pingo-db-restore`), then apply the migrations to it: `npx wrangler d1 migrations apply pingo-db-restore --remote`.
+2. Load the export: `npx wrangler d1 execute pingo-db-restore --remote --file backup-YYYYMMDD.sql`.
+3. Check the row counts against the live database (for example `SELECT COUNT(*) FROM users`) before pointing anything at it.
+4. Only then switch traffic, which is a deliberate owner decision.
+
+**Rehearsal (OPS-004, 8 Dec 2026, local only).** A seeded local copy with one user and 9 tables was exported, then restored into an empty local database with the same steps. The restore matched: 1 user, 9 tables. Two things to know:
+- `wrangler d1 export` writes the file that `d1 execute --file` loads. It was not run here, since the rehearsal ran with `--local` and `--persist-to`, which the export command does not accept. The file used in the rehearsal came from `sqlite3 .dump` with the `BEGIN`, `COMMIT`, `PRAGMA` and `sqlite_sequence` lines removed, because D1 refuses them. The export in use should be tested once against the staging database before a real restore.
+- The restore has not been run against a remote database yet. That needs a staging database and a recorded duration (see the restore drill below).
 
 **Targets.** RPO and RTO are not set yet; the owner sets them (for example RPO 24 hours, RTO 2 hours).
 
-**Still open.** Scheduled exports need owner-controlled storage and a place to run them (a Cloudflare cron or a GitHub
-schedule with a stored credential); that is an owner decision. The restore drill needs a staging database and a recorded
-duration, so it waits for the same decision as OPS-002.
+**Still open.** The restore from an export has not been run against a remote database. Run the steps above on
+`pingo-db-staging` once, record the duration, and add the result here.
 
 ## Staging (OPS-002)
 
@@ -107,4 +115,4 @@ Result: the restore took 3 seconds on the staging database and the test row was 
 
 - **RPO** (data you can lose): 24 hours. Owner decision (4 Dec 2026).
 - **RTO** (time to get back up): 4 hours. Owner decision (4 Dec 2026).
-- **Weekly export:** `.github/workflows/export.yml` runs every Sunday at 03:00 UTC and saves the production database as a private artifact that expires after 7 days. The export contains personal data. Only people with write access to the repository can download it (currently the owner only).
+- **Weekly export:** `.github/workflows/export.yml` runs every Sunday at 03:00 UTC and saves the production database as a private artifact that expires after 90 days. The export contains personal data. Only people with write access to the repository can download it (currently the owner only).
