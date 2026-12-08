@@ -1,5 +1,5 @@
 import { MAX_NAME } from "@pingo/shared";
-import { clearFailures, lockSince, reserveAttempt, resetLock, SIGN_IN, SIGN_UP_PER_ADDRESS } from "./login-limiter";
+import { clearFailures, lockSince, reserveAttempt, resetLock, SIGN_IN, SIGN_IN_USERNAME, SIGN_UP_PER_ADDRESS } from "./login-limiter";
 import { clearCookie, hashPassword, hashToken, newSessionToken, normaliseUsername, sessionCookie, SESSION_DAYS, tokenFromCookie, validPassword, validUsername, verifyPassword } from "./auth";
 
 // Account routes: /api/auth/*. Passwords are hashed; sessions are HTTP-only cookies whose tokens are stored hashed.
@@ -125,7 +125,12 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     // A lock is per username and address (QA-007): one stranger's guesses from one network do not lock the owner elsewhere.
     const keys = [`ua:${username}|ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`];
     // Reserve this attempt before checking the password, so parallel guesses share one counter (SEC-003).
-    if (!(await reserveAttempt(env, keys, SIGN_IN, await lockSince(env, username)))) return json({ error: "too_many_attempts" }, 429);
+    // SEC-016: the username-wide backstop counts every wrong or right attempt on this username from any address. It is not
+    // cleared on a good sign-in, so it stops guessing that rotates addresses; it expires with its window.
+    const since = await lockSince(env, username);
+    const pairAllowed = await reserveAttempt(env, keys, SIGN_IN, since);
+    const usernameAllowed = await reserveAttempt(env, [`un:${username}`], SIGN_IN_USERNAME, since);
+    if (!pairAllowed || !usernameAllowed) return json({ error: "too_many_attempts" }, 429);
     const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE username = ? COLLATE NOCASE")
       .bind(username).first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null }>();
     // same answer whether the username or the password is wrong
