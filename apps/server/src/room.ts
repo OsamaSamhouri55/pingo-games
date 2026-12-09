@@ -26,7 +26,7 @@ import { loadSeen, recordSeen } from "./seen";
 // lobby and game state are saved after every change, and every socket gets only its own view.
 const LOBBY_KEY = "lobby";
 const GAME_KEY = "game";
-// SEC-017: ids the host removed. The running game still holds them, so they may not act until the game ends.
+// SEC-017: ids the host removed. The running game still holds them, so they may not act until they join again or the game ends.
 const REMOVED_KEY = "removed";
 // ARCH-019: a finished game whose history write failed is retried by the alarm after this many milliseconds.
 const FINISH_PENDING_KEY = "finishPending";
@@ -392,6 +392,11 @@ export class Room {
     await this.state.storage.put(REMOVED_KEY, [...(await this.removedIds()), playerId]);
   }
 
+  private async forgetRemoved(playerId: string) {
+    const ids = await this.removedIds();
+    if (ids.includes(playerId)) await this.state.storage.put(REMOVED_KEY, ids.filter((id) => id !== playerId));
+  }
+
   private async broadcast() {
     const lobby = await this.load();
     const game = await this.loadGame();
@@ -457,6 +462,8 @@ export class Room {
       const r = joinLobby(await this.load(), playerId, msg.name);
       if (!r.ok) return this.send(ws, { type: "error", message: r.error });
       if (guest?.persist) await guest.persist();
+      // SEC-017: a removed player who joins again may play the running game again (owner decision, 9 Dec 2026).
+      await this.forgetRemoved(playerId);
       await this.save(r.lobby);
       // Remember which rooms a signed-in player is in, so deleting the account can reach them (OPS-008).
       if (att.userId) {
