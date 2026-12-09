@@ -40,6 +40,13 @@ export class LoginLimiter {
       await this.state.storage.setAlarm(counter.windowStart + counter.windowMs);
       return Response.json({ locked });
     }
+    // BIZ-020: reads the lock without counting an attempt, so a correct owner PIN is never counted against the limit.
+    if (path === "/peek") {
+      const body = (await request.json()) as Limit & { since?: number };
+      const c = await this.state.storage.get<Counter>("c");
+      const live = !!c && c.windowStart > (body.since ?? 0) && now - c.windowStart < body.windowMs;
+      return Response.json({ locked: live && c!.fails > body.max });
+    }
     if (path === "/clear") {
       await this.state.storage.delete("c");
       return Response.json({ ok: true });
@@ -77,6 +84,15 @@ export async function reserveAttempt(env: LimiterEnv, keys: string[], limit: Lim
     if (locked) allowed = false;
   }
   return allowed;
+}
+
+// True when any key is locked now. Counts nothing.
+export async function isLocked(env: LimiterEnv, keys: string[], limit: Limit = SIGN_IN, since = 0): Promise<boolean> {
+  for (const key of keys) {
+    const res = await stub(env, key).fetch(post("/peek", { ...limit, since }));
+    if (((await res.json()) as { locked: boolean }).locked) return true;
+  }
+  return false;
 }
 
 export async function clearFailures(env: LimiterEnv, keys: string[]): Promise<void> {
