@@ -1,5 +1,5 @@
 # Weekly database export (OPS-004, owner-chosen 4 Dec 2026). Saves a SQL export of the production database as a
-# private GitHub artifact that expires after 7 days. The export contains personal data: it is visible only to people
+# private GitHub artifact that expires after 90 days (the maximum GitHub allows). The export contains personal data: it is visible only to people
 # with write access to this repository (the owner). Runs weekly and by hand.
 name: export
 
