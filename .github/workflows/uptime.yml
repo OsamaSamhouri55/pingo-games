@@ -1,10 +1,12 @@
-# Uptime check (OPS-011): calls the public health endpoint every 15 minutes. A failed run emails the repository owner
+# Uptime check (OPS-011): calls the public health endpoint once an hour. A failed run emails the repository owner
 # (GitHub's standard notification for failed scheduled workflows). Needs no secrets: /api/health is public.
+# Hourly, not every 15 minutes: the repo is private, and a run every 15 minutes (about 2,880 a month, each billed at
+# least one minute) would use up the free Actions minutes on its own (9 Dec 2026).
 name: uptime
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "0 * * * *"
   workflow_dispatch:
 
 permissions:
