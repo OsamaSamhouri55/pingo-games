@@ -38,6 +38,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # OPS-024: the web app builds first, so a broken build stops the deploy before the database or the Worker change.
+      - name: Build the web app
+        working-directory: apps/web
+        run: npx vite build
       - name: Migrations (D1)
         working-directory: apps/server
         run: npx wrangler d1 migrations apply pingo-db --remote
@@ -46,9 +50,7 @@ jobs:
         run: npx wrangler deploy --var RELEASE:${{ github.sha }}
       - name: Web app (Pages)
         working-directory: apps/web
-        run: |
-          npx vite build
-          npx wrangler pages deploy dist --project-name pingo-web --branch production --commit-dirty=false
+        run: npx wrangler pages deploy dist --project-name pingo-web --branch production --commit-dirty=false
       - name: Health check
         run: |
           set -euo pipefail
