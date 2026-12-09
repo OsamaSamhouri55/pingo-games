@@ -190,6 +190,8 @@ export class Room {
 
   // BIZ-010: an idle room is wiped and every open socket (a TV left open) is closed, so the screen learns the room has closed.
   private async wipeRoom(): Promise<void> {
+    // PERF-018: a closed room's membership rows go too, so deleting an account is not left calling rooms that no longer exist.
+    try { await this.env.DB.prepare("DELETE FROM room_members WHERE room_code = ?").bind(this.roomCode).run(); } catch { /* table not migrated yet */ }
     await this.state.storage.deleteAll();
     this.lobby = null;
     this.game = undefined;
