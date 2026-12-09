@@ -88,6 +88,17 @@ describe("SEC-017: a player removed mid-game cannot keep playing the running gam
     expect(scoresOf(store)[kickedId] ?? 0).toBe(0);
   });
 
+  it("a kicked player who joins again can play the running game again (owner decision, 9 Dec 2026)", async () => {
+    const { store, connect, send, kicked, kickedId, word } = await setUp();
+    // A guest's resume token is in the hello sent to its own device; joining again with it takes the same seat.
+    const resumeToken = (helloOf(kicked) as unknown as { resumeToken: string }).resumeToken;
+    const again = connect();
+    await send(again, { type: "join", name: "Sara", token: resumeToken });
+    expect(helloOf(again).playerId).toBe(kickedId);
+    await send(again, { type: "action", action: "guess", payload: { text: word } });
+    expect(scoresOf(store)[kickedId]).toBe(1);
+  });
+
   it("a player kicked mid-game cannot guess from their own old socket", async () => {
     const { store, send, kicked, kickedId, word } = await setUp();
     await send(kicked, { type: "action", action: "guess", payload: { text: word } });

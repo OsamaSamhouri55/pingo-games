@@ -1,5 +1,5 @@
 import { MAX_NAME } from "@pingo/shared";
-import { ADMIN_PIN_LIMIT, clearFailures, lockSince, reserveAttempt, resetLock, SIGN_IN, SIGN_IN_USERNAME, SIGN_UP_PER_ADDRESS } from "./login-limiter";
+import { ADMIN_PIN_LIMIT, clearFailures, isLocked, lockSince, reserveAttempt, resetLock, SIGN_IN, SIGN_IN_USERNAME, SIGN_UP_PER_ADDRESS } from "./login-limiter";
 import { clearCookie, hashPassword, hashToken, newSessionToken, normaliseUsername, sessionCookie, SESSION_DAYS, tokenFromCookie, validPassword, validUsername, verifyPassword } from "./auth";
 
 // Account routes: /api/auth/*. Passwords are hashed; sessions are HTTP-only cookies whose tokens are stored hashed.
@@ -80,10 +80,13 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   if (url.pathname === "/api/admin/unlock" && request.method === "POST") {
     if (!env.ADMIN_PIN) return json({ error: "admin_not_configured" }, 503);
     const adminKeys = [`adm:ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`];
-    // Each PIN attempt is counted first (as for sign-ins), so the PIN cannot be guessed quickly.
-    if (!(await reserveAttempt(env, adminKeys, ADMIN_PIN_LIMIT))) return json({ error: "too_many_attempts" }, 429);
+    // BIZ-020 (PLAN section 4): 5 wrong PINs from one address lock it for 10 minutes. A correct PIN is never counted.
+    if (await isLocked(env, adminKeys, ADMIN_PIN_LIMIT)) return json({ error: "too_many_attempts" }, 429);
     const body = (await request.json().catch(() => null)) as { username?: string; pin?: string } | null;
-    if (!body?.pin || !sameText(body.pin, env.ADMIN_PIN)) return json({ error: "wrong_pin" }, 403);
+    if (!body?.pin || !sameText(body.pin, env.ADMIN_PIN)) {
+      if (!(await reserveAttempt(env, adminKeys, ADMIN_PIN_LIMIT))) return json({ error: "too_many_attempts" }, 429);
+      return json({ error: "wrong_pin" }, 403);
+    }
     const username = (body.username ?? "").trim().toLowerCase();
     await resetLock(env, username);
     await clearFailures(env, adminKeys);
