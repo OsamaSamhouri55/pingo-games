@@ -46,11 +46,16 @@ Keep the export out of git (it contains personal data).
 
 ## Rehearsal
 
-Staging exists: the Worker and its own D1 database (see Staging above). A Worker rollback has not been rehearsed on
-staging yet. It is blocked: the install needs the owner's decision on the `@amplitude` `minimumReleaseAge` exception
-(on hold until 9 Dec 2026). Once that is decided, deploy the current code to `pingo-server-staging` with a `RELEASE`
-var, roll back with `npx wrangler rollback <version-id> --env staging`, check `/api/health`, then roll forward and
-record the result here.
+**Worker rollback rehearsal (OPS-002, 9 Dec 2026, staging only).** Done. Steps, as run:
+1. Recorded the active staging version (`wrangler deployments status --env staging`): `3242b633`.
+2. Deployed current `main` to `pingo-server-staging` with `--var RELEASE:rehearsal-new` (version `03754dc3`). `/api/health`
+   showed `release: rehearsal-new` about 10 seconds after the deploy. Propagation takes that long, so check a few times.
+3. Rolled back: `npx wrangler rollback 3242b633-9f13-44d9-9896-3f3feecd7fad --env staging -m "..." -y`. `/api/health` returned
+   the old response with no `release` field.
+4. Rolled forward: deployed current `main` again with `--var RELEASE:rehearsal-forward` (version `ccd97232`). `/api/health`
+   showed `release: rehearsal-forward`.
+The database was not touched. This rehearsal covers a Worker-only rollback. A rollback that crosses a migration needs its
+own rehearsal, because the migration does not roll back with the Worker.
 
 ## Backup and restore (OPS-004)
 
