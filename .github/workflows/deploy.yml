@@ -1,6 +1,7 @@
 # Deploy to production (OPS-001, owner-approved 4 Dec). Manual only: runs by hand from the Actions tab (workflow_dispatch),
 # never on a merge, to keep Actions minutes and production changes under the owner's control (8 Dec 2026). The job runs in the
-# `production` GitHub environment, which needs a reviewer's approval before any secret is released.
+# `production` GitHub environment, which allows only the `main` branch (OPS-022, 9 Dec 2026). It has no required reviewer,
+# because that feature is not available on this repo's plan. The manual trigger and the branch rule are the controls.
 # Order: database migrations first (expand-only, see docs/runbook.md), then the Worker, then the web app, then a health check.
 # Secrets (in the production environment): CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, VITE_AMPLITUDE_API_KEY.
 name: deploy
