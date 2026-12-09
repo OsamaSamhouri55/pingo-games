@@ -10,7 +10,7 @@
     "test:e2e": "echo \"socket scripts: see tests/e2e/README.md (run locally)\"",
     "test:browser": "playwright test",
     "check:design": "node scripts/check-design.mjs",
-    "ci": "node scripts/check-design.mjs && pnpm -r typecheck && pnpm -r test && pnpm test:browser"
+    "ci": "node scripts/check-design.mjs && pnpm -r typecheck && pnpm --filter @pingo/web build && pnpm -r test && pnpm test:browser"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
