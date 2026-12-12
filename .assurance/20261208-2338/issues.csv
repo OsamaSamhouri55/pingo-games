@@ -1,0 +1,293 @@
+Issue ID,Summary,Description,Priority,Labels,Component,Status
+OPS-029,"[OPS-029] Alerting is one GitHub failure e-mail for the uptime check; no error-rate, latency or backup alert, and no error tracking for the web app","*Severity:* Medium (Confirmed) — Observability
+*Where:* .github/workflows/uptime.yml:1 (infra)
+
+*Impact:* A rising error rate, a failing export or a slow database would be seen only when someone opens the dashboard or the health check fails. Front-end crashes on phones and TVs are invisible.
+*Expected:* Each alert has an owner and a runbook entry, and covers error rate, latency, failed exports and client errors.
+*Actual:* One health check and workflow failure e-mails. No other alert exists in the repo.
+
+*Steps:*
+# Read uptime.yml and export.yml: the only signal is a failed workflow run.
+# Search apps/web for error reporting (none found).
+# Owner: list the Cloudflare notifications configured for the Worker and Pages.
+
+*Fix (M):* Owner decision: configure Cloudflare notifications (Workers error or CPU alerts, where the plan allows them) and write one runbook line per alert naming the owner. Add a client error reporter only if the owner accepts the privacy cost; the consent gate in lib/analytics.ts would apply.
+*Test:* ",Medium,assurance api-data-devops infra,owner,To Do
+ARCH-018,[ARCH-018] No GameModule contract: the 17 game packages expose divergent setup/act signatures and the PLAN interface was not built,"*Severity:* Medium (Likely) — ISO 25010 Maintainability (Modifiability)
+*Where:* packages/games/letters/src/index.ts:1 (all)
+
+*Impact:* Each new game needs bespoke adapter code in room.ts, and the board-game editor (PLAN 9.2) has no generic module to build on.
+*Expected:* One typed GameModule interface that the room calls uniformly, with per-game adapters.
+*Actual:* Every game has its own signature and room.ts adapts each one by hand.
+
+*Steps:*
+
+*Fix (L):* Add a GameModule type in packages/engine (types only) and one adapter file per game; migrate room.ts to a registry one game at a time; standardise the seen-set parameter name.
+*Test:* ",Medium,assurance architecture all,backend,To Do
+ARCH-036,"[ARCH-036] seen_questions is a legacy table with no writer, but account deletion still deletes from it","*Severity:* Low (Confirmed) — Data model (dead schema, lifecycle)
+*Where:* apps/server/src/accounts.ts:251 (backend)
+
+*Impact:* A table that nothing writes still costs a delete on every account deletion and misleads readers about where no-repeat history lives. The ARCH-007 compatibility claim cannot be true for rows in this table.
+*Expected:* A legacy table is dropped in a migration once it is empty, or documented as reserved, and no code refers to it.
+*Actual:* Table and delete remain; ARCH-008's note says remote seen_questions has 0 rows.
+
+*Steps:*
+# grep -rn 'seen_questions' apps/server/src
+# Read apps/server/src/accounts.ts:245-255
+
+*Fix (S):* Confirm 0 rows on remote D1, drop the delete from accounts.ts, then add a migration to drop seen_questions (owner decision on the drop).
+*Test:* none",Low,assurance architecture backend,backend,To Do
+ARCH-037,"[ARCH-037] The web imports Mafia's role data and auto-setup as values from the game package root, so the full Mafia rules ship to phones and TVs","*Severity:* Low (Confirmed) — ISO 25010 Performance efficiency (bundle); Modularity
+*Where:* apps/web/src/setup/MafiaSetup.tsx:4 (web)
+
+*Impact:* Mafia rules and the engine are in the setup bundle for every TV and phone that opens the picker, against the mobile-first rule. A change to Mafia's root exports can break the web build unexpectedly.
+*Expected:* The web imports role constants and the auto-setup helper from a content-free subpath, as seen-jeem does.
+*Actual:* Value import from the Mafia package root.
+
+*Steps:*
+# grep -rn 'from ""@pingo/game-mafia""' apps/web/src
+# Vite build and bundle analyser before and after (not run).
+
+*Fix (S):* Export SPECIAL_ROLES and the role-count helper from a subpath (for example @pingo/game-mafia/roles) and import that in the web; measure the setup chunk.
+*Test:* none",Low,assurance architecture web,frontend,To Do
+ARCH-038,"[ARCH-038] packages/shared depends on all 16 game packages (type-only), so the wire contract changes whenever a game's view type changes","*Severity:* Low (Confirmed) — ISO 25010 Modularity (dependency direction)
+*Where:* packages/shared/src/game-views.ts:4 (all)
+
+*Impact:* Every new game edits packages/shared (package.json and game-views.ts) as well as its own package and the registry. Shared is the contract that should change least, but it now depends on the most volatile code.
+*Expected:* Each game owns its view types, and shared composes them through one generated or listed union with a single place to add a game.
+*Actual:* Shared imports game internals directly.
+
+*Steps:*
+# grep -n '@pingo/game-' packages/shared/src/game-views.ts packages/shared/package.json
+
+*Fix (M):* Move each game's public view types into a small contracts subpath of its package (type-only, no runtime), keep one union in shared, and add the game to the union through the registry. Roadmap item with ARCH-001 and ARCH-002.
+*Test:* packages/shared/src/game-views.typecheck.ts",Low,assurance architecture all,backend,To Do
+ARCH-039,"[ARCH-039] Architecture-fitness tests do not guard the web-to-shared, server-to-web and shared-to-games rules, and the type-only cycle through shared's index, light and manifest is untested","*Severity:* Low (Confirmed) — ISO 25010 Maintainability (regression guard)
+*Where:* apps/server/src/architecture-rules.test.ts:9 (all)
+
+*Impact:* The rule that keeps zod out of phones and TVs can be broken by one import and nothing fails until a bundle is measured.
+*Expected:* A test fails when a web file imports @pingo/shared without /light, when games import shared, or when light.ts imports a value from index.ts.
+*Actual:* Rules hold by convention; only the engine/games purity rule is tested.
+
+*Steps:*
+# grep -rn '@pingo/shared' apps/web/src | grep -v '/light'  (expect no output)
+# Add a value import of ./index in light.ts and run the server suite: nothing fails today.
+
+*Fix (S):* Add apps/web/src/architecture-rules.test.ts scanning the web for @pingo/shared imports other than /light, and a check that light.ts has no value import from ./index. Add a games-do-not-import-shared check to architecture-rules.test.ts.
+*Test:* none (propose apps/web/src/architecture-rules.test.ts)",Low,assurance architecture all,frontend,To Do
+ARCH-040,"[ARCH-040] Environment values are hard-coded to the production origin in code, so a staging or preview Worker without PUBLIC_ORIGIN uses production's rules","*Severity:* Low (Confirmed) — ISO 25010 Maintainability (configuration per environment)
+*Where:* apps/server/src/room.ts:536 (backend)
+
+*Impact:* A preview or staging Worker can read production's dictionary and accept production origins for live sockets. Errors in environment configuration are hidden. This makes staging tests less faithful.
+*Expected:* Each environment sets its origin explicitly in wrangler config, and a missing value fails closed at start-up.
+*Actual:* Silent fallback to the production literal.
+
+*Steps:*
+# grep -rn 'pingoapp.me' apps/server/src --include=*.ts | grep -v test
+# Read apps/server/wrangler.toml for PUBLIC_ORIGIN per environment
+
+*Fix (S):* Remove the literal fallbacks; read PUBLIC_ORIGIN per environment in wrangler config; throw on a missing value at the first request.
+*Test:* none",Low,assurance architecture backend,backend,To Do
+OPS-019,[OPS-019] Nine tables and the features flag table are created but never read; the feature flags are not real switches,"*Severity:* Low (Confirmed) — Data model hygiene
+*Where:* apps/server/migrations/0001_init.sql:5 (backend)
+
+*Impact:* Dead schema misleads the next developer, adds migration and backup cost, and the DB 'flags' look like kill switches but do nothing.
+*Expected:* Only tables the app uses exist, and feature flags are either enforced or removed.
+*Actual:* Dead tables and unenforced flags.
+
+*Steps:*
+# For each table name, run grep -rlw '<name>' apps/server/src apps/web/src packages.
+# Observe no reader or writer outside migrations.
+
+*Fix (S):* Leave applied migrations as they are. Document the reserved tables or, after a backup and a row-count check on production, drop them in a new migration. Enforce or remove the feature flags.
+*Test:* ",Low,assurance api-data-devops backend,backend,To Do
+OPS-031,"[OPS-031] CI has no lint, no secret scan and no dependency audit","*Severity:* Low (Confirmed) — CI/CD gates
+*Where:* package.json:13 (infra)
+
+*Impact:* A committed secret or a known-vulnerable dependency reaches the deploy job without a check. The only protection is code review by the single owner.
+*Expected:* CI blocks committed secrets and high-severity advisories before the deploy job starts.
+*Actual:* No such step exists.
+
+*Steps:*
+# Read the ci script.
+# Read ci.yml steps: none is a secret scan or audit.
+# Run `git ls-files` for secret-like names (done: no key-shaped strings found in tracked files).
+
+*Fix (S):* Add a secret-scan step (for example gitleaks, run as a pinned action with fetch-depth 0) and `pnpm audit --prod --audit-level high` to ci.yml, plus a lint script if the owner wants one. Owner to decide on the blocking level.
+*Test:* ",Low,assurance api-data-devops infra,owner,To Do
+OPS-032,"[OPS-032] README and runbook contradict each other and the code: reserved tables, RPO/RTO, export, staging, pnpm version and cross-references","*Severity:* Low (Confirmed) — Documentation drift
+*Where:* README.md:1 (infra)
+
+*Impact:* During an incident someone reads the README and gets the wrong recovery time, or believes a table exists that was dropped. The owner cannot tell which document is current.
+*Expected:* One source of truth for recovery targets, schema state and tooling versions, with consistent references.
+*Actual:* The documents disagree on each point above.
+
+*Steps:*
+# Compare README 'Backup and restore' with docs/runbook.md 'Recovery targets'.
+# Compare migrations/README.md 'Reserved tables' with 0009.
+# Compare ci.yml comment with the pnpm version pin.
+
+*Fix (S):* Make the runbook the source of truth. Replace the README backup section with a link to it, correct migrations/README.md, delete the 'still open' line about exports once storage is decided, and fix the ci.yml comment.
+*Test:* ",Low,assurance api-data-devops infra,owner,To Do
+PERF-013,"[PERF-013] Room broadcast: the current protocol (v2, sent by the web client) still serialises the lobby and the game view per socket; the lobby-once fix covers only protocol v1 clients","*Severity:* Low (Confirmed) — Realtime fan-out cost (no fixed budget; derived: an action should reach phones in under 200 ms on 4G)
+*Where:* apps/server/src/room.ts:223 (backend)
+
+*Impact:* Traffic and CPU scale with sockets times full state on every tap, including the many small actions in a voting or buzzing round. On a shared 4G connection this adds latency and battery use on phones. Not a failure today; measurable at 12+ sockets.
+*Expected:* Each socket gets one lobby update only when the lobby changes, and a view only when its view changed (or a delta)
+*Actual:* Every action sends lobby + game to every socket; the same lobby JSON is serialised N times
+
+*Steps:*
+# Create a room with 1 TV and 8 phones (needs a local stack, not run)
+# Send one game action from one phone
+# Count WebSocket frames and bytes received by each socket
+
+*Fix (S):* Serialise the v2 room message once per distinct (hostId, viewer kind) and send the same string where the view is identical, or send the lobby only when its version changes. Add a test with proto 2 sockets that counts JSON.stringify calls with type 'room'.
+*Test:* apps/server/src/room-broadcast.test.ts",Low,assurance performance backend,backend,To Do
+A11Y-022,[A11Y-022] Page title is the same on every app screen (static Arabic title; only the landing page changes it),"*Severity:* Low (Likely) — WCAG 2.2 2.4.2 Page Titled (A)
+*Where:* apps/web/src/landing.tsx:122 (web)
+
+*Impact:* Screen-reader users switching between Home, Host and Join hear the same title; they cannot tell which screen they are on from the window title.
+*Expected:* A unique, descriptive title per route in the current language.
+*Actual:* Static title.
+
+*Steps:*
+# Sign in, open Home, then open /host/CODE in the same tab through the app.
+# Expected: a title that names the screen. Actual: 'Pingo · بينجو' on both.
+
+*Fix (S):* Set document.title from the router (a short string per screen, in i18n, for example 'Host room CODE · Pingo'), and update it when lang changes.
+*Test:* ",Low,assurance a11y-i18n web,frontend,To Do
+A11Y-025,"[A11Y-025] Numerals: static Arabic copy uses Arabic-Indic digits, live counts use Western digits, and dates depend on the browser","*Severity:* Low (Likely) — i18n: number formats (Arabic digits policy)
+*Where:* apps/web/src/lib/i18n.ts:16 (web)
+
+*Impact:* The same Arabic screen mixes digit styles, which looks inconsistent and can confuse readers who expect one style. Dates may show a different calendar on some devices.
+*Expected:* One documented digit and calendar policy, applied through Intl with an explicit numberingSystem and calendar.
+*Actual:* Mixed.
+
+*Steps:*
+# Open sign-up or the join name field in Arabic: the placeholder shows ٢ and ١٦.
+# Start a game with 2 players: the 'needMin' message shows 2 with a Western digit.
+# Expected: one digit policy. Actual: both.
+
+*Fix (S):* Pick one policy (Western digits are the simplest; keep them everywhere). Replace hard-coded Arabic-Indic copy with interpolated numbers. For dates, use Intl.DateTimeFormat('ar', { calendar: 'gregory', numberingSystem: 'latn' }).
+*Test:* ",Low,assurance a11y-i18n web,frontend,To Do
+A11Y-029,"[A11Y-029] Two skip links on every app screen (both first in tab order, both target #main)","*Severity:* Low (Likely) — WCAG 2.2 2.4.1 Bypass Blocks (A) (hygiene)
+*Where:* apps/web/src/main.tsx:21 (web)
+
+*Impact:* Keyboard and switch users have to Tab past a duplicate link on every screen. Minor, but it is a visible defect in the bypass mechanism.
+*Expected:* One skip link as the first stop.
+*Actual:* Two skip links.
+
+*Steps:*
+# Open any app screen (for example /join/ABCD) on a desktop browser.
+# Press Tab once. Note the skip link.
+# Press Tab again. A second skip link receives focus.
+
+*Fix (S):* Keep the link in main.tsx (it is outside the app and always rendered) and delete the one in App.tsx:49.
+*Test:* ",Low,assurance a11y-i18n web,frontend,To Do
+A11Y-030,[A11Y-030] Arabic landing kicker reads as unclear copy ('ألعاب الجليس بعدت والمجموعات'),"*Severity:* Low (Likely) — i18n: translation quality (Arabic is first-class; judged on quality, not presence)
+*Where:* apps/web/src/lib/i18n/landing.ts:6 (web)
+
+*Impact:* The first line a new Arabic visitor reads on the public page is unclear, which weakens trust in the product's Arabic copy.
+*Expected:* A clear, idiomatic Arabic kicker, reviewed by a native speaker.
+*Actual:* Unclear phrasing.
+
+*Steps:*
+# Open / in the default Arabic language.
+# Read the small line above the landing heading.
+
+*Fix (S):* Have a native Arabic reviewer rewrite the kicker in the landing string table and keep the parity test passing.
+*Test:* ",Low,assurance a11y-i18n web,content,To Do
+ARCH-041,[ARCH-041] Nine duplicated 6-line blocks across games and the web (board-quiz and seen-jeem; charades and who-am-i screens),"*Severity:* Low (Likely) — ISO 25010 Maintainability (duplication)
+*Where:* packages/games/board-quiz/src/index.ts:1 (all)
+
+*Impact:* Fixes to board or question logic need the same edit in two places, and the copies already drift in the games that share them.
+*Expected:* Shared helpers in engine or a web lib for the repeated blocks.
+*Actual:* Copied blocks.
+
+*Steps:*
+# Run a 6-line normalised window hash over packages/games and apps/web/src (scratch script in the run's evidence folder).
+
+*Fix (S):* Extract the repeated blocks into the engine (games) or a web lib (screens). Measure with jscpd when it is approved.
+*Test:* none",Low,assurance architecture all,backend,To Do
+OPS-030,"[OPS-030] Room codes, which are join credentials, reach Workers Logs and analytics URLs","*Severity:* Low (Likely) — Observability / privacy
+*Where:* apps/server/src/index.ts:89 (api)
+
+*Impact:* The code lets someone join a room that is still open (12 hours idle). Logs are kept 7 days, and the analytics project keeps URLs. Exposure is short-lived and limited, but it is a credential in a log.
+*Expected:* Credentials never appear in logs or analytics.
+*Actual:* The room code is in logged paths and in analytics page URLs.
+
+*Steps:*
+# Read index.test.ts:30 (the logged path contains the code).
+# Read App.tsx:57 (the code is the page path).
+# Read lib/analytics.ts pageUrlEnrichment.
+
+*Fix (S):* Log the path with the room code replaced by '[code]' (a regex in index.ts before the log line). In analytics, strip /join/<code> from the URL (the SDK's URL enrichment has a filter option), or disable URL enrichment.
+*Test:* apps/server/src/index.test.ts",Low,assurance api-data-devops api,backend,To Do
+OPS-034,"[OPS-034] Account deletion is not atomic: the room and game-row steps run before the batch, so a failure leaves a partial deletion","*Severity:* Low (Likely) — Data integrity / privacy
+*Where:* apps/server/src/accounts.ts:223 (api)
+
+*Impact:* The player is told the deletion failed, but part of the data may already be changed. The user can retry (the steps are idempotent), but if they do not, the account stays with a live session.
+*Expected:* Deletion either completes or changes nothing, and the response says which.
+*Actual:* A failure in the middle leaves a partial deletion with a live session.
+
+*Steps:*
+# Force a D1 error on the second UPDATE in a test database (owner or test, not production).
+# Observe the 500 and the state of users, sessions and saved_games afterwards.
+
+*Fix (S):* Move the saved_games UPDATEs into the same batch as the deletes (D1 batch is one transaction), and call the room forget steps after the batch succeeds.
+*Test:* apps/server/src/security/forget-user.test.ts",Low,assurance api-data-devops api,backend,To Do
+PERF-021,"[PERF-021] The Letters word list (3.39 MB text, 672 kB gzip) is fetched by the Room Durable Object once per isolate on the first word check","*Severity:* Low (Likely) — Worker data loading and subrequest/memory cost (Workers Free: 128 MB per isolate, 50 subrequests per request)
+*Where:* apps/server/src/room.ts:17 (backend)
+
+*Impact:* Each cold Room isolate that plays Letters downloads and decodes about 3.4 MB of text into memory before the first word check. Costs CPU and memory on the 10 ms and 128 MB Free limits, not measured in workerd. Other games are not affected.
+*Expected:* Word check cost bounded and measured; list kept in a form that is cheap to load per isolate
+*Actual:* About 3.4 MB of text loaded per isolate on first use
+
+*Steps:*
+# Start a Letters game in a room whose isolate is cold (or after a deploy)
+# Submit the first word
+# Observe the /dictionary.txt subrequest and its duration in wrangler tail (not run in this pass)
+
+*Fix (M):* Measure the first-check CPU and memory in workerd. If high, store the list in a D1 table or as a static asset read by range (bisection over bytes using a Range request), or as per-letter sorted shards loaded on demand.
+*Test:* packages/games/letters/src/dictionary.test.ts",Low,assurance performance backend,backend,To Do
+SEC-020,"[SEC-020] Non-host screens receive the TV host view; there is no spectator view, so any future TV-only field reaches every socket","*Severity:* Low (Likely) — OWASP A01 Broken Access Control (information exposure); CWE-200; CLAUDE.md rule on hidden information
+*Where:* apps/server/src/room.ts:290 (backend)
+
+*Impact:* No current leak found. The exposure is structural: a TV-only field added later (a secret word, a role, a hand) would reach every guest in the room, because the watch path is open to any signed-in or guest socket.
+*Expected:* Non-host viewers get a spectatorView that shows only public information, and a test per game proves no hidden field is in it
+*Actual:* Every screen gets hostView; no per-game test covers it
+
+*Steps:*
+# Open a socket to /ws/<code> as a guest and send {""type"":""watch"",""token"":""<new uuid>""}
+# Observe: a hello and a game frame built by hostViewOf
+# Code: packages/games/*/src/index.ts hostView functions (listed in evidence)
+
+*Fix (M):* Add spectatorView per game (or a generic filter) and route watch sockets that do not hold the host token to it. Add a test per game that the spectator view has no role, hand, word or answer before reveal.
+*Test:* none",Low,assurance security backend,backend,To Do
+SEC-021,[SEC-021] Owner unlock with the admin PIN has no global lockout; its strength depends on a PIN length the repo does not set,"*Severity:* Low (Needs verification) — OWASP A07 Identification and Authentication Failures; CWE-307; ASVS V2.2.1
+*Where:* apps/server/src/accounts.ts:82 (backend)
+
+*Impact:* A short PIN could be guessed across addresses. The PIN clears any username's sign-in lock (BIZ-002), so a guessed PIN could also reopen a locked account to guessing. Impact is limited to the sign-in lock.
+*Expected:* A PIN of at least 10 random characters, or a global lockout on failed PINs; PLAN.md updated to match the code
+*Actual:* Per-address limit only; PIN length not enforced or documented in the repo
+
+*Steps:*
+# Read accounts.ts:80-91 and README.md:25
+# Owner: check the length of the ADMIN_PIN secret (do not print it)
+# If the PIN is short (under 10 random characters), distributed guessing is practical
+
+*Fix (S):* Document the required PIN length in the README and enforce it when the secret is set (a runbook check). Add a global failed-PIN counter with a higher limit. Correct PLAN.md section on the /admin page.
+*Test:* none",Low,assurance security backend,backend,To Do
+OPS-035,"[OPS-035] Verify no saved_games rows hold seconds: the old default was seconds, and migration 0012 did not convert existing values","*Severity:* Info (Needs verification) — Data integrity
+*Where:* apps/server/migrations/0012_saved_games_ms.sql:2 (api)
+
+*Impact:* If any legacy seconds row exists, its game shows a 1970 date in the history list. Ordering and paging still work.
+*Expected:* All saved games use milliseconds.
+*Actual:* Not verified against data; the code path looks correct.
+
+*Steps:*
+# Owner: run `SELECT COUNT(*) FROM saved_games WHERE ended_at < 100000000000;` against production (read only).
+# If the count is above zero, plan a one-off backfill migration (ended_at * 1000 where the value is below 1e11).
+
+*Fix (S):* Owner runs the read-only count. If non-zero, add an idempotent backfill migration (UPDATE ... WHERE ended_at < 100000000000), reviewed as a data change.
+*Test:* ",Lowest,assurance api-data-devops api,owner,To Do
