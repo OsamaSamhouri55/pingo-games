@@ -66,11 +66,11 @@ describe("login limiter", () => {
 
   // The owner unlock (BIZ-002) clears a username's lock from any address.
   it("the owner unlock lets a locked username try again from that address", async () => {
-    const env = { DB: d1Fake().db, LIMITER: fakeLimiter().LIMITER, ADMIN_PIN: "4321" };
+    const env = { DB: d1Fake().db, LIMITER: fakeLimiter().LIMITER, ADMIN_PIN: "owner-pin-2026" };
     for (let i = 0; i < 6; i++) await login(env, "198.51.100.21", "locked_01");
     expect((await login(env, "198.51.100.21", "locked_01"))!.status).toBe(429);
     const unlock = await handleAccount(
-      new Request("https://pingoapp.me/api/admin/unlock", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "192.0.2.7" }, body: JSON.stringify({ username: "locked_01", pin: "4321" }) }),
+      new Request("https://pingoapp.me/api/admin/unlock", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "192.0.2.7" }, body: JSON.stringify({ username: "locked_01", pin: "owner-pin-2026" }) }),
       env as never, new URL("https://pingoapp.me/api/admin/unlock"));
     expect(unlock!.status).toBe(200);
     expect((await login(env, "198.51.100.21", "locked_01"))!.status).toBe(401);

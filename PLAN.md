@@ -187,7 +187,7 @@ Secret role reveal, secret vote / nomination, team assignment (random or manual)
 - A platform shell theme (neutral dark with one accent colour) plus **one theme per game** (colours, fonts, backgrounds, sounds) loaded when the game starts. Arabic font: e.g. *IBM Plex Sans Arabic* or *Cairo*; Latin: a matching sans. Check contrast for WCAG AA.
 
 ### Admin (PIN)
-- `/admin` asks for the PIN. The PIN is stored as a Worker secret `ADMIN_PIN`; a successful login sets a signed HTTP-only cookie (7 days). Lock out for 10 minutes after 5 wrong attempts.
+- `/admin` asks for the PIN. The PIN is stored as a Worker secret `ADMIN_PIN`; a successful login sets a signed HTTP-only cookie (7 days). Lock out for 10 minutes after 5 wrong attempts from one address, and for an hour after 50 wrong attempts from all addresses together. The PIN must be at least 10 characters (SEC-021).
 - Admin areas: question packs, lists, Al-Dakheel locations, Amman Deal card names, Mafia role text, game presets, custom games (M8), room cleanup.
 - Players never need the PIN to play.
 

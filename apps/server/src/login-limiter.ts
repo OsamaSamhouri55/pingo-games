@@ -12,6 +12,9 @@ export const SIGN_UP_PER_ADDRESS: Limit = { max: 50, windowMs: 60 * 60 * 1000 };
 export const SIGN_IN_USERNAME: Limit = { max: 20, windowMs: 15 * 60 * 1000 };
 // BIZ-020: the owner PIN for unlocking. PLAN section 4: a 10-minute lock after 5 wrong attempts from one address.
 export const ADMIN_PIN_LIMIT: Limit = { max: 5, windowMs: 10 * 60 * 1000 };
+// SEC-021: wrong owner PINs from every address together. Above the per-address limit, so one address cannot use it
+// alone, but it stops a guess that rotates addresses. Correct PINs are never counted.
+export const ADMIN_PIN_GLOBAL_LIMIT: Limit = { max: 50, windowMs: 60 * 60 * 1000 };
 
 // One attempt at time `now`, counted first. Over the limit when the window holds more than `max` attempts. Counts from
 // before `since` (an owner unlock) are ignored. A count started in the same millisecond as the unlock is also ignored:
