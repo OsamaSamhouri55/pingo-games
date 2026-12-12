@@ -40,6 +40,12 @@ describe("cipher cards say their key in words (A11Y-012)", () => {
   it("Board labels each revealed or key card with the key name", () => {
     expect(src("cipher.tsx")).toMatch(/aria-label=\{shown \|\| hint \? `\$\{w\} · \$\{keyName\(shown \?\? hint, t\)\}`/);
   });
+  it("each revealed or key card also shows a shape, so the key does not depend on colour", () => {
+    const c = src("cipher.tsx");
+    expect(c).toMatch(/<span className="cp-tag" aria-hidden="true">\{keyTag\(shown \?\? hint\)\}<\/span>/);
+    expect(c).toMatch(/const keyTag = \(k: Key \| null\) =>/);
+    expect(src("index.css")).toMatch(/\.cp-tag \{/);
+  });
 });
 
 describe("Letters board squares are named and at least 26 px (A11Y-007)", () => {
