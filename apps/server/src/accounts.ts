@@ -257,25 +257,17 @@ function sameText(a: string, b: string): boolean {
 // Delete my data: removes the account, its sessions and its seen-question records. Finished games stay in the history
 // for the other players, but the link to this account is removed (the name stays, the account does not).
 export async function deleteAccount(env: AccountEnv, userId: string, username: string | null): Promise<void> {
-  // One statement rewrites every finished game the account played in, so the request makes a fixed number of queries
-  // (PERF-018: a loop of two queries per game went past the Workers free limit of 50 subrequests for heavy accounts).
-  // Each player entry keeps its name; only the account's userId becomes null. players_json is rewritten to match, so an
-  // older Worker still reads the same history after a rollback.
-  await env.DB.prepare(
-    "UPDATE saved_games SET players_json = (SELECT json_group_array(json(CASE WHEN json_extract(p.value, '$.userId') = ? THEN json_set(p.value, '$.userId', NULL) ELSE p.value END)) FROM (SELECT value FROM json_each(saved_games.players_json) ORDER BY key) AS p) WHERE id IN (SELECT saved_game_id FROM saved_game_players WHERE user_id = ?)",
-  ).bind(userId, userId).run();
-  // Tell each room the account joined to remove its player and close its sockets (OPS-008). A room that cannot be
-  // reached keeps the id in its stored state until it expires after 12 hours idle.
+  // OPS-034: the whole deletion is one batch (one transaction on D1), so a failure leaves the account and its history as
+  // they were. The rooms are told only after the batch succeeds. The room list is read first, because the batch removes it.
   const rooms = await env.DB.prepare("SELECT room_code AS code FROM room_members WHERE user_id = ?").bind(userId).all<{ code: string }>();
-  for (const r of rooms.results ?? []) {
-    if (!env.ROOM) break;
-    try {
-      await env.ROOM.get(env.ROOM.idFromName(r.code)).fetch(new Request("https://room/forget", { method: "POST", body: JSON.stringify({ userId }) }));
-    } catch { /* unreachable room: see the comment above */ }
-  }
-  // The failed sign-in counter for this username is personal data too: remove it with the account (BIZ-004, OPS-018).
-  if (username) await resetLock(env, normaliseUsername(username));
   await env.DB.batch([
+    // One statement rewrites every finished game the account played in (PERF-018: a loop of two queries per game went past
+    // the Workers free limit of 50 subrequests for heavy accounts). Each player entry keeps its name; only the account's
+    // userId becomes null, and players_json is rewritten to match, so an older Worker still reads the same history after a
+    // rollback. It runs first, because it reads the seats that the next statement unlinks.
+    env.DB.prepare(
+      "UPDATE saved_games SET players_json = (SELECT json_group_array(json(CASE WHEN json_extract(p.value, '$.userId') = ? THEN json_set(p.value, '$.userId', NULL) ELSE p.value END)) FROM (SELECT value FROM json_each(saved_games.players_json) ORDER BY key) AS p) WHERE id IN (SELECT saved_game_id FROM saved_game_players WHERE user_id = ?)",
+    ).bind(userId, userId),
     // Seats keep the game but lose the link, before the user row goes (foreign key).
     env.DB.prepare("UPDATE saved_game_players SET user_id = NULL WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM room_members WHERE user_id = ?").bind(userId),
@@ -284,4 +276,14 @@ export async function deleteAccount(env: AccountEnv, userId: string, username: s
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId),
   ]);
+  // Tell each room the account joined to remove its player and close its sockets (OPS-008). A room that cannot be
+  // reached keeps the id in its stored state until it expires after 12 hours idle.
+  for (const r of rooms.results ?? []) {
+    if (!env.ROOM) break;
+    try {
+      await env.ROOM.get(env.ROOM.idFromName(r.code)).fetch(new Request("https://room/forget", { method: "POST", body: JSON.stringify({ userId }) }));
+    } catch { /* unreachable room: see the comment above */ }
+  }
+  // The failed sign-in counter for this username is personal data too: remove it with the account (BIZ-004, OPS-018).
+  if (username) await resetLock(env, normaliseUsername(username));
 }
