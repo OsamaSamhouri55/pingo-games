@@ -9,7 +9,10 @@ const src = (f: string) => readFileSync(new URL(`./${f}`, import.meta.url), "utf
 describe("icon-only buttons have a name (A11Y-008)", () => {
   it("seen-jeem judge and wager buttons carry aria-label", () => {
     const text = src("seen-jeem.tsx");
-    const bare = text.split("\n").filter((l) => /<button[^>]*>(✅|❌|−|\+)<\/button>/.test(l) && !/aria-label=/.test(l));
+    // The opening tag may contain "=>" in onClick, so match up to the ">" that precedes the icon.
+    const icons = [...text.matchAll(/<button\b((?:(?!<\/button>)[\s\S])*?)>(✅|❌|−|\+)<\/button>/g)];
+    expect(icons.length).toBeGreaterThan(0);
+    const bare = icons.filter((m) => !/aria-label=/.test(m[1])).map((m) => m[0].slice(0, 90));
     expect(bare, bare.join("\n")).toEqual([]);
   });
 });
