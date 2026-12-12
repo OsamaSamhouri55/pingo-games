@@ -79,6 +79,8 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .row-between { display: flex; justify-content: space-between; align-items: center; }
 .row-gap { display: flex; gap: 10px; flex-wrap: wrap; }
 .row-gap > button { flex: 1; }
+/* On the big screen a button label stays on one line; the buttons wrap onto the next row instead. */
+.tv .row-gap > button { white-space: nowrap; }
 .stepper { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--surface-2); }
 .stepper-label { font-size: 18px; }
 .stepper-controls { display: flex; align-items: center; gap: 10px; }
