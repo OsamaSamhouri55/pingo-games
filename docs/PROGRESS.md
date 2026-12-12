@@ -182,5 +182,6 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
 - **Branch housekeeping:** the old backup branches on origin were deleted on owner request (12 Dec): the run branch
   `assurance-fixes/20261201-0145`, `assurance-fixes/20261201-0145-perf`, `-sec013-deps-ops018`, `-w2`, and `assurance-fixes/sec-wave1`.
   Local copies remain. The scratchpad worktree `redesign-20261205` and the untracked `design/` folder were left alone.
-- **Open housekeeping:** a local-only commit `42c8119` (the first try at the health check) sits on the local branch
-  `docs/runbook-protocol-rollback`. It is not pushed. The real change is on main via PR #169. It needs removing on the owner's go-ahead.
+- **Housekeeping done (12 Dec):** the local-only commit `42c8119` (the first try at the health check) is gone. Its reflog entries
+  were expired and the repository was pruned. The real change is on main via PR #169. Three local backup tags keep work that is not
+  on main: `backup/f8a7806-a11y-i18n-batch`, `backup/2c2a9d1-findings-report` and `backup/f544d6d-hardening-batch`. They are not pushed.
