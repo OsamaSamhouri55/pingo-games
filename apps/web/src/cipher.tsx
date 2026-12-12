@@ -17,6 +17,8 @@ const keyClass = (k: Key | null) => (k === "t0" ? "red" : k === "t1" ? "green" :
 const iso = (w: string) => `\u2068${w}\u2069`;
 
 // A11Y-012: a card says its key in words, so colour is not the only cue.
+// A shape for each key, so the card does not depend on colour alone (WCAG 1.4.1). Not translated: a symbol, not copy.
+const keyTag = (k: Key | null) => (k === "t0" ? "\u25CF" : k === "t1" ? "\u25B2" : k === "n" ? "\u25CB" : k === "x" ? "\u2715" : "");
 const keyName = (k: Key | null, t: Strings) => (k === "t0" ? t.cpRed : k === "t1" ? t.cpGreen : k === "n" ? t.cpNeutralName : k === "x" ? t.cpAssassinName : "");
 
 function Board({ v, showKey, picked, onPick, big, t }: { v: View; showKey: Key[] | null; picked?: number | null; onPick?: (i: number) => void; big?: boolean; t: Strings }) {
@@ -28,7 +30,7 @@ function Board({ v, showKey, picked, onPick, big, t }: { v: View; showKey: Key[]
         const cls = ["cp-word", shown ? `on ${keyClass(shown)}` : "", hint ? `key ${keyClass(hint)}` : "", picked === i ? "picked" : "",
           v.lastGuess?.cell === i ? "last" : ""].filter(Boolean).join(" ");
         return (
-          <button key={i} className={cls} disabled={!onPick || !!shown} aria-pressed={picked === i} aria-label={shown || hint ? `${w} · ${keyName(shown ?? hint, t)}` : undefined} onClick={() => onPick?.(i)}>{w}</button>
+          <button key={i} className={cls} disabled={!onPick || !!shown} aria-pressed={picked === i} aria-label={shown || hint ? `${w} · ${keyName(shown ?? hint, t)}` : undefined} onClick={() => onPick?.(i)}>{(shown || hint) && <span className="cp-tag" aria-hidden="true">{keyTag(shown ?? hint)}</span>}{w}</button>
         );
       })}
     </div>
