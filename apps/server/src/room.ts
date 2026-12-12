@@ -21,14 +21,13 @@ function loadWordText(origin: string): Promise<string> {
   return wordText;
 }
 import { GameRunner } from "./game-runner";
+import { Seats } from "./lobby";
 import { acceptSocket, isConnected as isSocketConnected, refuseNewerClient, send as sendMsg, sendFrame as sendRaw, type Attachment } from "./socket";
 import { FINISH_RETRY_MS, LAST_ACTIVE_KEY } from "./room-keys";
 
 // One Durable Object per room (WebSocket Hibernation API). The server is the referee:
 // lobby and game state are saved after every change, and every socket gets only its own view.
 const LOBBY_KEY = "lobby";
-// SEC-017: ids the host removed. The running game still holds them, so they may not act until they join again or the game ends.
-const REMOVED_KEY = "removed";
 
 // Account that holds the host screen, so only that account can take the host role back (SEC-001).
 const HOST_USER_KEY = "hostUserId";
@@ -41,13 +40,15 @@ export class Room {
   private roomCode = "";
   private lobby: Lobby | null = null;
   private runner: GameRunner;
+  private seats: Seats;
 
   constructor(private state: DurableObjectState, private env: { DB: D1Database; PUBLIC_ORIGIN?: string }) {
+    this.seats = new Seats(state.storage);
     this.runner = new GameRunner(state, env, {
       lobby: () => this.load(),
-      userOf: (playerId) => this.userOf(playerId),
+      userOf: (playerId) => this.seats.userOf(playerId),
       armAlarm: () => this.armAlarm(),
-      gameCleared: async () => { await this.state.storage.delete(REMOVED_KEY); },
+      gameCleared: () => this.seats.clearRemoved(),
     });
     // Heartbeats are answered by the runtime without waking the room (keeps idle rooms free).
     this.state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"ping"}', '{"type":"pong"}'));
@@ -176,7 +177,7 @@ export class Room {
   // Removes an account's player and closes its sockets. The room keeps its game state; see the report for the open part.
   private async forget(userId: string) {
     const lobby = await this.load();
-    const map = await this.seatMap();
+    const map = await this.seats.seatMap();
     const seat = map[userId];
     const next = seat ? forgetPlayer(lobby, seat) : lobby;
     if (seat) { delete map[userId]; await this.state.storage.put("seats", map); }
@@ -212,57 +213,6 @@ export class Room {
     // LEAD-001 / ARCH-004: the host view goes only to the screen that holds the host token. Other screens get nothing.
     if (att.screen) return att.screenToken !== undefined && att.screenToken === hostToken ? hostViewOf(game) : null;
     return playerViewOf(game, att.playerId!);
-  }
-
-  // Question ids this lobby's logged-in players have already seen.
-  // ARCH-017: a seat id is random per room and never an account id. The map from account to seat lives in storage.
-  private async seatMap(): Promise<Record<string, string>> {
-    return (await this.state.storage.get<Record<string, string>>("seats")) ?? {};
-  }
-  private async seatFor(userId: string): Promise<string> {
-    const map = await this.seatMap();
-    if (map[userId]) return map[userId];
-    map[userId] = crypto.randomUUID();
-    await this.state.storage.put("seats", map);
-    return map[userId];
-  }
-  // A guest's seat (SEC-012). A known resume secret gives back its seat. A seat from before secrets existed is claimed once
-  // with its id (the transition), and gets a secret. Anything else is a new seat. The map is saved only if the join works.
-  private async guestSeat(token: string | undefined): Promise<{ seat: string; resume?: string; persist?: () => Promise<void> }> {
-    const guests = (await this.state.storage.get<Record<string, string>>("guests")) ?? {};
-    if (token) {
-      const seatOfSecret = guests[await hashToken(token)];
-      if (seatOfSecret) return { seat: seatOfSecret };
-      const seats = Object.values(guests);
-      const legacy = (await this.load()).players.some((p) => p.playerId === token) && !seats.includes(token);
-      if (legacy) return this.issueGuest(guests, token);
-    }
-    return this.issueGuest(guests, crypto.randomUUID());
-  }
-
-  private async issueGuest(guests: Record<string, string>, seat: string) {
-    const resume = crypto.randomUUID();
-    const next = { ...guests, [await hashToken(resume)]: seat };
-    return { seat, resume, persist: () => this.state.storage.put("guests", next).then(() => undefined) };
-  }
-
-  // The account behind a seat, or null for a guest (or a seat from before this change).
-  private async userOf(playerId: string): Promise<string | null> {
-    const map = await this.seatMap();
-    return Object.keys(map).find((u) => map[u] === playerId) ?? null;
-  }
-
-  private async removedIds(): Promise<string[]> {
-    return (await this.state.storage.get<string[]>(REMOVED_KEY)) ?? [];
-  }
-
-  private async rememberRemoved(playerId: string) {
-    await this.state.storage.put(REMOVED_KEY, [...(await this.removedIds()), playerId]);
-  }
-
-  private async forgetRemoved(playerId: string) {
-    const ids = await this.removedIds();
-    if (ids.includes(playerId)) await this.state.storage.put(REMOVED_KEY, ids.filter((id) => id !== playerId));
   }
 
   private async broadcast() {
@@ -321,17 +271,17 @@ export class Room {
       // A logged-in player is identified by their account, so they keep their seat on any device.
       // ARCH-017: an account gets a random seat id for this room (kept across reconnects); guests keep their token.
       // A guest may not claim a seat that belongs to an account: the seat id is public in lobby broadcasts (SEC-012).
-      if (!att.userId && msg.token && Object.values(await this.seatMap()).includes(msg.token)) {
+      if (!att.userId && msg.token && Object.values(await this.seats.seatMap()).includes(msg.token)) {
         return this.send(ws, { type: "error", message: "not_allowed" });
       }
       // A guest's seat is kept by a secret the server issued (SEC-012): the seat id is public, the secret is not.
-      const guest = att.userId ? null : await this.guestSeat(msg.token);
-      const playerId = att.userId ? await this.seatFor(att.userId) : guest!.seat;
+      const guest = att.userId ? null : await this.seats.guestSeat(msg.token, await this.load());
+      const playerId = att.userId ? await this.seats.seatFor(att.userId) : guest!.seat;
       const r = joinLobby(await this.load(), playerId, msg.name);
       if (!r.ok) return this.send(ws, { type: "error", message: r.error });
       if (guest?.persist) await guest.persist();
       // SEC-017: a removed player who joins again may play the running game again (owner decision, 9 Dec 2026).
-      await this.forgetRemoved(playerId);
+      await this.seats.forgetRemoved(playerId);
       await this.save(r.lobby);
       // Remember which rooms a signed-in player is in, so deleting the account can reach them (OPS-008).
       if (att.userId) {
@@ -346,7 +296,7 @@ export class Room {
     if (msg.type === "watch") {
       let lobby = await this.load();
       // A screen token must never be a seated player's id: a watcher would then act with that player's powers (SEC-001, SEC-012).
-      if (lobby.players.some((p) => p.playerId === msg.token) || (await this.removedIds()).includes(msg.token)) return this.send(ws, { type: "error", message: "not_allowed" });
+      if (lobby.players.some((p) => p.playerId === msg.token) || (await this.seats.removedIds()).includes(msg.token)) return this.send(ws, { type: "error", message: "not_allowed" });
       if (msg.claimHost && lobby.hostId !== msg.token) {
         const hostIsPlayer = lobby.players.some((p) => p.playerId === lobby.hostId);
         // A screen takes over when there is no host, the host screen is gone, or a phone held it.
@@ -354,7 +304,7 @@ export class Room {
         // Only the account that held the host role may take it back (SEC-018). A guest host has no account, so nobody but
         // its own screen (the token check above) can resume it, and an empty seat is never handed to a stranger.
         const hostSeat = lobby.hostId;
-        const owner = hostIsPlayer && hostSeat ? ((await this.userOf(hostSeat)) ?? hostSeat) : ((await this.state.storage.get<string | null>(HOST_USER_KEY)) ?? null);
+        const owner = hostIsPlayer && hostSeat ? ((await this.seats.userOf(hostSeat)) ?? hostSeat) : ((await this.state.storage.get<string | null>(HOST_USER_KEY)) ?? null);
         // A brand-new room (no host and no owner yet) can be claimed by its first screen.
         const brandNew = !lobby.hostId && !lobby.ownerId;
         if (hostGone && (brandNew || (owner !== null && owner === att.userId))) {
@@ -373,7 +323,7 @@ export class Room {
     const actorId = att.screen ? (att.screenToken ?? null) : att.playerId;
     if (!actorId) return this.send(ws, { type: "error", message: "not_joined" });
     // SEC-017: a player removed mid-game may not act in that game, from their old socket or a watch socket.
-    if (msg.type === "action" && (await this.removedIds()).includes(actorId)) return this.send(ws, { type: "error", message: "not_allowed" });
+    if (msg.type === "action" && (await this.seats.removedIds()).includes(actorId)) return this.send(ws, { type: "error", message: "not_allowed" });
     const lobby = await this.load();
     // Only the screen that holds the host role runs the game; a screen that is not host cannot.
     const isHost = att.screen ? actorId === lobby.hostId : canHostCommand(lobby, actorId);
@@ -385,7 +335,7 @@ export class Room {
       if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
       await this.save(next);
       if (msg.command === "kick") {
-        await this.rememberRemoved(msg.playerId);
+        await this.seats.rememberRemoved(msg.playerId);
         for (const peer of this.state.getWebSockets()) {
           if ((peer.deserializeAttachment() as Attachment).playerId === msg.playerId) this.send(peer, { type: "kicked" });
         }
@@ -404,7 +354,7 @@ export class Room {
       const seen = adapter.usesSeen ? await this.runner.seenFor(lobby) : new Set<string>();
       const r = adapter.setup({ players, config: msg.config, rng: createRng(seed()), now: Date.now(), seen });
       if (!r.ok) return this.send(ws, { type: "error", message: r.error });
-      await this.state.storage.delete(REMOVED_KEY);
+      await this.seats.clearRemoved();
       await this.runner.saveGame(r.game);
       return this.broadcast();
     }
