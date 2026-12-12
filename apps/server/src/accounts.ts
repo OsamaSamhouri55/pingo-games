@@ -9,6 +9,16 @@ export interface AccountEnv { DB: D1Database; LIMITER: DurableObjectNamespace; S
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 
+// PERF-022: the daily cleanup removes expired sessions in batches, so one run is never one long write. A run deletes at most
+// batch x maxBatches rows; anything left is removed by the next run.
+export async function pruneExpiredSessions(env: { DB: D1Database }, nowSec: number, batch = 1000, maxBatches = 50): Promise<void> {
+  for (let i = 0; i < maxBatches; i++) {
+    await env.DB.prepare("DELETE FROM sessions WHERE token_hash IN (SELECT token_hash FROM sessions WHERE expires_at < ? LIMIT ?)").bind(nowSec, batch).run();
+    const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM sessions WHERE expires_at < ?").bind(nowSec).first<{ n: number }>();
+    if (!left || left.n === 0) return;
+  }
+}
+
 // Removes a few expired sessions and stale failed-sign-in rows. It runs on each sign-in, at most 50 rows per table,
 // so the tables cannot grow without bound (ARCH-013).
 async function pruneStale(env: AccountEnv): Promise<void> {
