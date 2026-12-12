@@ -33,6 +33,20 @@ cd apps/web
 npx wrangler pages deployment list --project-name pingo-web
 ```
 
+**Protocol order (OPS-028).** The web bundle and the Worker must agree on the room protocol. The bundle connects with
+`?v=N`, where N is `PROTOCOL_VERSION` in `packages/shared/src/light.ts` (2 at the time of writing). A Worker with a lower
+version closes sockets from a newer bundle with code 4426, and players see "outdated" until they reload. So:
+
+1. Find the protocol of the Worker you are rolling back to: `git show <commit>:packages/shared/src/light.ts | grep PROTOCOL_VERSION`.
+   The health endpoint also reports `protocol` for the running Worker.
+2. If that protocol is lower than the current one, roll back Pages first: promote the web deployment built from the same
+   commit. Then roll back the Worker. Pages first means a player who reloads gets a bundle the Worker understands.
+3. Check `https://pingoapp.me/api/health` shows the protocol you expect.
+
+Record the protocol number next to each known-good version in `docs/PROGRESS.md`. A rollback to a Worker older than
+this change still needs the order above: the server cannot accept protocol 1 and 2 until the build that has that change is
+live.
+
 **D1 (database).** Migrations have no automatic undo. Because of the expand-only rule, rolling back the code is enough
 after an expand-only migration: the old code still works. For a migration that rebuilds a table (see migration 0012), the
 undo is a second, reviewed migration. Before any rebuild, export the database:
