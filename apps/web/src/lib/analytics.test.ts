@@ -22,6 +22,11 @@ const store = new Map<string, string>();
   length: 0,
 } as unknown as Storage;
 
+// The SDK waits for the player's first interaction (PERF-020), so the tests need a window to receive one.
+const win = new EventTarget();
+(globalThis as unknown as { window: EventTarget }).window = win;
+const interact = () => win.dispatchEvent(new Event("pointerdown"));
+
 import { acceptAnalytics, analyticsConsent, declineAnalytics, setupAnalytics, track } from "./analytics";
 
 const settle = () => new Promise((r) => setTimeout(r, 30));
@@ -64,12 +69,18 @@ describe("analytics consent", () => {
     expect(hoisted.track).not.toHaveBeenCalled();
   });
 
-  it("a player who accepted earlier loads the SDK at startup", async () => {
+  it("a returning player who accepted loads the SDK on the first interaction, not at startup (PERF-020)", async () => {
     // A fresh module, as on a new page load (the earlier tests started the SDK in this one).
     vi.resetModules();
     const fresh = await import("./analytics");
     store.set("pingo.analytics", "yes");
     fresh.setupAnalytics("KEY");
+    await settle();
+    expect(hoisted.init).not.toHaveBeenCalled();
+    interact();
+    await settle();
+    expect(hoisted.init).toHaveBeenCalledTimes(1);
+    interact();
     await settle();
     expect(hoisted.init).toHaveBeenCalledTimes(1);
   });
@@ -82,6 +93,7 @@ describe("analytics identity", () => {
     const fresh = await import("./analytics");
     fresh.setupAnalytics("KEY");
     fresh.identify({ id: "acct-1", displayName: "Ali" });
+    interact();
     await settle();
     expect(hoisted.setUserId).toHaveBeenCalledWith("acct-1");
     expect(hoisted.setUserProperties).toHaveBeenLastCalledWith(expect.objectContaining({ props: { display_name: "Ali" } }));
@@ -95,6 +107,7 @@ describe("analytics identity", () => {
     const fresh = await import("./analytics");
     fresh.setupAnalytics("KEY");
     fresh.identify({ id: "acct-2", displayName: "Sara" });
+    interact();
     await settle();
     expect(hoisted.setUserId).toHaveBeenCalledWith("acct-2");
   });

@@ -1,6 +1,6 @@
 // Amplitude analytics, with the player's consent (ARCH/SEC-013, owner decision 4 Dec 2026: a consent banner before analytics).
 // Nothing is sent until the player accepts. A decline sends nothing. The SDK loads after the first paint (PERF-001),
-// and events sent while it loads are queued and sent in order.
+// and events sent while it loads are queued and sent in order. A returning player's SDK loads on their first tap or key press.
 
 type Props = Record<string, unknown>;
 type Queued = [string, Props | undefined];
@@ -21,16 +21,17 @@ export function analyticsConsent(): Consent {
   return v === "yes" || v === "no" ? v : null;
 }
 
-// Called once at startup. Loads the SDK only if the player accepted before.
+// Called once at startup. A player who accepted before gets the SDK on their first interaction (PERF-020).
 export function setupAnalytics(projectKey: string | undefined): void {
   key = projectKey;
   if (!key) console.error("[amplitude] VITE_AMPLITUDE_API_KEY is not set — no events will be sent");
-  if (analyticsConsent() === "yes") start();
+  if (analyticsConsent() === "yes") start(false);
 }
 
+// Accepting is itself an interaction, so the SDK loads now.
 export function acceptAnalytics(): void {
   localStorage.setItem(CONSENT_KEY, "yes");
-  start();
+  start(true);
 }
 
 export function declineAnalytics(): void {
@@ -39,7 +40,22 @@ export function declineAnalytics(): void {
   send = null;
 }
 
-function start(): void {
+// The first tap, click or key press after start. Until then the SDK is not requested, so it adds nothing to the first load.
+const FIRST_INTERACTION = ["pointerdown", "keydown", "touchstart"] as const;
+function whenFirstInteraction(run: () => void): void {
+  if (typeof window === "undefined") return;
+  let fired = false;
+  const go = () => {
+    if (fired) return;
+    fired = true;
+    for (const e of FIRST_INTERACTION) window.removeEventListener(e, go, true);
+    run();
+  };
+  for (const e of FIRST_INTERACTION) window.addEventListener(e, go, { capture: true, passive: true });
+}
+
+// `now` is true when the player has just accepted, which is itself an interaction.
+function start(now: boolean): void {
   if (!key || started) return;
   started = true;
   const load = () =>
@@ -73,8 +89,8 @@ function start(): void {
       if (identity) applyIdentity(identity);
       for (const [name, props] of queue.splice(0)) send(name, props);
     });
-  if (typeof window !== "undefined" && "requestIdleCallback" in window) window.requestIdleCallback(() => void load());
-  else setTimeout(() => void load(), 1);
+  if (now) void load();
+  else whenFirstInteraction(() => void load());
 }
 
 // Sets who is signed in: the player after sign-in or on a restored session, nobody after sign-out. If the SDK has
