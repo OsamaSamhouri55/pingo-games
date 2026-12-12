@@ -51,3 +51,12 @@ describe("architecture rules (ARCH-034)", () => {
     expect(bad).toEqual([]);
   });
 });
+
+// ARCH-002 (ADR 0003, step 1): the Room does not branch on a game id. A game declares what it needs on its adapter.
+describe("the Room has no per-game branches (ARCH-002)", () => {
+  it("room.ts does not compare the game id to a literal", () => {
+    const room = readFileSync(join(__dirname, "room.ts"), "utf8");
+    expect(room).not.toMatch(/game\.id === "/);
+    expect(room).not.toMatch(/msg\.game === "/);
+  });
+});
