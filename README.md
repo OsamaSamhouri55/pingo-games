@@ -22,7 +22,7 @@ Word chain, Secret Hitler, Mafia (human and app narrator), The Scale (المقي
 - Five failed sign-ins for a username or an IP within 15 minutes are refused for the rest of that window.
 - Finished games are saved per logged-in player, and the questions and words they saw are remembered so they don't repeat.
 - Google sign-in needs the Worker secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `PUBLIC_ORIGIN`.
-- Unlocking a locked username (owner) needs the Worker secret `ADMIN_PIN`: `npx wrangler secret put ADMIN_PIN`. Then `POST /api/admin/unlock` with `{"username","pin"}` clears the lock. Without it the endpoint answers 503.
+- Unlocking a locked username (owner) needs the Worker secret `ADMIN_PIN`: `npx wrangler secret put ADMIN_PIN`. Then `POST /api/admin/unlock` with `{"username","pin"}` clears the lock. Without it the endpoint answers 503. The PIN must be at least 10 characters; a shorter one answers 503 `admin_pin_too_short`. Wrong PINs are limited per address (5 per 10 minutes) and across all addresses (50 per hour).
 
 ## Run locally
 ```sh

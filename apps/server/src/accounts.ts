@@ -1,8 +1,13 @@
 import { MAX_NAME } from "@pingo/shared";
-import { ADMIN_PIN_LIMIT, clearFailures, isLocked, lockSince, reserveAttempt, resetLock, SIGN_IN, SIGN_IN_USERNAME, SIGN_UP_PER_ADDRESS } from "./login-limiter";
+import { ADMIN_PIN_GLOBAL_LIMIT, ADMIN_PIN_LIMIT, clearFailures, isLocked, lockSince, reserveAttempt, resetLock, SIGN_IN, SIGN_IN_USERNAME, SIGN_UP_PER_ADDRESS } from "./login-limiter";
 import { clearCookie, hashPassword, hashToken, newSessionToken, normaliseUsername, sessionCookie, SESSION_DAYS, tokenFromCookie, validPassword, validUsername, verifyPassword } from "./auth";
 
 // Account routes: /api/auth/*. Passwords are hashed; sessions are HTTP-only cookies whose tokens are stored hashed.
+
+// SEC-021: the owner PIN needs at least this many characters before unlock works.
+const ADMIN_PIN_MIN_LENGTH = 10;
+// SEC-021: the key that counts wrong owner PINs from every address together.
+const ADMIN_ALL_KEY = "adm:all";
 
 export interface AccountEnv { DB: D1Database; LIMITER: DurableObjectNamespace; SIGNUP_PER_ADDRESS_PER_HOUR?: string; ROOM?: DurableObjectNamespace; ADMIN_PIN?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string }
 
@@ -89,12 +94,20 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   // Wrong PINs count against the caller's IP with the same limit as sign-ins, so the PIN cannot be guessed.
   if (url.pathname === "/api/admin/unlock" && request.method === "POST") {
     if (!env.ADMIN_PIN) return json({ error: "admin_not_configured" }, 503);
+    // SEC-021: a short PIN can be guessed across addresses, so unlock stays off until the secret has at least 10 characters.
+    if (env.ADMIN_PIN.length < ADMIN_PIN_MIN_LENGTH) return json({ error: "admin_pin_too_short" }, 503);
     const adminKeys = [`adm:ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`];
     // BIZ-020 (PLAN section 4): 5 wrong PINs from one address lock it for 10 minutes. A correct PIN is never counted.
-    if (await isLocked(env, adminKeys, ADMIN_PIN_LIMIT)) return json({ error: "too_many_attempts" }, 429);
+    // SEC-021: the same wrong PINs also count across all addresses, with a higher limit.
+    if (await isLocked(env, adminKeys, ADMIN_PIN_LIMIT) || (await isLocked(env, [ADMIN_ALL_KEY], ADMIN_PIN_GLOBAL_LIMIT))) {
+      return json({ error: "too_many_attempts" }, 429);
+    }
     const body = (await request.json().catch(() => null)) as { username?: string; pin?: string } | null;
     if (!body?.pin || !sameText(body.pin, env.ADMIN_PIN)) {
-      if (!(await reserveAttempt(env, adminKeys, ADMIN_PIN_LIMIT))) return json({ error: "too_many_attempts" }, 429);
+      // Both counters are updated even when one is over its limit, so neither drifts from the real count.
+      const addressOk = await reserveAttempt(env, adminKeys, ADMIN_PIN_LIMIT);
+      const allOk = await reserveAttempt(env, [ADMIN_ALL_KEY], ADMIN_PIN_GLOBAL_LIMIT);
+      if (!addressOk || !allOk) return json({ error: "too_many_attempts" }, 429);
       return json({ error: "wrong_pin" }, 403);
     }
     const username = (body.username ?? "").trim().toLowerCase();

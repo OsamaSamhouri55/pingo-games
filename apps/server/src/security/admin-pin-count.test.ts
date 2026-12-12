@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { fakeLimiter } from "./limiter-fake";
 import { handleAccount } from "../accounts";
 
-const PIN = "4321";
+const PIN = "owner-pin-2026"; // SEC-021: at least 10 characters
 const ip = "203.0.113.9";
 
 function unlock(env: unknown, pin: string) {
