@@ -143,3 +143,19 @@ Result: the restore took 3 seconds on the staging database and the test row was 
 - **RPO** (data you can lose): 24 hours. Owner decision (4 Dec 2026).
 - **RTO** (time to get back up): 4 hours. Owner decision (4 Dec 2026).
 - **Weekly export:** `.github/workflows/export.yml` runs every Sunday at 03:00 UTC and saves the production database as a private artifact that expires after 90 days. The export contains personal data. Only people with write access to the repository can download it (currently the owner only).
+
+## Alerting (OPS-029)
+
+What alerts the owner today:
+
+- **Uptime:** `.github/workflows/uptime.yml` calls `/api/health` once an hour. A failed run emails the repository owner. The health check covers D1 and the Room, so a broken database or Room shows up as a failure.
+- **Weekly export:** `.github/workflows/export.yml` fails the run if the export fails, which also emails the owner.
+
+What does not alert:
+
+- **Error rate and latency** on the Worker. Cloudflare's error-rate alerts are not available on the Free plan (checked 12 Dec 2026, from Cloudflare's public docs). Free accounts get email and webhook notifications. Errors show in Workers Logs for 7 days, and nothing watches them.
+- **Worker CPU limit** (10 ms per request on Free). Errors show only in Workers Logs. See PERF-012.
+- **Backups.** The weekly export is not checked for size or age. See OPS-004.
+- **Front-end crashes.** The web app has no error reporting.
+
+Owner action: open the Cloudflare dashboard, go to Notifications, and check which alert types your account can create on the Free plan. Enable the ones that match a row above. Record the result in this section and name who gets each alert. If a row has no alert, check Workers Logs by hand after each deploy and at least once a week.
