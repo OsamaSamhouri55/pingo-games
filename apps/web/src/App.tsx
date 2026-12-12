@@ -12,9 +12,10 @@ import { HostScreen } from "./screens/host";
 import { JoinCode, JoinScreen } from "./screens/join";
 
 export function App() {
-  const [lang, toggle] = useLang();
-  const t = STRINGS[lang];
   const path = usePath();
+  // The privacy pages are written in the language of their URL, so the document's lang and dir follow it.
+  const [lang, toggle] = useLang(path === "/privacy" ? "ar" : path === "/en/privacy" ? "en" : null);
+  const t = STRINGS[lang];
   const [me, setMe] = useState<"loading" | "out" | { id: string; displayName: string }>("loading");
   useEffect(() => {
     fetch("/api/auth/me", { credentials: "same-origin" })
