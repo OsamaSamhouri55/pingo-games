@@ -1,7 +1,7 @@
 import { PROTOCOL_VERSION, RoomCode } from "@pingo/shared";
 export { Room } from "./room";
 export { LoginLimiter } from "./login-limiter";
-import { currentUser, handleAccount } from "./accounts";
+import { currentUser, handleAccount, pruneExpiredSessions } from "./accounts";
 import { reserveAttempt } from "./login-limiter";
 
 export interface Env {
@@ -115,6 +115,6 @@ export default {
 
   // Daily cleanup (OPS-009): sessions past their expiry are deleted, so they do not pile up when nobody signs in.
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
-    await env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(Math.floor(Date.now() / 1000)).run();
+    await pruneExpiredSessions(env, Math.floor(Date.now() / 1000));
   },
 } satisfies ExportedHandler<Env>;
