@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act, checkClue, hostView, parseConfig, playerView, setup, SIZE, wordKey, WORDS, type CipherState, type Key } from "./index";
+import { act, checkClue, hostView, parseConfig, playerView, setup, SIZE, wordKey, WORDS, WORDS_EN, type CipherState, type Key } from "./index";
 
 const players = ["a", "b", "c", "d", "e", "f"].map((id) => ({ id, name: id.toUpperCase() }));
 function start(seed = 5, config = parseConfig({})): CipherState {
@@ -160,5 +160,26 @@ describe("hidden information (leak test)", () => {
     let s = clue(start(), 2);
     s = act(s, operative(s, s.turn), false, "guess", { cell: cellsOf(s, "x")[0] })!;
     expect(hostView(s).key).toEqual(s.key);
+  });
+});
+
+describe("English words (A11Y-031)", () => {
+  it("the English list lines up with the Arabic one and the board carries both", () => {
+    expect(WORDS_EN.length).toBe(WORDS.length);
+    for (const seed of [1, 2, 3]) {
+      const s = start(seed);
+      expect(s.wordsEn.length).toBe(SIZE);
+      s.words.forEach((w, i) => expect(WORDS_EN[WORDS.indexOf(w)]).toBe(s.wordsEn[i]));
+    }
+  });
+  it("a clue that is an English board word is refused", () => {
+    const s = start(4);
+    const r = act(s, spy(s, s.turn), false, "clue", { word: s.wordsEn[0], n: 1 }, { now: 2000 })!;
+    expect(r.rejected).toEqual({ team: s.turn, error: "on_board" });
+  });
+  it("the English words reach both views; the key stays hidden from operatives", () => {
+    const s = start(5);
+    expect(hostView(s).wordsEn).toEqual(s.wordsEn);
+    expect(playerView(s, operative(s, s.turn)).wordsEn).toEqual(s.wordsEn);
   });
 });

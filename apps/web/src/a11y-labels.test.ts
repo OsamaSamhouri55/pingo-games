@@ -48,6 +48,15 @@ describe("cipher cards say their key in words (A11Y-012)", () => {
   });
 });
 
+describe("the cipher board follows the reader's language (A11Y-031)", () => {
+  it("the grid picks the English words and direction for English readers, and is not forced to RTL", () => {
+    const c = src("cipher.tsx");
+    expect(c).toMatch(/const list = lang === "en" \? v\.wordsEn : v\.words;/);
+    expect(c).toMatch(/dir=\{lang === "en" \? "ltr" : "rtl"\}/);
+    expect(c).not.toMatch(/className=\{`cp-grid \$\{big \? "big" : ""\}`\} dir="rtl"/);
+  });
+});
+
 describe("Letters board squares are named and at least 26 px (A11Y-007)", () => {
   it("every square button has an aria-label with its row, column and letter or empty", () => {
     const text = src("letters.tsx");
