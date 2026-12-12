@@ -35,7 +35,7 @@ Status: proposed (12 Dec 2026). Covers ARCH-002. ARCH-018 is deferred, see below
 |---|---|---|---|
 | 1 | `needs` field and dictionary loading in the Room; delete the `letters` branch | S | `letters` plays as before; `room.test.ts` and `arch-room.test.ts` pass unchanged |
 | 2 | Extract `game-runner.ts` (load, act, save, finish, deadlines); no behaviour change | M | Room tests pass unchanged; the file has no direct storage calls outside the runner |
-| 3 | Extract `socket.ts` (attach, close, versions, broadcast) | M | `room-broadcast.test.ts`, `room-intents.test.ts`, and the protocol tests pass unchanged |
+| 3 | Extract `socket.ts`: accepting and refusing sockets, the attachment, frame sending, and the online check. Views and broadcast stay in the Room, because the room tests call `viewFor` and `broadcast` directly | M | `room-broadcast.test.ts`, `room-intents.test.ts`, and the protocol tests pass unchanged |
 | 4 | Extract `lobby.ts` (members, seats, host, kicks, removed ids) | M | `sec-017-kicked-player.test.ts` and the seat tests pass unchanged |
 | 5 | Architecture guard: the Room may import the three modules and the registry, and no game package may import `apps/server` | S | `architecture-rules.test.ts` fails on a bad import |
 

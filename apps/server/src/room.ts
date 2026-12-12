@@ -1,5 +1,5 @@
 import { hashToken } from "./auth";
-import { ClientMessage, GAME_MANIFEST, PROTOCOL_VERSION, RELOAD_CLOSE_CODE, type ServerMessage } from "@pingo/shared";
+import { ClientMessage, GAME_MANIFEST, PROTOCOL_VERSION, type ServerMessage } from "@pingo/shared";
 import type { GameView } from "@pingo/shared";
 import { drawingFrame } from "@pingo/game-drawing/delta";
 import type { Stroke } from "@pingo/game-drawing";
@@ -21,6 +21,7 @@ function loadWordText(origin: string): Promise<string> {
   return wordText;
 }
 import { GameRunner } from "./game-runner";
+import { acceptSocket, isConnected as isSocketConnected, refuseNewerClient, send as sendMsg, sendFrame as sendRaw, type Attachment } from "./socket";
 import { FINISH_RETRY_MS, LAST_ACTIVE_KEY } from "./room-keys";
 
 // One Durable Object per room (WebSocket Hibernation API). The server is the referee:
@@ -28,10 +29,7 @@ import { FINISH_RETRY_MS, LAST_ACTIVE_KEY } from "./room-keys";
 const LOBBY_KEY = "lobby";
 // SEC-017: ids the host removed. The running game still holds them, so they may not act until they join again or the game ends.
 const REMOVED_KEY = "removed";
-const OPEN = 1; // WebSocket.readyState OPEN
 
-// drawSeq: the last drawing stroke this socket was sent (PERF-004). Absent until a drawing is sent.
-interface Attachment { playerId: string | null; screen?: boolean; userId?: string | null; screenToken?: string | null; proto?: number; drawSeq?: number }
 // Account that holds the host screen, so only that account can take the host role back (SEC-001).
 const HOST_USER_KEY = "hostUserId";
 
@@ -135,12 +133,7 @@ export class Room {
   // Is this id connected on any socket other than `except`? A phone that reconnects can have
   // its old socket close after the new one joined; that must not mark it offline.
   private isConnected(id: string | null, except?: WebSocket): boolean {
-    if (!id) return false;
-    return this.state.getWebSockets().some((peer) => {
-      if (peer === except || peer.readyState !== OPEN) return false;
-      const a = peer.deserializeAttachment() as Attachment | null;
-      return a?.playerId === id || (!!a?.screen && a.screenToken === id);
-    });
+    return isSocketConnected(this.state, id, except);
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -173,22 +166,11 @@ export class Room {
     }
     if (request.headers.get("Upgrade") !== "websocket") return Response.json({ error: "expected_websocket" }, { status: 426 });
     const clientProto = Number(request.headers.get("x-protocol") ?? 1);
-    if (clientProto > PROTOCOL_VERSION) {
-      // OPS-005: this client is newer than the server. Accept, then close with 4426 so the client reloads for the new Worker.
-      const refused = new WebSocketPair();
-      const [refusedClient, refusedServer] = Object.values(refused);
-      refusedServer.accept();
-      refusedServer.close(RELOAD_CLOSE_CODE, "reload_required");
-      return new Response(null, { status: 101, webSocket: refusedClient });
-    }
+    if (clientProto > PROTOCOL_VERSION) return refuseNewerClient();
     this.roomCode = request.headers.get("x-room-code") ?? this.roomCode;
     await this.expireIfIdle();
     await this.load();
-    const pair = new WebSocketPair();
-    const [client, server] = Object.values(pair);
-    this.state.acceptWebSocket(server);
-    server.serializeAttachment({ playerId: null, userId: request.headers.get("x-user-id"), proto: Number(request.headers.get("x-protocol") ?? 1) } satisfies Attachment);
-    return new Response(null, { status: 101, webSocket: client });
+    return acceptSocket(this.state, request);
   }
 
   // Removes an account's player and closes its sockets. The room keeps its game state; see the report for the open part.
@@ -215,11 +197,11 @@ export class Room {
   }
 
   private send(ws: WebSocket, msg: ServerMessage) {
-    this.sendFrame(ws, JSON.stringify(msg));
+    sendMsg(ws, msg);
   }
 
   private sendFrame(ws: WebSocket, frame: string) {
-    try { ws.send(frame); } catch { /* socket closing */ }
+    sendRaw(ws, frame);
   }
 
   // Built per connection: hidden information only goes to sockets allowed to see it.
