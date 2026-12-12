@@ -1,8 +1,15 @@
-/* Top bar on phones (redesign, page 01): the account pill shows the avatar letter only. The name stays for screen
-   readers (visually hidden, not removed). */
+/* Top bar in a narrow column (phones, and the 520px player column on any screen): the connection status shows only its
+   dot, the account shows only its avatar letter, and the controls take their own row. The text stays for screen readers
+   (visually hidden, not removed). Wide screens, including the TV, keep the full labels. */
+.topbar { container-type: inline-size; }
 .session-avatar { display: none; }
-@media (max-width: 480px) {
+.topbar .status-text, .topbar .session-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@container (max-width: 560px) {
+  .topbar .status { width: 48px; padding: 0; justify-content: center; }
   .topbar .session { gap: 8px; }
-  .topbar .session-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .topbar .session-avatar { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); font-weight: 800; }
+  /* One flow for the bar: brand, status, theme and language share the first row; the account pill goes to the next row when it does not fit. */
+  .topbar { gap: 8px; }
+  .topbar .topbar-controls { display: contents; }
+  .topbar .session { order: 1; }
 }
