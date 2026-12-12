@@ -27,7 +27,7 @@ describe("operations batch", () => {
   });
 
   it("the health check answers 200 when D1 works", async () => {
-    const res = await worker.fetch(new Request("https://pingoapp.me/api/health"), { DB: d1(openDb(files)) } as never);
+    const res = await worker.fetch(new Request("https://pingoapp.me/api/health"), { DB: d1(openDb(files)), ROOM: { idFromName: (n: string) => n, get: () => ({ fetch: async () => Response.json({ ok: true }) }) } } as never);
     expect(res.status).toBe(200);
     expect(((await res.json()) as { ok: boolean }).ok).toBe(true);
   });
