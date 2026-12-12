@@ -11,13 +11,16 @@ export type LobbyMsg = Extract<ServerMessage, { type: "lobby" }>;
 export type Strings = (typeof STRINGS)[Lang];
 
 // ---------- language ----------
-export function useLang(): [Lang, () => void] {
+// `forced` is the language a public page is written in (its URL decides it). It wins over the stored choice for the
+// document's lang and dir, so this hook's effect does not overwrite the page's own values.
+export function useLang(forced?: Lang | null): [Lang, () => void] {
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("pingo.lang") as Lang) || "ar");
   useEffect(() => {
     localStorage.setItem("pingo.lang", lang);
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-  }, [lang]);
+    const shown = forced ?? lang;
+    document.documentElement.lang = shown;
+    document.documentElement.dir = shown === "ar" ? "rtl" : "ltr";
+  }, [lang, forced]);
   return [lang, () => setLang((l) => (l === "ar" ? "en" : "ar"))];
 }
 
