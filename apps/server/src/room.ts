@@ -1,12 +1,12 @@
 import { hashToken } from "./auth";
-import { ClientMessage, GAME_MANIFEST, PROTOCOL_VERSION, RELOAD_CLOSE_CODE, standings, type ServerMessage } from "@pingo/shared";
+import { ClientMessage, GAME_MANIFEST, PROTOCOL_VERSION, RELOAD_CLOSE_CODE, type ServerMessage } from "@pingo/shared";
 import type { GameView } from "@pingo/shared";
 import { drawingFrame } from "@pingo/game-drawing/delta";
 import type { Stroke } from "@pingo/game-drawing";
 import {
   canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, ROOM_TTL_MS, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
-import { actOn, adapterFor, warmGame, deadlineOfGame, hostViewOf, isDoneGame, letterWordsFrom, playerViewOf, REGISTRY, usedKeysOfGame, type Game } from "./games";
+import { actOn, adapterFor, warmGame, deadlineOfGame, hostViewOf, isDoneGame, letterWordsFrom, playerViewOf, REGISTRY, type Game } from "./games";
 
 // Letters checks words against the full list, a public file on the site (apps/web/public/dictionary.txt). It is fetched
 // once per isolate and kept (ARCH-024); it is not part of the Worker bundle. Other games check no words.
@@ -20,24 +20,14 @@ function loadWordText(origin: string): Promise<string> {
   }
   return wordText;
 }
-import { loadSeen, recordSeen } from "./seen";
+import { GameRunner } from "./game-runner";
+import { FINISH_RETRY_MS, LAST_ACTIVE_KEY } from "./room-keys";
 
 // One Durable Object per room (WebSocket Hibernation API). The server is the referee:
 // lobby and game state are saved after every change, and every socket gets only its own view.
 const LOBBY_KEY = "lobby";
-const GAME_KEY = "game";
 // SEC-017: ids the host removed. The running game still holds them, so they may not act until they join again or the game ends.
 const REMOVED_KEY = "removed";
-// ARCH-019: a finished game whose history write failed is retried by the alarm after this many milliseconds.
-const FINISH_PENDING_KEY = "finishPending";
-const FINISH_RETRY_MS = 5000;
-// The history write of a finished game, stored before it runs, so a failed write can be retried without the game (OPS-010).
-const FINISH_PLAN_KEY = "finishPlan";
-interface FinishPlan {
-  historyId: string; gameId: string; roomCode: string; playersJson: string; endedAt: number; standingsJson: string | null;
-  seats: { seat: number; name: string; userId: string | null }[]; accounts: string[]; keys: string[];
-}
-const LAST_ACTIVE_KEY = "lastActive";
 const OPEN = 1; // WebSocket.readyState OPEN
 
 // drawSeq: the last drawing stroke this socket was sent (PERF-004). Absent until a drawing is sent.
@@ -52,21 +42,30 @@ function seed(): number {
 export class Room {
   private roomCode = "";
   private lobby: Lobby | null = null;
-  private game: Game | null | undefined = undefined;
+  private runner: GameRunner;
 
   constructor(private state: DurableObjectState, private env: { DB: D1Database; PUBLIC_ORIGIN?: string }) {
+    this.runner = new GameRunner(state, env, {
+      lobby: () => this.load(),
+      userOf: (playerId) => this.userOf(playerId),
+      armAlarm: () => this.armAlarm(),
+      gameCleared: async () => { await this.state.storage.delete(REMOVED_KEY); },
+    });
     // Heartbeats are answered by the runtime without waking the room (keeps idle rooms free).
     this.state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"ping"}', '{"type":"pong"}'));
+  }
+
+  // The game goes through the runner. These two delegates stay on the Room because the room tests call them directly.
+  private loadGame() {
+    return this.runner.loadGame();
+  }
+  private saveGame(game: Game | null) {
+    return this.runner.saveGame(game);
   }
 
   private async load(): Promise<Lobby> {
     if (!this.lobby) this.lobby = (await this.state.storage.get<Lobby>(LOBBY_KEY)) ?? createLobby(this.roomCode);
     return this.lobby;
-  }
-  private async loadGame(): Promise<Game | null> {
-    if (this.game === undefined) this.game = (await this.state.storage.get<Game>(GAME_KEY)) ?? null;
-    await warmGame(this.game?.id);
-    return this.game;
   }
   private async save(lobby: Lobby) {
     this.lobby = lobby;
@@ -74,71 +73,6 @@ export class Room {
     // The idle check needs an alarm even when no game is running (PERF-016).
     await this.armAlarm();
   }
-  // Every change to the game goes through here, so the finish write happens on the change that ends the game (ARCH-019).
-  private async saveGame(game: Game | null) {
-    // A new game may be saved when it ends, so an old "finished" flag must go. Read first: the flag is only set once a game
-    // has finished, so most saves skip the delete write (PERF-015). A pending history plan is kept (OPS-010).
-    if (game && (await this.state.storage.get("finished")) !== undefined) await this.state.storage.delete("finished");
-    this.game = game;
-    if (game) await this.state.storage.put({ [GAME_KEY]: game, [LAST_ACTIVE_KEY]: Date.now() });
-    else await this.state.storage.delete(GAME_KEY);
-    // SEC-017: removals last only as long as the game they were made in.
-    if (!game) await this.state.storage.delete(REMOVED_KEY);
-    await this.scheduleTimer(game);
-    await this.finishGame();
-  }
-
-  // Writes the finished game's history (once). The history write is kept as a plan before it runs, so a failed write is
-  // retried from the plan (OPS-010), even after a new game has started. Failures are retried by the alarm (ARCH-005, ARCH-019).
-  private async finishGame(): Promise<void> {
-    try {
-      // A plan from an earlier failed write goes first. It needs no game state, so the game may have changed since.
-      const game = await this.loadGame();
-      const pending = await this.state.storage.get<FinishPlan>(FINISH_PLAN_KEY);
-      if (pending) {
-        await this.writeFinish(pending);
-        await this.state.storage.delete(FINISH_PLAN_KEY);
-        // The plan is this game's history: it is now written, so the game is finished and must not be written again.
-        if (game && pending.gameId === game.id) await this.state.storage.put("finished", true);
-      }
-      if (game && isDoneGame(game) && !(await this.state.storage.get<boolean>("finished"))) {
-        const lobby = await this.load();
-        if (lobby.players.length === 0) await this.state.storage.put("finished", true);
-        else {
-          const plan = await this.buildFinish(lobby, game);
-          await this.state.storage.put(FINISH_PLAN_KEY, plan);
-          await this.writeFinish(plan);
-          await this.state.storage.delete(FINISH_PLAN_KEY);
-          await this.state.storage.put("finished", true);
-        }
-      }
-      await this.state.storage.delete(FINISH_PENDING_KEY);
-    } catch (e) {
-      console.error("saving the finished game failed; will retry", e);
-      await this.state.storage.put(FINISH_PENDING_KEY, true);
-      await this.state.storage.setAlarm(Date.now() + FINISH_RETRY_MS);
-    }
-  }
-
-  // Writes a stored plan. Every write repeats safely: ON CONFLICT DO NOTHING, INSERT OR IGNORE and an upsert.
-  private async writeFinish(plan: FinishPlan): Promise<void> {
-    await this.env.DB.prepare("INSERT INTO saved_games (id, game, room_code, players_json, ended_at, standings_json) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING")
-      .bind(plan.historyId, plan.gameId, plan.roomCode, plan.playersJson, plan.endedAt, plan.standingsJson).run();
-    if (plan.seats.length > 0) {
-      await this.env.DB.batch(plan.seats.map((s) =>
-        this.env.DB.prepare("INSERT OR IGNORE INTO saved_game_players (saved_game_id, seat, name, user_id) VALUES (?, ?, ?, ?)")
-          .bind(plan.historyId, s.seat, s.name, s.userId)));
-    }
-    // One row per player per game (ARCH-008): the keys are added to what that player has seen.
-    await recordSeen(this.env.DB, plan.accounts, plan.gameId, plan.keys);
-  }
-
-  // The room has one alarm (ARCH-020). It wakes at the earliest of: the running round's deadline, a retry of a failed
-  // history write, or the idle check (PERF-016). A room with none of these has no alarm.
-  private async scheduleTimer(_game: Game | null): Promise<void> {
-    await this.armAlarm();
-  }
-
   // Sets the one alarm for the next thing the room has to do.
   // `allowOverdue`: a deadline already past still wakes the room at once. The alarm handler passes false, because a
   // timeout it has just refused would otherwise wake the room again at once, forever.
@@ -148,10 +82,10 @@ export class Room {
     const last = (await this.state.storage.get<number>(LAST_ACTIVE_KEY)) ?? now;
     const idleAt = last + ROOM_TTL_MS;
     const wakes = [idleAt];
-    const game = await this.loadGame();
+    const game = await this.runner.loadGame();
     const roundAt = game ? deadlineOfGame(game) : null;
     if (roundAt !== null && (allowOverdue || roundAt > now)) wakes.push(roundAt);
-    if (await this.state.storage.get<boolean>(FINISH_PENDING_KEY)) wakes.push(now + FINISH_RETRY_MS);
+    if (await this.runner.finishPending()) wakes.push(now + FINISH_RETRY_MS);
     await this.state.storage.setAlarm(Math.min(...wakes));
   }
 
@@ -170,15 +104,15 @@ export class Room {
   // The game's own clock check decides whether the timeout is valid; a refused timeout starts no new timer.
   private async runDueWork(): Promise<void> {
     // A finished game's history write failed: retry it. A finished game has no round timer, so nothing else waits on this alarm.
-    if (await this.state.storage.get<boolean>(FINISH_PENDING_KEY)) { await this.finishGame(); return; }
-    const game = await this.loadGame();
+    if (await this.runner.finishPending()) { await this.runner.finishGame(); return; }
+    const game = await this.runner.loadGame();
     if (!game) return;
     const at = deadlineOfGame(game);
     if (at === null || Date.now() < at) return;
     const lobby = await this.load();
     const next = actOn(game, { dictionary: NO_WORDS, actorId: lobby.hostId ?? "", isHost: true, action: "timeout", payload: undefined, now: Date.now(), rng: () => createRng(seed()) });
     if (!next) return;
-    await this.saveGame(next);
+    await this.runner.saveGame(next);
     await this.broadcast();
   }
 
@@ -194,7 +128,7 @@ export class Room {
     try { await this.env.DB.prepare("DELETE FROM room_members WHERE room_code = ?").bind(this.roomCode).run(); } catch { /* table not migrated yet */ }
     await this.state.storage.deleteAll();
     this.lobby = null;
-    this.game = undefined;
+    this.runner.reset();
     for (const ws of this.state.getWebSockets()) ws.close(4000, "room_closed");
   }
 
@@ -266,8 +200,8 @@ export class Room {
     if (seat) { delete map[userId]; await this.state.storage.put("seats", map); }
     // A game in progress ends when a seated player deletes their account: it cannot go on without them, and it keeps
     // no part of them (OPS-008). The game is not saved to history, as with the host's end-game.
-    const endedGame = !!seat && !!(await this.loadGame());
-    if (endedGame) await this.saveGame(null);
+    const endedGame = !!seat && !!(await this.runner.loadGame());
+    if (endedGame) await this.runner.saveGame(null);
     const changed = next !== lobby || endedGame;
     if (changed) await this.save(next);
     for (const peer of this.state.getWebSockets()) {
@@ -296,53 +230,6 @@ export class Room {
     // LEAD-001 / ARCH-004: the host view goes only to the screen that holds the host token. Other screens get nothing.
     if (att.screen) return att.screenToken !== undefined && att.screenToken === hostToken ? hostViewOf(game) : null;
     return playerViewOf(game, att.playerId!);
-  }
-
-  // Builds the history plan for a finished game: each seat's account (ARCH-017), the standings, and the questions
-  // used. Those are read once and stored, so a retry does not depend on the game still being the current one.
-  private async buildFinish(lobby: Lobby, game: Game): Promise<FinishPlan> {
-    const accountOf = new Map<string, string>();
-    for (const p of lobby.players) { const u = await this.userOf(p.playerId); if (u) accountOf.set(p.playerId, u); }
-    const accounts = [...new Set(accountOf.values())];
-    const loggedIn = new Set<string>();
-    for (let i = 0; i < accounts.length; i += 90) {
-      const part = accounts.slice(i, i + 90);
-      const { results } = await this.env.DB.prepare(`SELECT id FROM users WHERE id IN (${part.map(() => "?").join(",")})`).bind(...part).all<{ id: string }>();
-      for (const r of results) loggedIn.add(r.id);
-    }
-    const kept = (playerId: string) => { const u = accountOf.get(playerId); return u && loggedIn.has(u) ? u : null; };
-    // Standings are computed inside the Room, not sent to a socket, so they read the host view directly.
-    const rows = standings(game ? hostViewOf(game) : null);
-    return {
-      historyId: crypto.randomUUID(),
-      gameId: game.id,
-      roomCode: lobby.roomCode,
-      playersJson: JSON.stringify(lobby.players.map((p) => ({ name: p.name, userId: kept(p.playerId) }))),
-      endedAt: Date.now(),
-      standingsJson: rows ? JSON.stringify(rows) : null,
-      seats: lobby.players.map((p, seat) => ({ seat, name: p.name, userId: kept(p.playerId) })),
-      accounts: [...loggedIn],
-      keys: loggedIn.size > 0 ? this.usedKeysOf(game) : [],
-    };
-  }
-
-  // Keys of the questions, words, cards, prompts, lists and items a finished game used (stored as "seen" per player).
-  // A game ended early by the host: the questions it used are recorded for each signed-in player, as a finished game records them.
-  private async markSeenEarly(game: Game): Promise<void> {
-    try {
-      const keys = this.usedKeysOf(game);
-      if (keys.length === 0) return;
-      const lobby = await this.load();
-      const users = await Promise.all(lobby.players.map((p) => this.userOf(p.playerId)));
-      const accounts = [...new Set(users.filter((u): u is string => !!u))];
-      await recordSeen(this.env.DB, accounts, game.id, keys);
-    } catch (e) {
-      console.error("marking the questions seen failed", e);
-    }
-  }
-
-  private usedKeysOf(game: Game): string[] {
-    return usedKeysOfGame(game);
   }
 
   // Question ids this lobby's logged-in players have already seen.
@@ -383,11 +270,6 @@ export class Room {
     return Object.keys(map).find((u) => map[u] === playerId) ?? null;
   }
 
-  private async seenFor(lobby: Lobby): Promise<Set<string>> {
-    const users = await Promise.all(lobby.players.map((p) => this.userOf(p.playerId)));
-    return loadSeen(this.env.DB, users.filter((u): u is string => !!u));
-  }
-
   private async removedIds(): Promise<string[]> {
     return (await this.state.storage.get<string[]>(REMOVED_KEY)) ?? [];
   }
@@ -403,7 +285,7 @@ export class Room {
 
   private async broadcast() {
     const lobby = await this.load();
-    const game = await this.loadGame();
+    const game = await this.runner.loadGame();
     // A TV's host token is a secret: only the TV that holds it sees it. Everyone else gets the host's player id, if any.
     const playerHost = lobby.players.some((p) => p.playerId === lobby.hostId) ? lobby.hostId : null;
     const lobbyFrames = new Map<string, string>();
@@ -537,25 +419,25 @@ export class Room {
       await warmGame(msg.game);
       const adapter = REGISTRY[msg.game];
       // Only games whose setup reads the seen set load it (no D1 read for the others).
-      const seen = adapter.usesSeen ? await this.seenFor(lobby) : new Set<string>();
+      const seen = adapter.usesSeen ? await this.runner.seenFor(lobby) : new Set<string>();
       const r = adapter.setup({ players, config: msg.config, rng: createRng(seed()), now: Date.now(), seen });
       if (!r.ok) return this.send(ws, { type: "error", message: r.error });
       await this.state.storage.delete(REMOVED_KEY);
-      await this.saveGame(r.game);
+      await this.runner.saveGame(r.game);
       return this.broadcast();
     }
 
     if (msg.type === "endGame") {
       if (!isHost) return this.send(ws, { type: "error", message: "not_allowed" });
       // Questions used before the host ends the game are marked seen, as when a game finishes (BIZ-016).
-      const running = await this.loadGame();
-      if (running && !isDoneGame(running)) await this.markSeenEarly(running);
-      await this.saveGame(null);
+      const running = await this.runner.loadGame();
+      if (running && !isDoneGame(running)) await this.runner.markSeenEarly(running);
+      await this.runner.saveGame(null);
       return this.broadcast();
     }
 
     if (msg.type === "action") {
-      const game = await this.loadGame();
+      const game = await this.runner.loadGame();
       if (!game) return this.send(ws, { type: "error", message: "no_game" });
       let dictionary = NO_WORDS;
       if (adapterFor(game)?.needs === "dictionary") {
@@ -564,7 +446,7 @@ export class Room {
       }
       const next = actOn(game, { dictionary, actorId, isHost, action: msg.action, payload: msg.payload, now: Date.now(), rng: () => createRng(seed()) });
       if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
-      await this.saveGame(next);
+      await this.runner.saveGame(next);
       return this.broadcast();
     }
   }
