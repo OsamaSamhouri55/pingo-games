@@ -1,6 +1,6 @@
 # Pingo progress
 
-Last updated: 8 Dec 2026 (accessibility run, see below)
+Last updated: 12 Dec 2026 (health check and dependency clean-up, see below)
 
 ## Live (pingoapp.me)
 - Web: Cloudflare Pages project `pingo-web`, production branch `production`.
@@ -163,3 +163,24 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
 - **Uptime:** the existing `uptime.yml` stays. An external monitor (UptimeRobot) is not added, by owner decision (6 Dec 2026).
 - **Old branches:** deleted on origin on 6 Dec 2026 (owner decision): `assurance-fixes/2026-12-01-api-data-devops` (local only) and `assurance-fixes/2026-12-01-ops-fixes`. Their work is on main via PRs #107 and #108. The branch `fixes/assurance-2026-12-01` is not from this session and was not touched.
 - **Also merged on 6 Dec 2026:** PR #108 (the 28 QA account tests, run on main's rules; deployed as `aad49c7`). PR #109 fixes QA-004: Google sign-in creates no account when the userinfo reply has no id.
+
+## Session: health check, dependencies and skill rules (8 to 12 Dec 2026)
+
+- **Live now:** release `631893c`, protocol 2. `/api/health` checks D1 and a Room and reports `checks: { d1, room }`
+  (OPS-012, PR #169). Deployed by a manual run of the deploy workflow on 12 Dec 2026; the workflow succeeded.
+- **Deploy:** manual only (workflow_dispatch), with the `production` environment's required reviewer. A merge to main does not deploy.
+- **Dependencies:** Wrangler 4 is on main (PR #167, `wrangler` 4.171.0). `pnpm audit` reports 0 advisories on main (12 Dec 2026).
+  The 52 scanner records and SEC-009 are closed on that evidence. Open for later: `@cloudflare/workers-types` does not match
+  wrangler 4.171 (a peer-dependency warning; the type check passes).
+- **Merged on 12 Dec 2026:** PR #124 (a to-do item in this file: responsive layout for every screen, RTL and LTR, checked with
+  break-ui), PR #126 (CLAUDE.md: humanizer for all written text), PR #112 (CLAUDE.md: when to use each installed skill and plugin),
+  PR #106 (browser measurement of TV renders per buzz; PERF-014 closed: one buzz gives one TV commit).
+- **Merged earlier this stretch:** PR #99 (countdowns re-render once a second), PR #100 (protocol 2: one `room` message per update,
+  so the TV renders once per action), PR #101 (the seen-jeem question bank loads on first use).
+- **Open:** the responsive-layout item above. ARCH-018 stays deferred until the editor work starts (owner decision, 3 Dec).
+  ARCH-026 is deferred (owner decision, 8 Dec).
+- **Branch housekeeping:** the old backup branches on origin were deleted on owner request (12 Dec): the run branch
+  `assurance-fixes/20261201-0145`, `assurance-fixes/20261201-0145-perf`, `-sec013-deps-ops018`, `-w2`, and `assurance-fixes/sec-wave1`.
+  Local copies remain. The scratchpad worktree `redesign-20261205` and the untracked `design/` folder were left alone.
+- **Open housekeeping:** a local-only commit `42c8119` (the first try at the health check) sits on the local branch
+  `docs/runbook-protocol-rollback`. It is not pushed. The real change is on main via PR #169. It needs removing on the owner's go-ahead.
