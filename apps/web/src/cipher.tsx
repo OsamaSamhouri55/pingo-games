@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { CipherHostView, CipherPlayerView, Key, Team } from "@pingo/game-cipher";
-import type { STRINGS } from "./lib/i18n";
+import type { Lang, STRINGS } from "./lib/i18n";
 import { PhaseBar, StateCard } from "./game-ui";
 import { Stepper, num } from "./ui";
 import { fmt, useCountdown } from "./ui";
 
 // شفرة (Cipher), design: shifra. Spymasters see the key on their phone; operatives tap words; the TV shows the board.
-// The grid is always right to left, so every phone and the TV show each word in the same place.
+// Each reader sees the words in their own language and direction (A11Y-031): Arabic words on an RTL grid, English words on an LTR grid.
 
 type Strings = (typeof STRINGS)[keyof typeof STRINGS];
 type Send = (msg: object) => void;
@@ -21,10 +21,11 @@ const iso = (w: string) => `\u2068${w}\u2069`;
 const keyTag = (k: Key | null) => (k === "t0" ? "\u25CF" : k === "t1" ? "\u25B2" : k === "n" ? "\u25CB" : k === "x" ? "\u2715" : "");
 const keyName = (k: Key | null, t: Strings) => (k === "t0" ? t.cpRed : k === "t1" ? t.cpGreen : k === "n" ? t.cpNeutralName : k === "x" ? t.cpAssassinName : "");
 
-function Board({ v, showKey, picked, onPick, big, t }: { v: View; showKey: Key[] | null; picked?: number | null; onPick?: (i: number) => void; big?: boolean; t: Strings }) {
+function Board({ v, showKey, picked, onPick, big, t, lang }: { v: View; showKey: Key[] | null; picked?: number | null; onPick?: (i: number) => void; big?: boolean; t: Strings; lang: Lang }) {
+  const list = lang === "en" ? v.wordsEn : v.words;
   return (
-    <div className={`cp-grid ${big ? "big" : ""}`} dir="rtl">
-      {v.words.map((w, i) => {
+    <div className={`cp-grid ${big ? "big" : ""}`} dir={lang === "en" ? "ltr" : "rtl"}>
+      {list.map((w, i) => {
         const shown = v.revealed[i];
         const hint = !shown && showKey ? showKey[i] : null;
         const cls = ["cp-word", shown ? `on ${keyClass(shown)}` : "", hint ? `key ${keyClass(hint)}` : "", picked === i ? "picked" : "",
@@ -65,7 +66,7 @@ function Result({ v, t }: { v: View; t: Strings }) {
   );
 }
 
-export function CipherTable({ view: v, t, send }: { view: CipherHostView; t: Strings; send: Send }) {
+export function CipherTable({ view: v, t, lang, send }: { view: CipherHostView; t: Strings; lang: Lang; send: Send }) {
   const { left, text } = useCountdown(v.endsAt);
   // With the timer on, the big screen reports once that the time ran out; the server checks the clock.
   const sentFor = useRef(0);
@@ -88,7 +89,7 @@ export function CipherTable({ view: v, t, send }: { view: CipherHostView; t: Str
         <span className="chip chip-accent cp-team green">{t.cpGreen} {num(v.teams[1].left, t)}</span>
       </div>
       {v.done && <div className="cp-result"><Result v={v} t={t} /></div>}
-      <Board v={v} showKey={v.done ? v.key : null} big  t={t} />
+      <Board v={v} showKey={v.done ? v.key : null} big  t={t} lang={lang} />
       {!v.done && (
         <p className="muted" style={{ margin: 0, textAlign: "center" }}>
           {fmt(t.cpTurnChip, { team: teamName(v.turn, t) })}
@@ -105,7 +106,7 @@ export function CipherTable({ view: v, t, send }: { view: CipherHostView; t: Str
   );
 }
 
-export function CipherPhone({ view: v, t, send }: { view: CipherPlayerView; t: Strings; send: Send }) {
+export function CipherPhone({ view: v, t, lang, send }: { view: CipherPlayerView; t: Strings; lang: Lang; send: Send }) {
   const [word, setWord] = useState("");
   const [n, setN] = useState(1);
   const [picked, setPicked] = useState<number | null>(null);
@@ -122,7 +123,7 @@ export function CipherPhone({ view: v, t, send }: { view: CipherPlayerView; t: S
       <div className="stack">
         <PhaseBar chip={t.cpOver} t={t} />
         <Result v={v} t={t} />
-        <Board v={v} showKey={v.key}  t={t} />
+        <Board v={v} showKey={v.key}  t={t} lang={lang} />
       </div>
     );
   }
@@ -141,7 +142,7 @@ export function CipherPhone({ view: v, t, send }: { view: CipherPlayerView; t: S
           <PhaseBar chip={chip} endsAt={v.endsAt || null} t={t} />
           <h2 className="phone-title">{t.cpRejected}</h2>
           <p className="time-up-box" style={{ textAlign: "center" }} role="alert">{msg}</p>
-          <Board v={v} showKey={v.key}  t={t} />
+          <Board v={v} showKey={v.key}  t={t} lang={lang} />
           <button className="primary" onClick={() => { setWord(""); setEditing(true); }}>{t.cpNewClue}</button>
         </div>
       );
@@ -151,7 +152,7 @@ export function CipherPhone({ view: v, t, send }: { view: CipherPlayerView; t: S
         <PhaseBar chip={chip} endsAt={v.endsAt || null} t={t} />
         <h2 className="phone-title">{me.canClue ? t.cpYourTurn : v.turn === me.team ? t.cpWaitTeam : fmt(t.cpTurnChip, { team: teamName(v.turn, t) })}</h2>
         {!me.canClue && <ClueLine v={v} t={t} />}
-        <Board v={v} showKey={v.key}  t={t} />
+        <Board v={v} showKey={v.key}  t={t} lang={lang} />
         <p className="muted small" style={{ margin: 0, textAlign: "center" }}>{summary}</p>
         {me.canClue && (
           <form className="stack" onSubmit={(e) => { e.preventDefault(); if (word.trim()) { act("clue", { word: word.trim(), n }); setEditing(false); } }}>
@@ -173,7 +174,7 @@ export function CipherPhone({ view: v, t, send }: { view: CipherPlayerView; t: S
         <PhaseBar chip={chip} endsAt={v.endsAt || null} t={t} />
         <h2 className="phone-title">{t.cpYourTurn}</h2>
         <ClueLine v={v} t={t} />
-        <Board v={v} showKey={null} picked={picked} onPick={(i) => setPicked(picked === i ? null : i)} t={t} />
+        <Board v={v} showKey={null} picked={picked} onPick={(i) => setPicked(picked === i ? null : i)} t={t} lang={lang} />
         <p className="muted small" style={{ margin: 0, textAlign: "center" }}>{guessesText(v, t)}</p>
         <button className="primary" disabled={picked === null} onClick={() => picked !== null && act("guess", { cell: picked })}>
           {picked === null ? t.cpTapWord : fmt(t.cpGuess, { word: iso(v.words[picked]) })}
@@ -187,7 +188,7 @@ export function CipherPhone({ view: v, t, send }: { view: CipherPlayerView; t: S
       <PhaseBar chip={chip} endsAt={v.endsAt || null} t={t} />
       <h2 className="phone-title">{v.stage === "clue" ? t.cpWaitClue : v.turn === me.team ? t.cpYourTurn : fmt(t.cpTurnChip, { team: teamName(v.turn, t) })}</h2>
       <ClueLine v={v} t={t} />
-      <Board v={v} showKey={null}  t={t} />
+      <Board v={v} showKey={null}  t={t} lang={lang} />
       <p className="muted small" style={{ margin: 0, textAlign: "center" }}>{fmt(t.cpYouAre, { team: myTeam })}</p>
     </div>
   );

@@ -1,5 +1,5 @@
 import { normaliseAnswer, teamIndexOf, unseenFirst, type Rng } from "@pingo/engine";
-import { WORDS } from "./words";
+import { WORDS, WORDS_EN } from "./words";
 
 // شفرة (Cipher): an original word-grid team game (rules: design assets, content/shifra-rules.md).
 // Two teams (0 = red, 1 = green), each with a spymaster. 25 words; a hidden key gives each word to team 0, team 1,
@@ -33,6 +33,7 @@ export interface CipherState {
   players: { id: string; name: string }[];
   teams: [{ members: string[]; spymaster: string }, { members: string[]; spymaster: string }];
   words: string[];
+  wordsEn: string[];                 // the English word for each board word, same index
   key: Key[];
   revealed: boolean[];
   starting: Team;
@@ -67,6 +68,7 @@ export function setup(players: { id: string; name: string }[], config: CipherCon
     { members: members[1], spymaster: chosen ? chosen[1] : members[1][0] },
   ];
   const words = unseenFirst(WORDS, wordKey, avoid, rng).slice(0, SIZE);
+  const wordsEn = words.map((w) => WORDS_EN[WORDS.indexOf(w)]);
   const starting: Team = rng.int(2) === 0 ? 0 : 1;
   const other: Team = starting === 0 ? 1 : 0;
   const key = rng.shuffle<Key>([
@@ -75,7 +77,7 @@ export function setup(players: { id: string; name: string }[], config: CipherCon
   return {
     ok: true,
     state: {
-      config: { ...config, spymasters: chosen }, players, teams, words, key, revealed: Array(SIZE).fill(false),
+      config: { ...config, spymasters: chosen }, players, teams, words, wordsEn, key, revealed: Array(SIZE).fill(false),
       starting, turn: starting, stage: "clue", clue: null, guessesLeft: 0,
       endsAt: config.clueSeconds > 0 ? now + config.clueSeconds * 1000 : 0,
       clues: [], lastGuess: null, rejected: null, winner: null, winReason: null, done: false,
@@ -132,7 +134,7 @@ export function act(state: CipherState, actor: string, isHost: boolean, action: 
       if (s.stage !== "clue" || myTeam !== s.turn || !spymaster) return null;
       const n = typeof p.n === "number" && Number.isInteger(p.n) ? p.n : -1;
       if (n < 0 || n > 9 || typeof p.word !== "string") return null;
-      const error = checkClue(p.word, s.words);
+      const error = checkClue(p.word, [...s.words, ...s.wordsEn]);
       if (error) { s.rejected = { team: s.turn, error }; return s; }   // a bad clue does not cost the turn
       const word = p.word.trim().slice(0, 30);
       s.clue = { word, n };
@@ -185,6 +187,7 @@ export interface CipherTeamView { members: { id: string; name: string }[]; spyma
 export interface CipherHostView {
   game: "cipher"; kind: "table";
   words: string[];
+  wordsEn: string[];
   revealed: (Key | null)[];          // a word's colour, only once it is revealed
   teams: [CipherTeamView, CipherTeamView];
   turn: Team;
@@ -213,6 +216,7 @@ function base(s: CipherState): CipherHostView {
   return {
     game: "cipher", kind: "table",
     words: s.words,
+    wordsEn: s.wordsEn,
     revealed: s.key.map((k, i) => (s.revealed[i] ? k : null)),
     teams: [team(0), team(1)],
     turn: s.turn, stage: s.stage, clue: s.clue, guessesLeft: s.guessesLeft, endsAt: s.endsAt,
@@ -238,4 +242,4 @@ export function playerView(s: CipherState, id: string): CipherPlayerView | Ciphe
   };
 }
 
-export { WORDS } from "./words";
+export { WORDS, WORDS_EN } from "./words";
