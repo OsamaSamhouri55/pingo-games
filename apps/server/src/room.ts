@@ -6,7 +6,7 @@ import type { Stroke } from "@pingo/game-drawing";
 import {
   canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, ROOM_TTL_MS, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
-import { actOn, warmGame, deadlineOfGame, hostViewOf, isDoneGame, letterWordsFrom, playerViewOf, REGISTRY, usedKeysOfGame, type Game } from "./games";
+import { actOn, adapterFor, warmGame, deadlineOfGame, hostViewOf, isDoneGame, letterWordsFrom, playerViewOf, REGISTRY, usedKeysOfGame, type Game } from "./games";
 
 // Letters checks words against the full list, a public file on the site (apps/web/public/dictionary.txt). It is fetched
 // once per isolate and kept (ARCH-024); it is not part of the Worker bundle. Other games check no words.
@@ -558,7 +558,7 @@ export class Room {
       const game = await this.loadGame();
       if (!game) return this.send(ws, { type: "error", message: "no_game" });
       let dictionary = NO_WORDS;
-      if (game.id === "letters") {
+      if (adapterFor(game)?.needs === "dictionary") {
         try { dictionary = letterWordsFrom(await loadWordText(this.env.PUBLIC_ORIGIN ?? "https://pingoapp.me")); }
         catch { return this.send(ws, { type: "error", message: "dictionary_unavailable" }); }
       }

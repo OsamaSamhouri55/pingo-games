@@ -83,6 +83,8 @@ export interface ActInput {
 export interface GameAdapter<I extends GameId> {
   // Does this game's setup use the seen set? If so the room loads it before the start (no D1 read otherwise).
   readonly usesSeen: boolean;
+  // Data the Room loads before an action and passes in ActInput. Letters checks words against the full list.
+  readonly needs?: "dictionary";
   setup(input: SetupInput): SetupResult;
   act(game: GameOf<I>, input: ActInput): GameOf<I> | null;
   playerView(game: GameOf<I>, playerId: string): unknown;
@@ -323,6 +325,7 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   },
   letters: {
     usesSeen: false,
+    needs: "dictionary",
     setup: ({ players, config, rng, now }) => fromResult("letters", lt.setup(players, rng, lt.parseConfig(config), now)),
     act: (g, { actorId, isHost, action, payload, now, rng, dictionary }) => {
       const next = lt.act(g.state, actorId, action, payload, { dictionary, now, isHost, rng: rng() });
