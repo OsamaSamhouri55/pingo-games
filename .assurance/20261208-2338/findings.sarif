@@ -1,0 +1,2515 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "app-assurance",
+          "rules": [
+            {
+              "id": "CI/CD gates",
+              "shortDescription": {
+                "text": "CI/CD gates"
+              }
+            },
+            {
+              "id": "Release/rollback",
+              "shortDescription": {
+                "text": "Release/rollback"
+              }
+            },
+            {
+              "id": "API contract / versioning",
+              "shortDescription": {
+                "text": "API contract / versioning"
+              }
+            },
+            {
+              "id": "Backup/restore",
+              "shortDescription": {
+                "text": "Backup/restore"
+              }
+            },
+            {
+              "id": "Migration",
+              "shortDescription": {
+                "text": "Migration"
+              }
+            },
+            {
+              "id": "Data integrity",
+              "shortDescription": {
+                "text": "Data integrity"
+              }
+            },
+            {
+              "id": "Indexes",
+              "shortDescription": {
+                "text": "Indexes"
+              }
+            },
+            {
+              "id": "Privacy / data deletion",
+              "shortDescription": {
+                "text": "Privacy / data deletion"
+              }
+            },
+            {
+              "id": "Data retention",
+              "shortDescription": {
+                "text": "Data retention"
+              }
+            },
+            {
+              "id": "Observability",
+              "shortDescription": {
+                "text": "Observability"
+              }
+            },
+            {
+              "id": "Privacy / analytics",
+              "shortDescription": {
+                "text": "Privacy / analytics"
+              }
+            },
+            {
+              "id": "API contract",
+              "shortDescription": {
+                "text": "API contract"
+              }
+            },
+            {
+              "id": "Config",
+              "shortDescription": {
+                "text": "Config"
+              }
+            },
+            {
+              "id": "Availability / free-tier limits",
+              "shortDescription": {
+                "text": "Availability / free-tier limits"
+              }
+            },
+            {
+              "id": "Data model hygiene",
+              "shortDescription": {
+                "text": "Data model hygiene"
+              }
+            },
+            {
+              "id": "Secrets / config",
+              "shortDescription": {
+                "text": "Secrets / config"
+              }
+            },
+            {
+              "id": "Free-tier rule",
+              "shortDescription": {
+                "text": "Free-tier rule"
+              }
+            },
+            {
+              "id": "CI/CD workflow security",
+              "shortDescription": {
+                "text": "CI/CD workflow security"
+              }
+            },
+            {
+              "id": "Observability / privacy",
+              "shortDescription": {
+                "text": "Observability / privacy"
+              }
+            },
+            {
+              "id": "Documentation drift",
+              "shortDescription": {
+                "text": "Documentation drift"
+              }
+            },
+            {
+              "id": "Repository hygiene",
+              "shortDescription": {
+                "text": "Repository hygiene"
+              }
+            },
+            {
+              "id": "Data integrity / privacy",
+              "shortDescription": {
+                "text": "Data integrity / privacy"
+              }
+            },
+            {
+              "id": "A01:2017 - Injection \u00b7 CWE-913: Improper Control of Dynamically-Managed Code Res",
+              "shortDescription": {
+                "text": "A01:2017 - Injection \u00b7 CWE-913: Improper Control of Dynamically-Managed Code Res"
+              }
+            },
+            {
+              "id": "A08:2021 - Software and Data Integrity Failures \u00b7 CWE-353: Missing Support for I",
+              "shortDescription": {
+                "text": "A08:2021 - Software and Data Integrity Failures \u00b7 CWE-353: Missing Support for I"
+              }
+            },
+            {
+              "id": "A05:2021 - Security Misconfiguration \u00b7 CWE-1333: Inefficient Regular Expression ",
+              "shortDescription": {
+                "text": "A05:2021 - Security Misconfiguration \u00b7 CWE-1333: Inefficient Regular Expression "
+              }
+            },
+            {
+              "id": "A03:2021 Injection \u00b7 CWE-79 \u00b7 aa-dangerous-html",
+              "shortDescription": {
+                "text": "A03:2021 Injection \u00b7 CWE-79 \u00b7 aa-dangerous-html"
+              }
+            },
+            {
+              "id": "CWE-798 Hard-coded credentials",
+              "shortDescription": {
+                "text": "CWE-798 Hard-coded credentials"
+              }
+            },
+            {
+              "id": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+              "shortDescription": {
+                "text": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm"
+              }
+            },
+            {
+              "id": "OWASP A01 Broken Access Control; API5:2023 BFLA; CWE-285; ASVS V4.2.1",
+              "shortDescription": {
+                "text": "OWASP A01 Broken Access Control; API5:2023 BFLA; CWE-285; ASVS V4.2.1"
+              }
+            },
+            {
+              "id": "OWASP A07 Identification and Authentication Failures; API2:2023; CWE-307; ASVS V",
+              "shortDescription": {
+                "text": "OWASP A07 Identification and Authentication Failures; API2:2023; CWE-307; ASVS V"
+              }
+            },
+            {
+              "id": "OWASP A07 Identification and Authentication Failures; CWE-362; CWE-307; ASVS V2.",
+              "shortDescription": {
+                "text": "OWASP A07 Identification and Authentication Failures; CWE-362; CWE-307; ASVS V2."
+              }
+            },
+            {
+              "id": "OWASP A04 Insecure Design; API4:2023; CWE-799; CWE-203",
+              "shortDescription": {
+                "text": "OWASP A04 Insecure Design; API4:2023; CWE-799; CWE-203"
+              }
+            },
+            {
+              "id": "OWASP A07; CWE-203; ASVS V2.2.2",
+              "shortDescription": {
+                "text": "OWASP A07; CWE-203; ASVS V2.2.2"
+              }
+            },
+            {
+              "id": "OWASP A07; ASVS V3.3.1; privacy (delete my data)",
+              "shortDescription": {
+                "text": "OWASP A07; ASVS V3.3.1; privacy (delete my data)"
+              }
+            },
+            {
+              "id": "OWASP A01 (information disclosure); API4:2023",
+              "shortDescription": {
+                "text": "OWASP A01 (information disclosure); API4:2023"
+              }
+            },
+            {
+              "id": "OWASP A07 (account identity); CWE-178",
+              "shortDescription": {
+                "text": "OWASP A07 (account identity); CWE-178"
+              }
+            },
+            {
+              "id": "OWASP A06 Vulnerable and Outdated Components; CWE-1395",
+              "shortDescription": {
+                "text": "OWASP A06 Vulnerable and Outdated Components; CWE-1395"
+              }
+            },
+            {
+              "id": "OWASP A05 Security Misconfiguration; ASVS V14.4",
+              "shortDescription": {
+                "text": "OWASP A05 Security Misconfiguration; ASVS V14.4"
+              }
+            },
+            {
+              "id": "OWASP A05 Security Misconfiguration; CWE-1385",
+              "shortDescription": {
+                "text": "OWASP A05 Security Misconfiguration; CWE-1385"
+              }
+            },
+            {
+              "id": "OWASP A01 Broken Access Control; API1:2023 BOLA; CWE-639; CWE-200 (hidden inform",
+              "shortDescription": {
+                "text": "OWASP A01 Broken Access Control; API1:2023 BOLA; CWE-639; CWE-200 (hidden inform"
+              }
+            },
+            {
+              "id": "OWASP A02 Cryptographic/Data Exposure (privacy); GDPR Art. 6/7 analogue; CWE-359",
+              "shortDescription": {
+                "text": "OWASP A02 Cryptographic/Data Exposure (privacy); GDPR Art. 6/7 analogue; CWE-359"
+              }
+            },
+            {
+              "id": "OWASP A02 Cryptographic Failures; ASVS V2.4.1; CWE-916",
+              "shortDescription": {
+                "text": "OWASP A02 Cryptographic Failures; ASVS V2.4.1; CWE-916"
+              }
+            },
+            {
+              "id": "OWASP A07 Identification and Authentication Failures; CWE-307; ASVS V2.2.1",
+              "shortDescription": {
+                "text": "OWASP A07 Identification and Authentication Failures; CWE-307; ASVS V2.2.1"
+              }
+            },
+            {
+              "id": "OWASP A07 Identification and Authentication Failures; API4:2023; CWE-307; ASVS V",
+              "shortDescription": {
+                "text": "OWASP A07 Identification and Authentication Failures; API4:2023; CWE-307; ASVS V"
+              }
+            },
+            {
+              "id": "OWASP A01 Broken Access Control; API5:2023 BFLA; CWE-639; CWE-863",
+              "shortDescription": {
+                "text": "OWASP A01 Broken Access Control; API5:2023 BFLA; CWE-639; CWE-863"
+              }
+            },
+            {
+              "id": "OWASP A01 Broken Access Control; API5:2023 BFLA; CWE-639; CWE-284",
+              "shortDescription": {
+                "text": "OWASP A01 Broken Access Control; API5:2023 BFLA; CWE-639; CWE-284"
+              }
+            },
+            {
+              "id": "OWASP A08 Software and Data Integrity Failures; CWE-829; CWE-1357",
+              "shortDescription": {
+                "text": "OWASP A08 Software and Data Integrity Failures; CWE-829; CWE-1357"
+              }
+            },
+            {
+              "id": "OWASP A01 Broken Access Control (information exposure); CWE-200; CLAUDE.md rule ",
+              "shortDescription": {
+                "text": "OWASP A01 Broken Access Control (information exposure); CWE-200; CLAUDE.md rule "
+              }
+            },
+            {
+              "id": "OWASP A01 Broken Access Control",
+              "shortDescription": {
+                "text": "OWASP A01 Broken Access Control"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "CI/CD gates",
+          "level": "error",
+          "message": {
+            "text": "[OPS-001] No CI pipeline: nothing runs the root ci script on PRs or main \u2014 Nothing blocks a failing test, a type error or a committed secret from reaching production. Deploys are manual commands run from a developer machine (README Deploy section), so the only gate is the person deploying."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "package.json"
+                },
+                "region": {
+                  "startLine": 13
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Release/rollback",
+          "level": "error",
+          "message": {
+            "text": "[OPS-002] No documented or rehearsed rollback, and no staging environment \u2014 A bad release has no written way back. Migrations run first against live data and cannot be reversed by a single command, so a faulty deploy can leave the database ahead of the code. Every change reaches live users before any staging check."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "README.md"
+                },
+                "region": {
+                  "startLine": 43
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "API contract / versioning",
+          "level": "warning",
+          "message": {
+            "text": "[OPS-003] WebSocket protocol has no version; Pages and Worker deploys can drift apart silently \u2014 A cached Pages bundle on a phone can disagree with a Worker from another deploy with no signal to the user to reload. Adding a game is safe only if the Worker ships first; rolling back the Worker breaks new clients' start requests."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "packages/shared/src/index.ts"
+                },
+                "region": {
+                  "startLine": 14
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Backup/restore",
+          "level": "error",
+          "message": {
+            "text": "[OPS-004] No backup or restore procedure; D1 Time Travel window (7 days on Free) is undocumented \u2014 A bad migration, a faulty bulk delete or a wrong UPDATE on live accounts can destroy accounts, sessions and saved-game history with no documented route back. No RPO or RTO has been agreed, and no restore has ever been tested."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "README.md"
+                },
+                "region": {
+                  "startLine": 43
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Migration",
+          "level": "note",
+          "message": {
+            "text": "[OPS-005] Migrations are forward-only with unguarded DDL; re-running a statement by hand fails \u2014 Safe under normal wrangler use because d1_migrations tracks applied files. A partially applied or hand-run migration cannot be re-run, and no migration can be reversed, so recovery depends on backups (OPS-004)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/migrations/0004_saved_standings.sql"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Data integrity",
+          "level": "warning",
+          "message": {
+            "text": "[OPS-006] Username uniqueness is case-sensitive in the database; case-variant duplicate accounts are accepted \u2014 The business rule 'usernames are case-insensitive' is enforced only in application code. Two case-variant accounts can exist, after which login by that name returns an arbitrary match and can refuse the real owner."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/migrations/0002_accounts.sql"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Indexes",
+          "level": "note",
+          "message": {
+            "text": "[OPS-007] Hot lookups scan whole tables: sessions by user, saved games by member, users by lower(username) \u2014 Each account-history view and each account deletion reads every saved game. The D1 free plan caps rows read at 5 million per day, so cost and latency grow with total history."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/accounts.ts"
+                },
+                "region": {
+                  "startLine": 32
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Privacy / data deletion",
+          "level": "error",
+          "message": {
+            "text": "[OPS-008] Delete my data is incomplete: rate-limit rows, live room state and open sockets keep the account's data \u2014 Personal data (username, display name, link to the account) remains after the user is told deletion removes everything. This is a privacy and store-review exposure, since the mobile release plan requires a working delete-my-data option."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/accounts.ts"
+                },
+                "region": {
+                  "startLine": 183
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Data retention",
+          "level": "warning",
+          "message": {
+            "text": "[OPS-009] No retention jobs: expired sessions, stale failed-login rows and dormant rooms are never purged \u2014 Names and account ids of dormant rooms and expired sessions stay on disk indefinitely, against the 12-hour rule in PLAN section 3. Failed-login keys, including usernames, grow without bound as new names are tried, which also adds D1 storage and write cost."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/room.ts"
+                },
+                "region": {
+                  "startLine": 102
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Data integrity",
+          "level": "warning",
+          "message": {
+            "text": "[OPS-010] A transient D1 failure permanently drops a finished game's history and question marks \u2014 One transient D1 error removes that game from the players' history and skips marking their questions as seen, so questions can repeat. No error is logged."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/room.ts"
+                },
+                "region": {
+                  "startLine": 171
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Observability",
+          "level": "error",
+          "message": {
+            "text": "[OPS-011] No server logs, error tracking, uptime monitor or alerts; failures are invisible to the owner \u2014 When sign-in, room join or game saving breaks, nobody is told and there is no record of the cause. Users find the failure first."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/wrangler.toml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Observability",
+          "level": "note",
+          "message": {
+            "text": "[OPS-012] Health endpoint checks D1 only, reports no release id, and turns a D1 failure into a bare 500 \u2014 A monitor cannot tell which release is live (see OPS-002 and OPS-003), and a partial failure looks like a generic server error."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/index.ts"
+                },
+                "region": {
+                  "startLine": 26
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Privacy / analytics",
+          "level": "warning",
+          "message": {
+            "text": "[OPS-013] Amplitude records every session with autocapture and session replay at 100% and no masking set in code \u2014 Replays may capture player names and usernames sent to a third-party analytics service, without that being stated in the app's privacy copy."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/web/src/main.tsx"
+                },
+                "region": {
+                  "startLine": 21
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "API contract",
+          "level": "note",
+          "message": {
+            "text": "[OPS-014] Error responses use three different shapes; unknown API routes return plain text \u2014 Clients must special-case each shape, and monitors cannot parse failures uniformly."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/index.ts"
+                },
+                "region": {
+                  "startLine": 54
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "API contract",
+          "level": "warning",
+          "message": {
+            "text": "[OPS-015] Display-name limits disagree: 20 characters at registration, 16 at join, so 17 to 20 character names fail to join \u2014 Signed-in players with long usernames must retype their name before every join. This adds friction to the core join journey."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/accounts.ts"
+                },
+                "region": {
+                  "startLine": 66
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "API contract",
+          "level": "note",
+          "message": {
+            "text": "[OPS-016] Saved-games history returns a fixed 10 rows with no pagination; older games cannot be reached \u2014 Players silently lose access to older history with no way to page through it."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/accounts.ts"
+                },
+                "region": {
+                  "startLine": 32
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Config",
+          "level": "note",
+          "message": {
+            "text": "[OPS-017] Config gaps: workers.dev hostname not disabled, PUBLIC_ORIGIN optional, ADMIN_PIN declared but unused \u2014 A second public origin serves the API outside the zone's protections, and OAuth misconfiguration shows up only when someone signs in."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/wrangler.toml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Availability / free-tier limits",
+          "level": "error",
+          "message": {
+            "text": "[OPS-018] Unauthenticated failed-login traffic writes to D1 on every attempt and can exhaust the free daily write quota \u2014 An unauthenticated caller can make every D1-backed feature fail for the rest of the UTC day (sign-in, game start, game-end saves, the health check), without guessing any password. Rooms can still be joined until a game uses D1."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/accounts.ts"
+                },
+                "region": {
+                  "startLine": 169
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Data model hygiene",
+          "level": "note",
+          "message": {
+            "text": "[OPS-019] Nine tables and the features flag table are created but never read; the feature flags are not real switches \u2014 Dead schema misleads the next developer, adds migration and backup cost, and the DB 'flags' look like kill switches but do nothing."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/migrations/0001_init.sql"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Secrets / config",
+          "level": "note",
+          "message": {
+            "text": "[OPS-020] No secret values found in tracked files; secret and variable names recorded for the deploy checklist \u2014 No committed credential was found. Production configuration still needs to be verified by the owner."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/wrangler.toml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Free-tier rule",
+          "level": "note",
+          "message": {
+            "text": "[OPS-021] Free-tier rule: no paid feature found in the infrastructure config \u2014 No paid service is wired in. The free-plan limits are the real operational risk."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/wrangler.toml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CI/CD workflow security",
+          "level": "warning",
+          "message": {
+            "text": "[OPS-022] Deploy job trusts any workflow_run from a branch named main and any workflow_dispatch ref, with production secrets \u2014 A pull request from a fork whose branch is named main can trigger a successful ci run, which starts this deploy with production secrets and checks out the fork's commit. A repo writer can also dispatch the deploy from any branch, skipping CI. Either path can push code to production and use the production Cloudflare token."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".github/workflows/deploy.yml"
+                },
+                "region": {
+                  "startLine": 9
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CI/CD workflow security",
+          "level": "warning",
+          "message": {
+            "text": "[OPS-023] Production Cloudflare secrets are in job-level env while pnpm install runs package install scripts \u2014 A compromised dependency's install script runs with the production deploy token in its environment, and could change what is deployed. Export.yml is already protected this way; deploy.yml is not."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".github/workflows/deploy.yml"
+                },
+                "region": {
+                  "startLine": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Release/rollback",
+          "level": "warning",
+          "message": {
+            "text": "[OPS-024] Deploy applies the migration and deploys the Worker before the web build, and CI never runs the web build \u2014 A web build failure appears after the schema and the Worker are already live on production. The new Worker then runs with the old web app for as long as the build stays broken, and the rollback steps are not written for that case."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".github/workflows/deploy.yml"
+                },
+                "region": {
+                  "startLine": 48
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Migration",
+          "level": "warning",
+          "message": {
+            "text": "[OPS-025] No automated migration gate: nothing checks for destructive DDL, nothing rehearses on a fresh or copied database, and deploy skips staging \u2014 A destructive migration, or one that fails halfway, reaches production with no automatic check. D1 has no automatic undo (runbook: 'Migrations have no automatic undo'), so the only recovery is Time Travel, which also rolls back everything written since."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".github/workflows/deploy.yml"
+                },
+                "region": {
+                  "startLine": 48
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Backup/restore",
+          "level": "warning",
+          "message": {
+            "text": "[OPS-026] Weekly production export is kept 90 days, but the workflow header and runbook say 7 days; the file holds password hashes \u2014 The owner expects a week of exports; the actual copy lasts 90 days in GitHub, so personal data and password hashes live about 13 times longer than documented. Anyone who can read the repository's artefacts can download the copies. Storage is GitHub, not owner-controlled storage."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".github/workflows/export.yml"
+                },
+                "region": {
+                  "startLine": 44
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CI/CD gates",
+          "level": "warning",
+          "message": {
+            "text": "[OPS-027] Scheduled uptime check every 15 minutes may use up the GitHub Free Actions allowance on a private repository \u2014 If the repository is private and the allowance is used up, GitHub stops or delays every workflow, including CI and deploy, which is the release gate. The uptime check itself would then stop as well."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".github/workflows/uptime.yml"
+                },
+                "region": {
+                  "startLine": 7
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Release/rollback",
+          "level": "warning",
+          "message": {
+            "text": "[OPS-028] A Worker rollback to a build with protocol 1 strands every open page on protocol 2 until the page is reloaded and the Pages build is rolled back too \u2014 After a Worker rollback to a pre-v2 version, every page that loaded the v2 bundle cannot join or keep a room. Players see an outdated message and must reload after the Pages bundle is rolled back too. A TV or host screen in the middle of a game is lost."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/room.ts"
+                },
+                "region": {
+                  "startLine": 235
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Observability",
+          "level": "warning",
+          "message": {
+            "text": "[OPS-029] Alerting is one GitHub failure e-mail for the uptime check; no error-rate, latency or backup alert, and no error tracking for the web app \u2014 A rising error rate, a failing export or a slow database would be seen only when someone opens the dashboard or the health check fails. Front-end crashes on phones and TVs are invisible."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".github/workflows/uptime.yml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Observability / privacy",
+          "level": "note",
+          "message": {
+            "text": "[OPS-030] Room codes, which are join credentials, reach Workers Logs and analytics URLs \u2014 The code lets someone join a room that is still open (12 hours idle). Logs are kept 7 days, and the analytics project keeps URLs. Exposure is short-lived and limited, but it is a credential in a log."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/index.ts"
+                },
+                "region": {
+                  "startLine": 89
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CI/CD gates",
+          "level": "note",
+          "message": {
+            "text": "[OPS-031] CI has no lint, no secret scan and no dependency audit \u2014 A committed secret or a known-vulnerable dependency reaches the deploy job without a check. The only protection is code review by the single owner."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "package.json"
+                },
+                "region": {
+                  "startLine": 13
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Documentation drift",
+          "level": "note",
+          "message": {
+            "text": "[OPS-032] README and runbook contradict each other and the code: reserved tables, RPO/RTO, export, staging, pnpm version and cross-references \u2014 During an incident someone reads the README and gets the wrong recovery time, or believes a table exists that was dropped. The owner cannot tell which document is current."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "README.md"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Repository hygiene",
+          "level": "note",
+          "message": {
+            "text": "[OPS-033] Duplicate copies with ' 2' in the name sit in the repo, including one in the migrations-pending folder \u2014 A copy renamed into apps/server/migrations would be applied by wrangler in the next deploy. A reader may take a stale copy of the runbook for the current one."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/migrations-pending/0005_sessions_user_index 2.sql"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Data integrity / privacy",
+          "level": "note",
+          "message": {
+            "text": "[OPS-034] Account deletion is not atomic: the room and game-row steps run before the batch, so a failure leaves a partial deletion \u2014 The player is told the deletion failed, but part of the data may already be changed. The user can retry (the steps are idempotent), but if they do not, the account stays with a live session."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/accounts.ts"
+                },
+                "region": {
+                  "startLine": 223
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "Data integrity",
+          "level": "note",
+          "message": {
+            "text": "[OPS-035] Verify no saved_games rows hold seconds: the old default was seconds, and migration 0012 did not convert existing values \u2014 If any legacy seconds row exists, its game shows a 1970 date in the history list. Ordering and paging still work."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/migrations/0012_saved_games_ms.sql"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "A01:2017 - Injection \u00b7 CWE-913: Improper Control of Dynamically-Managed Code Res",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-001] This GitHub Actions workflow file uses `workflow_run` and checks out code from the incoming pull request. When using `workflow_run`, the Action runs in the cont \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".github/workflows/deploy.yml"
+                },
+                "region": {
+                  "startLine": 35
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "A08:2021 - Software and Data Integrity Failures \u00b7 CWE-353: Missing Support for I",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-002] This tag is missing an 'integrity' subresource integrity attribute. The 'integrity' attribute allows for the browser to verify that externally hosted files (for \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/web/index.html"
+                },
+                "region": {
+                  "startLine": 13
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "A05:2021 - Security Misconfiguration \u00b7 CWE-1333: Inefficient Regular Expression ",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-003] RegExp() called with a `prop` function argument, this might allow an attacker to cause a Regular Expression Denial-of-Service (ReDoS) within your application as \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/web/src/a11y-css.test.ts"
+                },
+                "region": {
+                  "startLine": 14
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "A03:2021 Injection \u00b7 CWE-79 \u00b7 aa-dangerous-html",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-004] HTML injected without sanitisation \u2014 XSS risk unless the content is trusted and sanitised (DOMPurify). \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/web/src/pingo-host/costumes.ts"
+                },
+                "region": {
+                  "startLine": 69
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "A03:2021 Injection \u00b7 CWE-79 \u00b7 aa-dangerous-html",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-005] HTML injected without sanitisation \u2014 XSS risk unless the content is trusted and sanitised (DOMPurify). \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/web/src/pingo-host/index.tsx"
+                },
+                "region": {
+                  "startLine": 95
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "A03:2021 Injection \u00b7 CWE-79 \u00b7 aa-dangerous-html",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-006] HTML injected without sanitisation \u2014 XSS risk unless the content is trusted and sanitised (DOMPurify). \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/web/src/pingo-mark/index.tsx"
+                },
+                "region": {
+                  "startLine": 40
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CWE-798 Hard-coded credentials",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-007] Possible secret committed: Detected a Generic API Key, potentially exposing access to various services and sensitive operations. \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/web/.env.local"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-008] Vulnerable dependency @fastify/busboy@2.1.1 (GHSA-gxm5-99cw-xjw9) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-009] Vulnerable dependency @fastify/busboy@2.1.1 (GHSA-x8mw-p69m-v3mx) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-010] Vulnerable dependency esbuild@0.17.19 (GHSA-67mh-4wv8-2f99) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-011] Vulnerable dependency sharp@0.33.5 (GHSA-f88m-g3jw-g9cj) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-012] Vulnerable dependency sharp@0.33.5 (GHSA-rgj7-g3m4-5g8c) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-013] Vulnerable dependency sharp@0.33.5 (GHSA-wq5f-xc86-pv6w) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-014] Vulnerable dependency undici@5.29.0 (GHSA-2m5v-pch6-74hx) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-015] Vulnerable dependency undici@5.29.0 (GHSA-2mjp-6q6p-2qxm) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "note",
+          "message": {
+            "text": "[SCAN-016] Vulnerable dependency undici@5.29.0 (GHSA-35p6-xmwp-9g52) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-017] Vulnerable dependency undici@5.29.0 (GHSA-4992-7rv2-5pvq) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-018] Vulnerable dependency undici@5.29.0 (GHSA-8xcm-r25x-g524) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-019] Vulnerable dependency undici@5.29.0 (GHSA-9fm3-97px-rjf6) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "note",
+          "message": {
+            "text": "[SCAN-020] Vulnerable dependency undici@5.29.0 (GHSA-g8m3-5g58-fq7m) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-021] Vulnerable dependency undici@5.29.0 (GHSA-g9mf-h72j-4rw9) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-022] Vulnerable dependency undici@5.29.0 (GHSA-m8rv-5g2x-5cg5) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-023] Vulnerable dependency undici@5.29.0 (GHSA-p88m-4jfj-68fv) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-024] Vulnerable dependency undici@5.29.0 (GHSA-qrxm-fqhp-jwvm) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "note",
+          "message": {
+            "text": "[SCAN-025] Vulnerable dependency undici@5.29.0 (GHSA-r53p-7pc4-xj5r) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-026] Vulnerable dependency undici@5.29.0 (GHSA-v3r7-h72x-cjcm) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-027] Vulnerable dependency undici@5.29.0 (GHSA-v9p9-hfj2-hcw8) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-028] Vulnerable dependency undici@5.29.0 (GHSA-vrm6-8vpv-qv8q) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-029] Vulnerable dependency undici@5.29.0 (GHSA-vxpw-j846-p89q) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-030] Vulnerable dependency ws@8.18.0 (GHSA-37g9-w4hg-h9qr) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-031] Vulnerable dependency ws@8.18.0 (GHSA-58qx-3vcg-4xpx) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-032] Vulnerable dependency ws@8.18.0 (GHSA-96hv-2xvq-fx4p) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-033] Vulnerable dependency zod@3.22.3 (GHSA-mrhx-c7xc-m3w5) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-034] Vulnerable npm package 1102341 (<=0.24.2) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-035] Vulnerable npm package 1112496 (<6.23.0) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-036] Vulnerable npm package 1114594 (<6.24.0) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-037] Vulnerable npm package 1114638 (<6.24.0) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-038] Vulnerable npm package 1114640 (<6.24.0) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-039] Vulnerable npm package 1114642 (<6.24.0) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-040] Vulnerable npm package 1119108 (>=8.0.0 <8.20.1) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-041] Vulnerable npm package 1121242 (<6.27.0) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "note",
+          "message": {
+            "text": "[SCAN-042] Vulnerable npm package 1121255 (<6.27.0) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-043] Vulnerable npm package 1123259 (>=8.0.0 <8.21.0) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-044] Vulnerable npm package 1124066 (<0.35.0) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-045] Vulnerable npm package 1130716 (<6.28.0) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-046] Vulnerable npm package 1130727 (<6.28.0) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-047] Vulnerable npm package 1130732 (<6.28.0) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "note",
+          "message": {
+            "text": "[SCAN-048] Vulnerable npm package 1137243 (<6.27.0) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-049] Vulnerable npm package 1193725 (<0.35.4) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "note",
+          "message": {
+            "text": "[SCAN-050] Vulnerable npm package 1240039 (<6.28.1) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-051] Vulnerable npm package 1240982 (>=1.0.0 <3.2.1) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-052] Vulnerable npm package 1241276 (<3.2.2) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-053] Vulnerable npm package 1241331 (<0.35.5) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-054] Vulnerable npm package 1243066 (<4.6.6) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-055] Vulnerable npm package 1243476 (>=4.0.0 <6.29.1) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-056] Vulnerable npm package 1243479 (>=4.2.1 <6.29.1) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "warning",
+          "message": {
+            "text": "[SCAN-057] Vulnerable npm package 1243482 (>=5.15.0 <6.29.1) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-058] Vulnerable npm package 1244534 (<6.27.0) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components \u00b7 npm",
+          "level": "error",
+          "message": {
+            "text": "[SCAN-059] Vulnerable npm package 1251030 (>=8.0.0 <8.23.0) \u2014 To be assessed when the finding is traced."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A01 Broken Access Control; API5:2023 BFLA; CWE-285; ASVS V4.2.1",
+          "level": "error",
+          "message": {
+            "text": "[SEC-001] Any signed-in socket can send watch and become a host screen: host commands, game start/end and kicks are accepted from a seated phone or a stranger \u2014 Any registered account that knows a room code can end a live game, start games, and kick players, including by claiming a seated player's account id. Players in a party game lose their game; the host's TV view is exposed to a non-host."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/room.ts"
+                },
+                "region": {
+                  "startLine": 262
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A07 Identification and Authentication Failures; API2:2023; CWE-307; ASVS V",
+          "level": "warning",
+          "message": {
+            "text": "[SEC-002] Login lockout was keyed on the username only, so any network could lock out any account (now keyed per username and address) \u2014 A player's account can be blocked repeatedly by anyone who knows the username, which is public in lobbies and saved-game history."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/accounts.ts"
+                },
+                "region": {
+                  "startLine": 126
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A07 Identification and Authentication Failures; CWE-362; CWE-307; ASVS V2.",
+          "level": "error",
+          "message": {
+            "text": "[SEC-003] Login rate limit is check-then-write, so parallel guesses are all checked \u2014 The 5-per-15-minutes guess limit does not hold under concurrency, so a burst of parallel guesses against one account is fully checked. Password guessing is limited only by sequential retries."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/accounts.ts"
+                },
+                "region": {
+                  "startLine": 92
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A04 Insecure Design; API4:2023; CWE-799; CWE-203",
+          "level": "warning",
+          "message": {
+            "text": "[SEC-004] Registration has no rate limit and reveals whether a username exists \u2014 Bulk account creation is cheap, which feeds SEC-001 and spam; each request costs Worker CPU on the free plan; usernames can be enumerated, which feeds SEC-002."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/accounts.ts"
+                },
+                "region": {
+                  "startLine": 62
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A07; CWE-203; ASVS V2.2.2",
+          "level": "note",
+          "message": {
+            "text": "[SEC-005] Login timing reveals whether a username exists \u2014 Lets an attacker list valid usernames, feeding SEC-002 and phishing."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/accounts.ts"
+                },
+                "region": {
+                  "startLine": 96
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A07; ASVS V3.3.1; privacy (delete my data)",
+          "level": "note",
+          "message": {
+            "text": "[SEC-006] Open game sockets keep signed-in access after logout or account deletion \u2014 After 'delete my data' or logout, an open tab keeps its seat and can keep acting until it disconnects."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/room.ts"
+                },
+                "region": {
+                  "startLine": 135
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A01 (information disclosure); API4:2023",
+          "level": "note",
+          "message": {
+            "text": "[SEC-007] Any signed-in user can check whether a room code is live (existence oracle, no rate limit) \u2014 Lets a signed-in user find live rooms to attack with SEC-001. Low on its own."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/index.ts"
+                },
+                "region": {
+                  "startLine": 33
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A07 (account identity); CWE-178",
+          "level": "note",
+          "message": {
+            "text": "[SEC-008] Usernames are case-sensitive at login and register at HEAD, so 'Alice' and 'alice' can be separate accounts \u2014 Lookalike accounts can mislead players in the same room."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/accounts.ts"
+                },
+                "region": {
+                  "startLine": 93
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A06 Vulnerable and Outdated Components; CWE-1395",
+          "level": "note",
+          "message": {
+            "text": "[SEC-009] Dependency advisories: zod (shipped in the Worker via @pingo/shared) has a memory-exhaustion advisory; most others are dev tooling \u2014 A signed-in player could send very large parsed messages to a room; reachability and Worker memory limits unchecked. Dev-tool advisories affect build machines, not users."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pnpm-lock.yaml"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A05 Security Misconfiguration; ASVS V14.4",
+          "level": "note",
+          "message": {
+            "text": "[SEC-010] No security headers configured in the repo for the Pages site (CSP, frame protection, nosniff) \u2014 Without frame-ancestors the game UI can be framed (clickjacking); without CSP, future XSS is harder to contain."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/web/public"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A05 Security Misconfiguration; CWE-1385",
+          "level": "note",
+          "message": {
+            "text": "[SEC-011] Info: no Origin check on WebSocket upgrade; Google OAuth state cookie not cleared; unused ADMIN_PIN binding \u2014 Defence in depth only."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/index.ts"
+                },
+                "region": {
+                  "startLine": 43
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A01 Broken Access Control; API1:2023 BOLA; CWE-639; CWE-200 (hidden inform",
+          "level": "error",
+          "message": {
+            "text": "[SEC-012] A logged-in stranger can take a seated player's seat with watch then join, and then receives that player's secret role \u2014 Any signed-in player can read another player's private role (Secret Hitler, Mafia, Dakheel and others) and act as that player, breaking the referee rule in CLAUDE.md that a player must never receive another player's role, hand or vote."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/room.ts"
+                },
+                "region": {
+                  "startLine": 262
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A02 Cryptographic/Data Exposure (privacy); GDPR Art. 6/7 analogue; CWE-359",
+          "level": "error",
+          "message": {
+            "text": "[SEC-013] Amplitude session replay records 100% of sessions with plain text (player names, game text) and autocapture is on, with no consent step found \u2014 Display names, room content, and any text on screen (for example a Secret Hitler role or a Charades word shown on a phone) can be sent to a third-party analytics vendor for every session, without a stated consent step."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/web/src/main.tsx"
+                },
+                "region": {
+                  "startLine": 21
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A02 Cryptographic Failures; ASVS V2.4.1; CWE-916",
+          "level": "warning",
+          "message": {
+            "text": "[SEC-014] Password hashing uses PBKDF2-SHA256 at 50,000 iterations, below current guidance \u2014 If the D1 database leaks, offline guessing of weak passwords is cheaper than the guidance assumes; users often reuse passwords across services."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/accounts.ts"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A07 Identification and Authentication Failures; CWE-307; ASVS V2.2.1",
+          "level": "note",
+          "message": {
+            "text": "[SEC-015] A successful sign-in cleared the per-address failure counter (that counter no longer exists; the spray gap it left is SEC-016) \u2014 With one account of their own, an attacker can keep spraying many usernames from one IP past the per-IP limit; the per-username limit still applies per name."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/accounts.ts"
+                },
+                "region": {
+                  "startLine": 126
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A07 Identification and Authentication Failures; API4:2023; CWE-307; ASVS V",
+          "level": "error",
+          "message": {
+            "text": "[SEC-016] No per-address limit on sign-in across usernames: one address can try one password against many accounts \u2014 Usernames are public (lobby broadcasts and saved-game history show names). One common password tried once per account from one address takes over any account that uses it. Accounts hold personal data (saved game history, display names). Only weak passwords are exposed (minimum 8 characters with one digit), so this is most likely for common choices."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/accounts.ts"
+                },
+                "region": {
+                  "startLine": 126
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A01 Broken Access Control; API5:2023 BFLA; CWE-639; CWE-863",
+          "level": "warning",
+          "message": {
+            "text": "[SEC-017] A player removed by the host can keep playing the running game through a watch socket \u2014 The host's moderation control does not work in a running game: a kicked player keeps scoring, voting and answering, and the 10-minute block (BIZ-017) applies only to join. The effect is game integrity in a party game; no personal data is exposed."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/room.ts"
+                },
+                "region": {
+                  "startLine": 463
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A01 Broken Access Control; API5:2023 BFLA; CWE-639; CWE-284",
+          "level": "warning",
+          "message": {
+            "text": "[SEC-018] The host role of a guest-opened TV, or an empty host seat, can be taken by any socket that knows the room code \u2014 Any player who has the 4-letter code (shown on the TV to everyone in the room) can take the TV's host role when the TV refreshes, sleeps or loses Wi-Fi. The attacker can then kick players, end games and start games. The TV cannot take the role back while the attacker stays connected. Signed-in TVs are protected by SEC-001; guest TVs are not."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/room.ts"
+                },
+                "region": {
+                  "startLine": 471
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A08 Software and Data Integrity Failures; CWE-829; CWE-1357",
+          "level": "warning",
+          "message": {
+            "text": "[SEC-019] Deploy workflow releases production secrets with no reviewer gate and runs install scripts with them in the environment \u2014 The comment in deploy.yml says a reviewer approves each production deploy before secrets are released. That gate does not exist, so any push that passes CI on main deploys to production. A malicious dependency install script, or a compromised fork branch, could read the Cloudflare API token and change the production Worker or Pages site."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".github/workflows/deploy.yml"
+                },
+                "region": {
+                  "startLine": 9
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A01 Broken Access Control (information exposure); CWE-200; CLAUDE.md rule ",
+          "level": "note",
+          "message": {
+            "text": "[SEC-020] Non-host screens receive the TV host view; there is no spectator view, so any future TV-only field reaches every socket \u2014 No current leak found. The exposure is structural: a TV-only field added later (a secret word, a role, a hand) would reach every guest in the room, because the watch path is open to any signed-in or guest socket."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/room.ts"
+                },
+                "region": {
+                  "startLine": 290
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A07 Identification and Authentication Failures; CWE-307; ASVS V2.2.1",
+          "level": "note",
+          "message": {
+            "text": "[SEC-021] Owner unlock with the admin PIN has no global lockout; its strength depends on a PIN length the repo does not set \u2014 A short PIN could be guessed across addresses. The PIN clears any username's sign-in lock (BIZ-002), so a guessed PIN could also reopen a locked account to guessing. Impact is limited to the sign-in lock."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/accounts.ts"
+                },
+                "region": {
+                  "startLine": 82
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "OWASP A01 Broken Access Control",
+          "level": "error",
+          "message": {
+            "text": "[LEAD-001] Any socket can take host from an empty or dropped host seat, then read the host view and kick players (compound: SEC-018 + ARCH-004 + SEC-017) \u2014 Any visitor with the room code can read the host view of a running game and, when the host seat is empty or dropped, take the host role and remove players."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/server/src/room.ts"
+                },
+                "region": {
+                  "startLine": 460
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
