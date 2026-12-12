@@ -27,14 +27,29 @@ async function route(request: Request, env: Env): Promise<Response> {
   const account = await handleAccount(request, env, url);
   if (account) return account;
 
-  // GET /api/health — liveness and D1 connectivity. A D1 failure is a 503, not a bare 500 (OPS-012).
+  // GET /api/health: liveness, with each check reported by name. D1 must answer, and a Room must answer (OPS-012).
+  // A failed check is a 503 JSON answer, never a bare 500.
   if (url.pathname === "/api/health") {
+    let d1ok = false;
     try {
       const row = await env.DB.prepare("SELECT 1 AS ok").first<{ ok: number }>();
-      return Response.json({ ok: row?.ok === 1, service: "pingo", protocol: PROTOCOL_VERSION, release: env.RELEASE ?? "unknown", at: Date.now() }, { status: row?.ok === 1 ? 200 : 503 });
+      d1ok = row?.ok === 1;
     } catch {
-      return Response.json({ ok: false, service: "pingo", protocol: PROTOCOL_VERSION, release: env.RELEASE ?? "unknown", at: Date.now() }, { status: 503 });
+      d1ok = false;
     }
+    let roomOk = false;
+    try {
+      // "__health__" is not a valid room code (codes are four characters, no underscore), so no real room is touched.
+      const res = await env.ROOM.get(env.ROOM.idFromName("__health__")).fetch(new Request("https://room/health"));
+      roomOk = res.ok;
+    } catch {
+      roomOk = false;
+    }
+    const ok = d1ok && roomOk;
+    return Response.json(
+      { ok, service: "pingo", protocol: PROTOCOL_VERSION, release: env.RELEASE ?? "unknown", at: Date.now(), checks: { d1: d1ok ? "ok" : "fail", room: roomOk ? "ok" : "fail" } },
+      { status: ok ? 200 : 503 },
+    );
   }
 
   // GET /ws/:code — WebSocket into a room's Durable Object.

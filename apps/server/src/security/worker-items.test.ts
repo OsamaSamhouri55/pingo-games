@@ -26,7 +26,7 @@ describe("OPS-009: the daily cleanup removes expired sessions", () => {
 
 describe("OPS-012: health reports D1 failure as a 503 JSON answer", () => {
   it("200 with a release field when D1 answers", async () => {
-    const res = await worker.fetch(new Request("https://pingo.test/api/health"), { DB: fresh(), RELEASE: "test-1" } as never);
+    const res = await worker.fetch(new Request("https://pingo.test/api/health"), { DB: fresh(), ROOM: { idFromName: (n: string) => n, get: () => ({ fetch: async () => Response.json({ ok: true }) }) }, RELEASE: "test-1" } as never);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean; release: string };
     expect(body.ok).toBe(true);

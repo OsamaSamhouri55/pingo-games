@@ -210,6 +210,8 @@ export class Room {
   }
 
   async fetch(request: Request): Promise<Response> {
+    // Health check from the Worker (OPS-012). Answered before any storage is read, so a check never loads or writes a room.
+    if (new URL(request.url).pathname === "/health") return Response.json({ ok: true });
     // Internal, from the Worker when an account is deleted: removes that player from this room (OPS-008).
     if (new URL(request.url).pathname === "/forget") {
       const body = (await request.json().catch(() => null)) as { userId?: string } | null;
