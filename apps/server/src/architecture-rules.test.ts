@@ -60,3 +60,20 @@ describe("the Room has no per-game branches (ARCH-002)", () => {
     expect(room).not.toMatch(/msg\.game === "/);
   });
 });
+
+// ARCH-002 (ADR 0003, step 5): the Room is the only module that composes the others. The helpers it uses (socket, lobby,
+// the game runner, the shared keys) must not import it back, and no game package may import the server.
+describe("the Room's helper modules and the game packages (ARCH-002)", () => {
+  const ROOM_HELPERS = ["socket.ts", "lobby.ts", "game-runner.ts", "room-keys.ts"];
+  for (const file of ROOM_HELPERS) {
+    it(`${file} does not import room.ts`, () => {
+      const text = readFileSync(join(__dirname, file), "utf8");
+      expect(text).not.toMatch(/from\s+["']\.\/room(\.ts)?["']/);
+    });
+  }
+  it("no game package imports the server", () => {
+    const offenders = sourceFiles(join(ROOT, "packages/games")).filter((f) =>
+      /from\s+["'](@pingo\/server|.*apps\/server)/.test(readFileSync(f, "utf8")));
+    expect(offenders).toEqual([]);
+  });
+});
