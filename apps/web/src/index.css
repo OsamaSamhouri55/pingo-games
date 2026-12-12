@@ -148,7 +148,15 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .buzz:active { transform: translateY(8px); box-shadow: 0 4px 0 color-mix(in srgb, var(--color-primary) 28%, var(--color-surface)); }
 .sj-option:disabled:not(.wrong) { opacity: 1; }
 .tv.tv-game { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
-@media (max-width: 800px) { .tv.tv-game { grid-template-columns: 1fr; } }
+/* The game takes the wide column; the Sound button and the room card sit in the narrow one. Placed explicitly, so no item
+   lands in the wrong cell (that left the game squeezed beside an empty column). */
+.tv.tv-game > .stack { grid-column: 1; grid-row: 2 / span 2; }
+.tv.tv-game > .tv-sound { grid-column: 2; grid-row: 2; justify-self: end; }
+.tv.tv-game > .tv-players { grid-column: 2; grid-row: 3; }
+@media (max-width: 800px) {
+  .tv.tv-game { grid-template-columns: 1fr; }
+  .tv.tv-game > .stack, .tv.tv-game > .tv-sound, .tv.tv-game > .tv-players { grid-column: 1; grid-row: auto; }
+}
 
 /* Fill the List */
 .fl-head { background: linear-gradient(160deg, var(--color-surface), var(--color-surface)); border-radius: var(--radius); padding: 20px; border: 1px solid var(--color-surface); }
@@ -517,9 +525,6 @@ button.waiting { width: 100%; }
 .cp-n { display: inline-grid; place-items: center; min-width: 1.6em; padding: 0 8px; border-radius: var(--radius-full); background: var(--color-accent); color: var(--color-on-accent); font-weight: 800; }
 .cp-head-clue .cp-clue-word { color: var(--color-accent-text); }
 .cp-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
-/* On the big screen the board is the main thing: it takes the wider column, so five tiles fit beside the headline. */
-.tv.tv-game:has(.cp-grid) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
-@media (max-width: 800px) { .tv.tv-game:has(.cp-grid) { grid-template-columns: 1fr; } }
 .cp-head-clue { text-align: center; font-size: clamp(22px, 2.6vw, 36px); font-weight: 800; }
 .chip.cp-team { font-size: 20px; padding: 6px 16px; color: var(--color-on-primary); white-space: nowrap; }
 .chip.cp-team.red { background: var(--color-primary); border-color: var(--color-primary); }
