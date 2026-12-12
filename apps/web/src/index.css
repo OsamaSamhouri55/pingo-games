@@ -493,7 +493,7 @@ button.waiting { width: 100%; }
 /* Cipher, design: shifra. Key colours on the spymaster's phone are tints; revealed words are solid. */
 .cp-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .cp-word { min-height: 48px; padding: 4px 2px; border: 2px solid var(--color-border); border-radius: 10px; background: var(--color-surface);
-  color: var(--color-text); font-size: clamp(12px, 3.4vw, 16px); font-weight: 800; overflow-wrap: anywhere; box-shadow: none; }
+  color: var(--color-text); font-size: clamp(12px, 3.4vw, 16px); font-weight: 800; overflow-wrap: break-word; box-shadow: none; }
 .cp-word:disabled { opacity: 1; }
 .cp-tag { display: block; font-size: 0.8em; line-height: 1; margin-bottom: 2px; }
 .cp-word.key.red { background: color-mix(in srgb, var(--color-primary) 18%, var(--color-surface)); border-color: var(--color-primary); }
@@ -514,9 +514,12 @@ button.waiting { width: 100%; }
 .cp-clue .cp-clue-word { font-size: 34px; font-weight: 800; color: var(--color-accent-text); }
 .cp-n { display: inline-grid; place-items: center; min-width: 1.6em; padding: 0 8px; border-radius: var(--radius-full); background: var(--color-accent); color: var(--color-on-accent); font-weight: 800; }
 .cp-head-clue .cp-clue-word { color: var(--color-accent-text); }
-.cp-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
+.cp-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+/* On the big screen the board is the main thing: it takes the wider column, so five tiles fit beside the headline. */
+.tv.tv-game:has(.cp-grid) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+@media (max-width: 800px) { .tv.tv-game:has(.cp-grid) { grid-template-columns: 1fr; } }
 .cp-head-clue { text-align: center; font-size: clamp(22px, 2.6vw, 36px); font-weight: 800; }
-.chip.cp-team { font-size: 20px; padding: 6px 16px; color: var(--color-on-primary); }
+.chip.cp-team { font-size: 20px; padding: 6px 16px; color: var(--color-on-primary); white-space: nowrap; }
 .chip.cp-team.red { background: var(--color-primary); border-color: var(--color-primary); }
 .chip.cp-team.green { background: var(--color-success); border-color: var(--color-success); }
 .cp-result { display: grid; justify-items: center; gap: 6px; }
