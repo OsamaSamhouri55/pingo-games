@@ -373,7 +373,11 @@ export class Room {
       if (!game) return this.send(ws, { type: "error", message: "no_game" });
       let dictionary = NO_WORDS;
       if (adapterFor(game)?.needs === "dictionary") {
-        try { dictionary = letterWordsFrom(await loadWordText(this.env.PUBLIC_ORIGIN ?? "https://pingoapp.me")); }
+        try {
+          // ARCH-040: no production fallback. A Worker without PUBLIC_ORIGIN answers dictionary_unavailable instead.
+          if (!this.env.PUBLIC_ORIGIN) throw new Error("PUBLIC_ORIGIN is not set");
+          dictionary = letterWordsFrom(await loadWordText(this.env.PUBLIC_ORIGIN));
+        }
         catch { return this.send(ws, { type: "error", message: "dictionary_unavailable" }); }
       }
       const next = actOn(game, { dictionary, actorId, isHost, action: msg.action, payload: msg.payload, now: Date.now(), rng: () => createRng(seed()) });
