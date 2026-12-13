@@ -169,9 +169,11 @@ describe("screens are titled and can be skipped to (A11Y-022, 023)", () => {
   it("the title names the screen", () => {
     expect(app()).toMatch(/document\.title = room \? `\$\{t\.appName\} · \$\{room\[2\]\.toUpperCase\(\)\}` : t\.appName/);
   });
-  it("app screens have a skip link to the main region", () => {
+  it("app screens have one skip link, rendered outside the app, before every screen (A11Y-023, 029)", () => {
     const a = app();
-    expect(a).toMatch(/<a className="skip-link" href="#main">\{t\.skipToContent\}<\/a>/);
+    // The link lives in main.tsx; App.tsx must not add a second one, or keyboard users hit two per screen (A11Y-029).
+    expect(a).not.toMatch(/className="skip-link"/);
+    expect(src("main.tsx")).toMatch(/<SkipLink \/>\s*\n\s*<App \/>/);
     expect(a).toMatch(/<main id="main" className="shell"/);
   });
 });
