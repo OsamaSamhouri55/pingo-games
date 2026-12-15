@@ -3,6 +3,7 @@ import { SJ_CATEGORIES } from "@pingo/game-seen-jeem/categories";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { fmt, useCountdown, num } from "./ui";
 import { CategoryBoard, Lifelines } from "./quiz-board";
+import { TeamScoreChip } from "./game-ui";
 
 // جاوب صح (Answer right), as on the show: no answer options. Teams buzz, answer out loud, the host judges.
 
@@ -32,17 +33,9 @@ function Scoreboard({ v, t, highlight, onAdjust }: { v: View; t: Strings; highli
   return (
     <div className="scoreboard">
       {v.teams.map((tm) => (
-        <div key={tm.id} className={`score-chip ${highlight === tm.id ? "active" : ""}`} style={{ borderColor: colour(tm.id) }}>
-          <span className="score-name" style={{ color: colour(tm.id) }}>{team(tm.id)}</span>
-          {onAdjust ? (
-            <span className="qb-score">
-              <button className="qb-adj" aria-label={`${t.qbMinus} · ${team(tm.id)}`} onClick={() => onAdjust(tm.id, -100)}>−</button>
-              <span className="score-value">{num(tm.score, t)}</span>
-              <button className="qb-adj" aria-label={`${t.qbPlus} · ${team(tm.id)}`} onClick={() => onAdjust(tm.id, 100)}>+</button>
-            </span>
-          ) : <span className="score-value">{num(tm.score, t)}</span>}
+        <TeamScoreChip key={tm.id} name={team(tm.id)} colour={colour(tm.id)} score={tm.score} active={highlight === tm.id} t={t} onAdjust={onAdjust && ((d) => onAdjust(tm.id, d))}>
           {!v.solo && <span className="muted small">{tm.members.map(player).join("، ")}</span>}
-        </div>
+        </TeamScoreChip>
       ))}
     </div>
   );

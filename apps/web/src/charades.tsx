@@ -3,7 +3,7 @@ import type { CharadesHostView, CharadesPlayerView } from "@pingo/game-charades"
 import type { STRINGS } from "./lib/i18n";
 import type { Lang } from "./lib/i18n";
 import { fmt, useCountdown, showTeam, num } from "./ui";
-import { PhaseBar, StateCard } from "./game-ui";
+import { GameEndRow, PhaseBar, StateCard } from "./game-ui";
 
 // مثّل (charades). The word is only ever sent to the acting player's phone.
 
@@ -53,11 +53,7 @@ export function CharadesTable({ view: v, t, lang, send }: { view: CharadesHostVi
           <button className="primary" onClick={() => act("start")}>{t.startGame}</button>
         </div>
       )}
-      <div className="row-gap">
-        {v.done
-          ? <button className="primary" onClick={() => send({ type: "endGame" })}>{t.backToLobby}</button>
-          : <button className="ghost" onClick={() => act("end")}>{t.finish}</button>}
-      </div>
+      <GameEndRow done={v.done} onFinish={() => act("end")} onBackToLobby={() => send({ type: "endGame" })} t={t} />
     </section>
   );
 }

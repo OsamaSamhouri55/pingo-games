@@ -6,6 +6,7 @@ import type { Lang, STRINGS } from "./lib/i18n";
 import { useEffect, useRef } from "react";
 import { fmt, useCountdown, showTeam, num } from "./ui";
 import { CategoryBoard, CategoryPicker, Lifelines } from "./quiz-board";
+import { TeamScoreChip } from "./game-ui";
 
 // جاوب بالرقم: a 6 × 6 board (two each of 200 / 400 / 600) and two teams. The host reveals the answer and picks who answered.
 
@@ -21,16 +22,7 @@ function Scoreboard({ v, t, highlight, onAdjust }: { v: View; t: Strings; highli
   return (
     <div className="scoreboard">
       {v.teams.map((tm) => (
-        <div key={tm.id} className={`score-chip ${highlight === tm.id ? "active" : ""}`} style={{ borderColor: COLOURS[tm.colour] }}>
-          <span className="score-name" style={{ color: COLOURS[tm.colour] }}>{tm.name}</span>
-          {onAdjust ? (
-            <span className="qb-score">
-              <button className="qb-adj" aria-label={`${t.qbMinus} · ${tm.name}`} onClick={() => onAdjust(tm.id, -100)}>−</button>
-              <span className="score-value">{num(tm.score, t)}</span>
-              <button className="qb-adj" aria-label={`${t.qbPlus} · ${tm.name}`} onClick={() => onAdjust(tm.id, 100)}>+</button>
-            </span>
-          ) : <span className="score-value">{num(tm.score, t)}</span>}
-        </div>
+        <TeamScoreChip key={tm.id} name={tm.name} colour={COLOURS[tm.colour]} score={tm.score} active={highlight === tm.id} t={t} onAdjust={onAdjust && ((d) => onAdjust(tm.id, d))} />
       ))}
     </div>
   );
