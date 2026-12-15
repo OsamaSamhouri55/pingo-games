@@ -4,8 +4,16 @@ import { fmt, OptionGroup, countOf } from "../ui";
 import * as auto from "@pingo/game-mafia/auto";
 import { SPECIAL_ROLES } from "@pingo/game-mafia/roles";
 import type { AppRules, RoleCounts } from "@pingo/game-mafia";
-import { designCounts, MAFIA_ROLES, AppRulesForm } from "./shared";
+import { MAFIA_ROLES, AppRulesForm } from "./shared";
 import type { SetupProps } from "./shared";
+
+// Starting counts for the Mafia form. Lives here, not in shared.tsx, so the role names load with the Mafia form.
+function designCounts(_players: number): RoleCounts {
+  const counts = Object.fromEntries(SPECIAL_ROLES.map((r) => [r, 0])) as RoleCounts;
+  counts.mafia = 1;
+  for (const r of MAFIA_ROLES) counts[r.engine] = r.default ? 1 : 0;
+  return counts;
+}
 
 export function MafiaSetup({ t, lang, players, send, error }: SetupProps) {
   const [mode, setMode] = useState<"app" | "human">("app");
