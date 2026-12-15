@@ -2,7 +2,7 @@ import type { WAIHostView, WAIPlayerView } from "@pingo/game-who-am-i";
 import type { Lang, STRINGS } from "./lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { fmt, useCountdown, num } from "./ui";
-import { PhaseBar, StateCard } from "./game-ui";
+import { GameEndRow, PhaseBar, StateCard } from "./game-ui";
 
 // أنا مين (who am I). A player's own card is never sent to their phone.
 
@@ -50,11 +50,7 @@ export function WhoAmITable({ view: v, t, send }: { view: WAIHostView; t: String
             : <p className="muted" style={{ margin: 0 }}>{t.waWait}</p>}
         </div>
       )}
-      <div className="row-gap">
-        {v.done
-          ? <button className="primary" onClick={() => send({ type: "endGame" })}>{t.backToLobby}</button>
-          : <button className="ghost" onClick={() => act("end")}>{t.finish}</button>}
-      </div>
+      <GameEndRow done={v.done} onFinish={() => act("end")} onBackToLobby={() => send({ type: "endGame" })} t={t} />
     </section>
   );
 }
