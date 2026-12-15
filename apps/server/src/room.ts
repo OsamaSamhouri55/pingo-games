@@ -221,13 +221,24 @@ export class Room {
     // A TV's host token is a secret: only the TV that holds it sees it. Everyone else gets the host's player id, if any.
     const playerHost = lobby.players.some((p) => p.playerId === lobby.hostId) ? lobby.hostId : null;
     const lobbyFrames = new Map<string, string>();
+    // The room message (protocol 2) starts with the same fields for every socket that sees the same host id.
+    // Serialise that prefix once per id, then append each socket's own game fields (PERF-013).
+    const roomPrefixes = new Map<string, string>();
     for (const peer of this.state.getWebSockets()) {
       const att = peer.deserializeAttachment() as Attachment;
       const ownsHost = !!att.screen && att.screenToken === lobby.hostId;
       const hostId = ownsHost ? lobby.hostId : playerHost;
       if ((att.proto ?? 1) >= 2) {
         // One message, so the client renders once (PERF-014).
-        this.send(peer, { type: "room", roomCode: lobby.roomCode, hostId, players: lobby.players, ...this.gameFieldsFor(peer, game, att, lobby.hostId) });
+        const key = hostId ?? "";
+        let prefix = roomPrefixes.get(key);
+        if (prefix === undefined) {
+          prefix = JSON.stringify({ type: "room", roomCode: lobby.roomCode, hostId, players: lobby.players }).slice(0, -1);
+          roomPrefixes.set(key, prefix);
+        }
+        // gameFieldsFor always returns a `view` key, so the object is never empty and the joining comma is always right.
+        const gameJson = JSON.stringify(this.gameFieldsFor(peer, game, att, lobby.hostId));
+        this.sendFrame(peer, `${prefix},${gameJson.slice(1)}`);
         continue;
       }
       // The lobby frame depends only on the host id this socket may see, so it is serialised once per id (PERF-013).

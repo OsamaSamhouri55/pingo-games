@@ -3,7 +3,7 @@ import { createLobby, joinLobby } from "@pingo/engine";
 import { Room } from "./room";
 
 // PERF-013: one broadcast serialises the lobby once, not once per socket. Each socket still gets its own view.
-function setup(sockets: number) {
+function setup(sockets: number, proto?: number) {
   let lobby = createLobby("ABCD");
   for (let i = 0; i < sockets - 1; i++) {
     const r = joinLobby(lobby, `00000000-0000-4000-8000-00000000000${i}`, `P${i}`);
@@ -12,7 +12,8 @@ function setup(sockets: number) {
   const data = new Map<string, unknown>([["lobby", lobby]]);
   const sent: { att: unknown; frames: string[] }[] = [];
   const wss = Array.from({ length: sockets }, (_, i) => {
-    const att = i === 0 ? { playerId: null, screen: true } : { playerId: `00000000-0000-4000-8000-00000000000${i - 1}`, screen: false };
+    const base = i === 0 ? { playerId: null, screen: true } : { playerId: `00000000-0000-4000-8000-00000000000${i - 1}`, screen: false };
+    const att = proto === undefined ? base : { ...base, proto };
     const frames: string[] = [];
     sent.push({ att, frames });
     return { readyState: 1, send: (s: string) => frames.push(s), deserializeAttachment: () => att };
@@ -50,6 +51,26 @@ describe("room broadcast (PERF-013)", () => {
     } finally {
       spy.mockRestore();
       expect(real).toBe(JSON.stringify);
+    }
+  });
+
+  it("protocol 2: the room part is serialised once per host id, not once per socket (PERF-013)", async () => {
+    const { room, sent } = setup(8, 2);
+    const spy = vi.spyOn(JSON, "stringify");
+    try {
+      await room.broadcast();
+      const roomCalls = spy.mock.calls.filter(([v]) => typeof v === "object" && v !== null && (v as { type?: string }).type === "room");
+      expect(roomCalls).toHaveLength(1);
+    } finally {
+      spy.mockRestore();
+    }
+    // Every socket still gets a complete room message with its own view.
+    for (const s of sent) {
+      const msg = JSON.parse(s.frames[0]);
+      expect(msg.type).toBe("room");
+      expect(msg.roomCode).toBe("ABCD");
+      expect(Array.isArray(msg.players)).toBe(true);
+      expect("view" in msg).toBe(true);
     }
   });
 
