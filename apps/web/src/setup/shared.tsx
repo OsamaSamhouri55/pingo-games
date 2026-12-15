@@ -1,6 +1,5 @@
 // Shared pieces of the host's game setup (ARCH-009): types and the config helpers the setup forms use.
 import { Choice, Stepper } from "../ui";
-import { SPECIAL_ROLES } from "@pingo/game-mafia/roles";
 import type { AppRules, MafiaRole, RoleCounts } from "@pingo/game-mafia";
 import { STRINGS, type Lang } from "../lib/i18n";
 import { settingsFor } from "../lib/host-settings-lookup";
@@ -44,13 +43,6 @@ export type MafiaRoleCfg = { key: string; engine: keyof RoleCounts; name: string
 export const MAFIA = settingsFor<{ slug: string; roles?: MafiaRoleCfg[] }>("mafia");
 
 export const MAFIA_ROLES: MafiaRoleCfg[] = MAFIA.roles ?? [];
-
-export function designCounts(_players: number): RoleCounts {
-  const counts = Object.fromEntries(SPECIAL_ROLES.map((r) => [r, 0])) as RoleCounts;
-  counts.mafia = 1;
-  for (const r of MAFIA_ROLES) counts[r.engine] = r.default ? 1 : 0;
-  return counts;
-}
 
 export type BQPlayable = ReturnType<typeof import("../board-quiz").bqPlayableCategories>[number];
 
