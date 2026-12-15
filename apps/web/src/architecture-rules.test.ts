@@ -53,6 +53,13 @@ describe("web architecture rules (ARCH-039)", () => {
     expect(bad).toEqual([]);
   });
 
+  // ARCH-037: the Mafia setup form (and with it the auto-setup code) loads only when a host opens it.
+  it("loads the Mafia setup form lazily", () => {
+    const setupIndex = readFileSync(join(SRC, "setup/index.tsx"), "utf8");
+    expect(setupIndex).toMatch(/lazy\(\(\) => import\("\.\/MafiaSetup"\)/);
+    expect(setupIndex).not.toMatch(/import \{ MafiaSetup \} from/);
+  });
+
   it("never imports the server", () => {
     const bad: string[] = [];
     for (const f of files) {
