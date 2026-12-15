@@ -4,7 +4,7 @@
 import type { AppHostView, AppPlayerView, MafiaHostView, MafiaNarratorView, MafiaPlayerView } from "@pingo/game-mafia";
 import type { AuctionHostView, AuctionPlayerView } from "@pingo/game-auction";
 import type { BQHostView, BQPlayerView } from "@pingo/game-board-quiz";
-import type { CharadesHostView, CharadesPlayerView } from "@pingo/game-charades";
+import type { CharadesHostView, CharadesPlayerView } from "@pingo/game-charades/contracts";
 import type { CipherHostView, CipherPlayerView } from "@pingo/game-cipher";
 import type { DakheelHostView, DakheelPlayerView } from "@pingo/game-dakheel";
 import type { DrawHostView, DrawPlayerView } from "@pingo/game-drawing";
