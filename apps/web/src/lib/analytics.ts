@@ -68,7 +68,8 @@ function start(now: boolean): void {
         autocapture: {
           sessions: true,
           pageViews: true,
-          pageUrlEnrichment: true,
+          // OPS-030: page URLs carry room codes (/join/CODE), which are join credentials, so they are not sent.
+          pageUrlEnrichment: false,
           webVitals: true,
           performanceTracking: true,
           networkTracking: true,
