@@ -1,9 +1,8 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { HostScreenView, PHONE_FOR, PhoneScreen, PlayerScreenView, TABLE_FOR, TableScreen, UpdateNeeded } from "./game-screens";
 import { Podium, StandingsList, standings } from "./results";
-import {
-  auto, SPECIAL_ROLES,
-  type AppHostView, type AppPlayerView, type AppRules, type MafiaHostView, type MafiaNarratorView, type MafiaPlayerView, type MafiaRole, type RoleCounts,
+import type {
+  AppHostView, AppPlayerView, AppRules, MafiaHostView, MafiaNarratorView, MafiaPlayerView, MafiaRole, RoleCounts,
 } from "@pingo/game-mafia";
 import { STRINGS, type Lang } from "./lib/i18n";
 
