@@ -11,8 +11,8 @@ describe("room socket origin (SEC-011)", () => {
     expect(res.status).toBe(403);
   });
 
-  it("accepts a socket from this site", async () => {
-    const res = await worker.fetch(wsFrom("https://pingoapp.me"), { DB: {} } as never).catch(() => null);
+  it("accepts a socket from the configured site (ARCH-040: the origin comes from PUBLIC_ORIGIN, not a literal)", async () => {
+    const res = await worker.fetch(wsFrom("https://pingoapp.me"), { DB: {}, PUBLIC_ORIGIN: "https://pingoapp.me" } as never).catch(() => null);
     expect(res?.status).not.toBe(403);
   });
 

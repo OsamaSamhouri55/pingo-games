@@ -76,7 +76,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     // so a plain http origin is not checked there.
     const origin = request.headers.get("origin");
     const live = !env.PUBLIC_ORIGIN || env.PUBLIC_ORIGIN.startsWith("https://");
-    if (live && origin && origin !== "https://pingoapp.me" && origin !== env.PUBLIC_ORIGIN) return Response.json({ error: "forbidden_origin" }, { status: 403 });
+    if (live && origin && origin !== env.PUBLIC_ORIGIN) return Response.json({ error: "forbidden_origin" }, { status: 403 });
     // Guests can play (PLAN section 2): without a session the room gets no account id, and their guest token is their seat.
     // Any x-user-id the client sent is dropped first, so only the Worker's own session check can set it (BIZ-001, SEC-012).
     const user = await currentUser(env, request);
