@@ -110,6 +110,9 @@ export const num = (n: number | string | undefined, t?: { appName: string }) => 
   const arabic = t ? /[\u0600-\u06FF]/.test(t.appName) : document.documentElement.lang === "ar";
   return arabic ? arabicDigits(String(n ?? "")) : String(n ?? "");
 };
+// A date shown on screen (A11Y-025): the Gregorian calendar, with Arabic-Indic digits on Arabic pages and Western digits otherwise.
+export const dateText = (ms: number, lang: "ar" | "en") =>
+  new Intl.DateTimeFormat(lang, { calendar: "gregory", numberingSystem: lang === "ar" ? "arab" : "latn", dateStyle: "medium" }).format(ms);
 export const fmt = (s: string, vars: Record<string, string | number>) => {
   const arabic = /[\u0600-\u06FF]/.test(s);
   const template = arabic ? s.replace(/(\{\w+\})|[0-9]/g, (m, placeholder) => (placeholder ? placeholder : AR_DIGITS[Number(m)])) : s;
