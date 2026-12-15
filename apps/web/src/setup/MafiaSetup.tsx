@@ -1,7 +1,9 @@
 // mafia setup form (ARCH-009): the host's settings and start button for this game.
 import { useEffect, useState } from "react";
 import { fmt, OptionGroup, countOf } from "../ui";
-import { auto, SPECIAL_ROLES, type AppRules, type RoleCounts } from "@pingo/game-mafia";
+import * as auto from "@pingo/game-mafia/auto";
+import { SPECIAL_ROLES } from "@pingo/game-mafia/roles";
+import type { AppRules, RoleCounts } from "@pingo/game-mafia";
 import { designCounts, MAFIA_ROLES, AppRulesForm } from "./shared";
 import type { SetupProps } from "./shared";
 

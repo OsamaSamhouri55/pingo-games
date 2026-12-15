@@ -1,6 +1,7 @@
 // Shared pieces of the host's game setup (ARCH-009): types and the config helpers the setup forms use.
 import { Choice, Stepper } from "../ui";
-import { SPECIAL_ROLES, type AppRules, type MafiaRole, type RoleCounts } from "@pingo/game-mafia";
+import { SPECIAL_ROLES } from "@pingo/game-mafia/roles";
+import type { AppRules, MafiaRole, RoleCounts } from "@pingo/game-mafia";
 import { STRINGS, type Lang } from "../lib/i18n";
 import { settingsFor } from "../lib/host-settings-lookup";
 

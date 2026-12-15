@@ -37,6 +37,22 @@ describe("web architecture rules (ARCH-039)", () => {
     expect(bad).toEqual([]);
   });
 
+  // ARCH-037: the Mafia root barrel is not a value import for the web. Role data and the auto-setup helper come from
+  // subpaths, so the setup code stays out of the phone and TV entry. Type-only imports are erased at build time.
+  it("imports values from the Mafia package only through its subpaths", () => {
+    const bad: string[] = [];
+    for (const f of files) {
+      const text = readFileSync(f, "utf8");
+      for (const m of text.matchAll(/import\s+(type\s+)?(\{[^}]*\}|\*\s+as\s+\w+)\s+from\s+["']@pingo\/game-mafia["']/g)) {
+        if (m[1]) continue; // import type {...}: erased
+        const specs = m[2].replace(/[{}]/g, "").split(",").map((x) => x.trim()).filter(Boolean);
+        const values = specs.filter((x) => !x.startsWith("type "));
+        if (values.length) bad.push(`${f.replace(SRC + "/", "")}: ${values.join(", ")}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
   it("never imports the server", () => {
     const bad: string[] = [];
     for (const f of files) {
