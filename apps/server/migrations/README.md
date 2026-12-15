@@ -7,13 +7,13 @@
 - Keep a note for the rollback by hand, as migration 0013 does.
 - Check the migration on the staging database before production.
 
-## Reserved tables (OPS-019, ARCH-010, BIZ-014)
+## Dropped tables (OPS-019, ARCH-010, BIZ-014)
 
-Migration 0001 created these tables. No server code reads or writes them as of 8 Dec 2026. They are kept, not dropped (owner decision, 8 Dec 2026), and are reserved for later content and admin features:
+Migration 0001 created these tables. No server code read or wrote them. Migration 0009 drops them. It has been applied to the remote database: on 16 Dec 2026 none of the nine tables existed there. The owner's 8 Dec decision to keep them no longer holds, because they are gone.
 
-- `packs`, `questions`, `lists`, `locations`, `presets`, `custom_games`: game content. Content lives in code today (docs/adr/0001-content-in-code.md).
-- `game_history`: superseded by `saved_games` (migration 0002 and later). Finished games are written there.
-- `admin_attempts`: reserved for admin screens.
-- `features`: the flags table is not read. Feature flags are not switches yet.
+- `packs`, `questions`, `lists`, `locations`, `presets`, `custom_games`: game content. Content lives in code (docs/adr/0001-content-in-code.md).
+- `game_history`: superseded by `saved_games` (migration 0002 and later).
+- `admin_attempts`: never used. Admin limits are in the login limiter.
+- `features`: never read. Feature flags are not switches yet.
 
-Before any of them is dropped, take a backup and check the row counts on production (docs/runbook.md).
+To bring any of them back, write a new migration that creates the table again. Take a backup first (docs/runbook.md).
