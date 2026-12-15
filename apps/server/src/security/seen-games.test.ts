@@ -21,6 +21,8 @@ beforeEach(async () => {
   db.exec(`INSERT INTO seen_questions (user_id, question_id) VALUES ('u1', 'sj-1'), ('u1', 'sj-2'), ('u2', 'fr-9')`);
   db.exec(`INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ('${await hashToken(TOKEN)}', 'u1', ${Math.floor(Date.now() / 1000) + 3600})`);
   db.exec(readMigration("0008_seen_games.sql"));
+  // ARCH-036: migration 0015 drops the foreign key on seen_questions, so the fixture matches the migrated database.
+  db.exec(readMigration("0015_seen_questions_no_fk.sql"));
 });
 
 const readMigration = (name: string) => readFileSync(join(fileURLToPath(new URL("../../migrations", import.meta.url)), name), "utf8");
