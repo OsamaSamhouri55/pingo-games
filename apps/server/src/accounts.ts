@@ -272,7 +272,7 @@ export async function deleteAccount(env: AccountEnv, userId: string, username: s
     env.DB.prepare("UPDATE saved_game_players SET user_id = NULL WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM room_members WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM seen_games WHERE user_id = ?").bind(userId),
-    env.DB.prepare("DELETE FROM seen_questions WHERE user_id = ?").bind(userId),
+    // seen_questions is a legacy table with no writer and no foreign key (migration 0015, ARCH-036): it is kept.
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId),
   ]);
