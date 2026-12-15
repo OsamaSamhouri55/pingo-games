@@ -99,14 +99,15 @@ export default {
     try {
       return await route(request, env);
     } catch (err) {
-      // Structured error log (OPS-003): no query string, names, usernames or tokens. The path has no personal data.
+      // Structured error log (OPS-003): no query string, names, usernames or tokens. Room codes are join credentials (OPS-030),
+      // so a code in the path is logged as [code].
       const requestId = crypto.randomUUID();
       console.error(JSON.stringify({
         level: "error",
         event: "unhandled_error",
         requestId,
         method: request.method,
-        path: new URL(request.url).pathname,
+        path: new URL(request.url).pathname.replace(/\/(ws|rooms|join|host)\/[A-Za-z0-9]{4}(?=\/|$)/g, "/$1/[code]"),
         error: err instanceof Error ? err.name : "unknown",
       }));
       return Response.json({ error: "server_error" }, { status: 500 });

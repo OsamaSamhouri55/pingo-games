@@ -27,7 +27,9 @@ describe("Worker error handling (OPS-003)", () => {
     expect(await res.json()).toEqual({ error: "server_error" });
     expect(logged).toHaveLength(1);
     const entry = JSON.parse(logged[0]) as Record<string, unknown>;
-    expect(entry).toMatchObject({ level: "error", event: "unhandled_error", method: "GET", path: "/api/rooms/ABCD" });
+    expect(entry).toMatchObject({ level: "error", event: "unhandled_error", method: "GET", path: "/api/rooms/[code]" });
+    // OPS-030: the room code is a join credential, so the log keeps only the path shape.
+    expect(logged[0]).not.toContain("ABCD");
     expect(typeof entry.requestId).toBe("string");
     // no query string, no secrets in the log line
     expect(logged[0]).not.toContain("secret-name");

@@ -122,3 +122,14 @@ describe("analytics identity", () => {
     expect(hoisted.setUserId).not.toHaveBeenCalled();
   });
 });
+
+// OPS-030: page URLs carry room codes (join credentials), so autocapture must not send them.
+describe("page URLs are not sent (OPS-030)", () => {
+  it("the SDK config turns off page URL enrichment", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const src = readFileSync(fileURLToPath(new URL("./analytics.ts", import.meta.url)), "utf8");
+    expect(src).toMatch(/pageUrlEnrichment: false/);
+    expect(src).not.toMatch(/pageUrlEnrichment: true/);
+  });
+});
