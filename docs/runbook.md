@@ -150,14 +150,14 @@ What alerts the owner today:
 
 - **Uptime:** `.github/workflows/uptime.yml` calls `/api/health` once an hour. A failed run emails the repository owner. The health check covers D1 and the Room, so a broken database or Room shows up as a failure.
 - **Weekly export:** `.github/workflows/export.yml` fails the run if the export fails, which also emails the owner.
-- **Worker errors (trial):** a Cloudflare custom alert, "Workers Real-Time Issues · Anomaly detection monitor", on the Workers Real-Time Issues dataset (Count rows), set to Increase only at 3.5σ, averaged over 5 minutes against a 4-hour baseline. It emails the account owner. It is a trial: the threshold is statistical, not a fixed "above 0", and it has not yet been seen to fire during a real error burst. Its behaviour on a near-zero error count is untested.
+- **Worker errors:** no alert. The trial Cloudflare alert on Workers Real-Time Issues was deleted on 15 Dec 2026 by the owner. Worker errors show only in Workers Logs (7 days on Free).
 
 What does not alert:
 
-- **Error rate and latency** on the Worker, beyond the trial alert above. Cloudflare's error-rate alerts are not available on the Free plan (checked 12 Dec 2026, from Cloudflare's public docs). The only alert kind we found for Workers errors is the Custom alert above. Errors show in Workers Logs for 7 days.
+- **Error rate and latency** on the Worker. Cloudflare's error-rate alerts are not available on the Free plan (checked 12 Dec 2026, from Cloudflare's public docs). The Custom alert we tried did not hold up, so it was deleted. Errors show in Workers Logs for 7 days.
 - **D1 and Durable Objects errors.** The D1 datasets (Analytics, Queries, Storage) and Durable Objects Invocations have no error or failure metric, so no alert can be built on them.
 - **Worker CPU limit** (10 ms per request on Free). Errors show only in Workers Logs. See PERF-012.
 - **Backups.** The weekly export is not checked for size or age. See OPS-004.
 - **Front-end crashes.** The web app has no error reporting.
 
-Owner action still open: confirm in Billing that the Worker error alert needs no paid plan, and watch it for a week. If it stays silent during a real error burst, or fires constantly, change its settings or drop it. If a row has no alert, check Workers Logs by hand after each deploy and at least once a week.
+No alert covers Worker errors. Check Workers Logs by hand after each deploy and at least once a week.
