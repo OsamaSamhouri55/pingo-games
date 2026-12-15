@@ -29,7 +29,22 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # OPS-031: a high-severity advisory in a production dependency fails the check.
+      - name: Dependency audit (production, high and critical)
+        run: pnpm audit --prod --audit-level high
       - name: Install Chromium for the browser tests
         run: pnpm exec playwright install --with-deps chromium
       - name: Design checks, typecheck, unit tests and browser tests
         run: pnpm run ci
+
+  # OPS-031: a committed secret fails the check. The scan covers the commits in the pull request (full history is fetched).
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
