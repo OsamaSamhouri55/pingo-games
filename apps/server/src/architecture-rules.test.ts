@@ -52,6 +52,37 @@ describe("architecture rules (ARCH-034)", () => {
   });
 });
 
+// ARCH-039: the shared package is the wire contract, not a game dependency; light.ts stays free of the zod schemas in
+// index.ts; and the server never imports the web app.
+describe("shared, games and the server (ARCH-039)", () => {
+  it("games and the engine do not import @pingo/shared", () => {
+    const bad: string[] = [];
+    for (const f of PURE_ROOTS.flatMap((d) => sourceFiles(d))) {
+      for (const m of code(readFileSync(f, "utf8")).matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)) {
+        if (m[1] === "@pingo/shared" || m[1].startsWith("@pingo/shared/")) bad.push(`${f.replace(ROOT + "/", "")}: ${m[1]}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("light.ts has no value import from ./index (that would pull zod into the phone bundle)", () => {
+    const light = code(readFileSync(join(ROOT, "packages/shared/src/light.ts"), "utf8"));
+    // A value import or re-export of ./index. "import type" is erased at build time, so it is allowed.
+    const valueFromIndex = /(?:import|export)\s+(?!type\s)[\s\S]*?from\s+["']\.\/index(?:\.ts)?["']/;
+    expect(light).not.toMatch(valueFromIndex);
+  });
+
+  it("the server does not import the web app", () => {
+    const bad: string[] = [];
+    for (const f of sourceFiles(join(__dirname))) {
+      for (const m of code(readFileSync(f, "utf8")).matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)) {
+        if (/@pingo\/web|apps\/web/.test(m[1])) bad.push(`${f.replace(ROOT + "/", "")}: ${m[1]}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
 // ARCH-002 (ADR 0003, step 1): the Room does not branch on a game id. A game declares what it needs on its adapter.
 describe("the Room has no per-game branches (ARCH-002)", () => {
   it("room.ts does not compare the game id to a literal", () => {
