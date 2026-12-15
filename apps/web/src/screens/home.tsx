@@ -1,5 +1,5 @@
 import { placeOf, type Standing } from "@pingo/shared/light";
-import { num } from "../ui";
+import { dateText, num } from "../ui";
 import { useEffect, useState } from "react";
 import { generateRoomCode, isRoomCode } from "@pingo/shared/light";
 import { Strings, TopBar, go } from "./chrome";
@@ -106,7 +106,7 @@ export function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggl
                 <button className="saved-row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : g.id)}>
                   {coverOf(g.game) && <img className="saved-cover" src={coverOf(g.game) ?? ""} alt="" width={56} height={56} />}
                   <span>{gameName(g.game)}</span>
-                  <span className="muted">{g.endedAt ? new Date(g.endedAt).toLocaleDateString(lang === "ar" ? "ar" : "en") : ""}</span>
+                  <span className="muted">{g.endedAt ? dateText(new Date(g.endedAt).getTime(), lang === "ar" ? "ar" : "en") : ""}</span>
                 </button>
                 {isOpen && (
                   <div className="saved-detail stack">
