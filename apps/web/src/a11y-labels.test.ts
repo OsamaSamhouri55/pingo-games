@@ -167,7 +167,11 @@ describe("names and language (A11Y-017, 019, 021)", () => {
 });
 describe("screens are titled and can be skipped to (A11Y-022, 023)", () => {
   it("the title names the screen", () => {
-    expect(app()).toMatch(/document\.title = room \? `\$\{t\.appName\} · \$\{room\[2\]\.toUpperCase\(\)\}` : t\.appName/);
+    const a = app();
+    expect(a).toMatch(/if \(room\) document\.title = `\$\{t\.appName\} · \$\{room\[2\]\.toUpperCase\(\)\}`/);
+    // Sign-in and the join page each have their own title (A11Y-022); the home page keeps the app name.
+    expect(a).toMatch(/t\.titleSignIn/);
+    expect(a).toMatch(/t\.titleJoin/);
   });
   it("app screens have one skip link, rendered outside the app, before every screen (A11Y-023, 029)", () => {
     const a = app();

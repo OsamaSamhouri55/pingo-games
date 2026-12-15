@@ -28,12 +28,15 @@ export function App() {
     identify(typeof me === "object" ? { id: me.id, displayName: me.displayName } : undefined);
   }, [me]);
   // The page title names the screen, so tabs and screen readers can tell app screens apart (A11Y-022).
-  // The landing and privacy pages set their own titles.
+  // The landing and privacy pages set their own titles. The order matches the screens rendered below.
   useEffect(() => {
     if (path === "/" || path === "/en" || path.endsWith("/privacy")) return;
     const room = path.match(/^\/(host|join)\/([A-Za-z0-9]{4})$/);
-    document.title = room ? `${t.appName} · ${room[2].toUpperCase()}` : t.appName;
-  }, [path, lang, t.appName]);
+    if (room) document.title = `${t.appName} · ${room[2].toUpperCase()}`;
+    else if (me === "out") document.title = `${t.titleSignIn} · ${t.appName}`;
+    else if (path === "/join") document.title = `${t.titleJoin} · ${t.appName}`;
+    else document.title = t.appName;
+  }, [path, lang, me, t.appName, t.titleJoin, t.titleSignIn]);
   // Old test links (?room=ABCD) go to the join page.
   useEffect(() => {
     const legacy = new URLSearchParams(location.search).get("room");
