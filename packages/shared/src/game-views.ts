@@ -10,7 +10,7 @@ import type { DakheelHostView, DakheelPlayerView } from "@pingo/game-dakheel/con
 import type { DrawHostView, DrawPlayerView } from "@pingo/game-drawing/contracts";
 import type { FiveHostView, FivePlayerView } from "@pingo/game-five-right/contracts";
 import type { FLHostView, FLPlayerView } from "@pingo/game-fill-the-list";
-import type { HintHostView, HintPlayerView } from "@pingo/game-one-hint";
+import type { HintHostView, HintPlayerView } from "@pingo/game-one-hint/contracts";
 import type { LettersHostView, LettersPlayerView } from "@pingo/game-letters";
 import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale/contracts";
 import type { SHHostView, SHPlayerView } from "@pingo/game-secret-hitler";
