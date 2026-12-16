@@ -6,7 +6,7 @@ import type { AuctionHostView, AuctionPlayerView } from "@pingo/game-auction/con
 import type { BQHostView, BQPlayerView } from "@pingo/game-board-quiz";
 import type { CharadesHostView, CharadesPlayerView } from "@pingo/game-charades/contracts";
 import type { CipherHostView, CipherPlayerView } from "@pingo/game-cipher";
-import type { DakheelHostView, DakheelPlayerView } from "@pingo/game-dakheel";
+import type { DakheelHostView, DakheelPlayerView } from "@pingo/game-dakheel/contracts";
 import type { DrawHostView, DrawPlayerView } from "@pingo/game-drawing";
 import type { FiveHostView, FivePlayerView } from "@pingo/game-five-right/contracts";
 import type { FLHostView, FLPlayerView } from "@pingo/game-fill-the-list";

@@ -1,5 +1,7 @@
 import { unseenFirst, type Rng } from "@pingo/engine";
 import { CATEGORIES, type Category, type Word } from "./categories";
+import type { DakheelHostView, DakheelPlayerView } from "./contracts";
+export type { DakheelHostView, DakheelPlayerView } from "./contracts";
 
 export { CATEGORIES };
 export type { Category, Word };
@@ -112,36 +114,10 @@ export function act(state: DakheelState, actor: string, isHost: boolean, action:
   return null;
 }
 
-type Name = { ar: string; en: string };
+export type Name = { ar: string; en: string };
 const category = (s: DakheelState) => CATEGORIES.find((c) => c.id === s.categoryId)!;
 const names = (s: DakheelState, ids: string[]) => ids.map((id) => s.players.find((p) => p.id === id)?.name ?? "?");
 
-export interface DakheelHostView {
-  game: "dakheel"; kind: "table";
-  category: Name; playerCount: number; spyCount: number;
-  firstAsker: string; endsAt: number; revealed: boolean;
-  stage: Stage;
-  players: { id: string; name: string; voted: boolean }[];   // who has voted, never for whom
-  speaker: string;                                           // the player whose turn it is to speak
-  votedCount: number;
-  spies?: string[]; word?: Word;                             // only after the reveal
-  accused?: string | null; winner?: "citizens" | "spies" | null;
-  counts?: { name: string; votes: number }[];                // the vote count, only after the reveal
-}
-
-export interface DakheelPlayerView {
-  game: "dakheel"; kind: "player";
-  me: string;             // this player's id
-  spy: boolean;
-  word?: Word;            // never sent to the spy before the reveal
-  firstAsker: string; endsAt: number; revealed: boolean;
-  stage: Stage;
-  players: { id: string; name: string }[];
-  speaker: string;
-  myVote: string | null;
-  spies?: string[];
-  accused?: string | null; winner?: "citizens" | "spies" | null;
-}
 
 const stageOf = (s: DakheelState): Stage => (s.revealed ? "revealed" : s.stage ?? "talking");
 const speakerOf = (s: DakheelState) => {
