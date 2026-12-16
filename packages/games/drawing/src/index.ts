@@ -1,6 +1,8 @@
 import { makeTeams, matchAnswer, type Rng } from "@pingo/engine";
 import { WORDS, wordKey, type Word, type WordCategory } from "@pingo/content/charades/words";
 import { unseenFirst } from "@pingo/engine";
+import type { DrawHostView, DrawPlayerView } from "./contracts";
+export type { DrawHostView, DrawPlayerView } from "./contracts";
 
 // ارسم وخمّن (draw and guess). One player draws a secret word on their phone; everyone else sees the drawing and
 // types guesses. A correct guess scores one point for the guesser and one for the drawer, then the next player draws.
@@ -153,24 +155,6 @@ export function act(state: DrawState, actor: string, isHost: boolean, action: st
   return ok ? s : null;
 }
 
-export interface DrawHostView {
-  game: "drawing"; kind: "table";
-  players: { id: string; name: string; score: number; drawing: boolean }[];
-  drawerName: string;
-  strokes: Stroke[];
-  guesses: { name: string; text: string; correct: boolean }[];
-  endsAt: number;
-  turnsLeft: number;
-  done: boolean;
-  winners: string[];
-  hintAt: number;                       // when half the time has passed (0 = no hint this turn)
-  hint: string | null;                  // the first letter of the word, once the hint is open
-}
-export interface DrawPlayerView extends Omit<DrawHostView, "kind"> {
-  kind: "player";
-  me: { id: string; isDrawer: boolean };
-  word: Word | null;     // only the drawer sees it
-}
 
 function base(s: DrawState): DrawHostView {
   const best = Math.max(...Object.values(s.scores));
