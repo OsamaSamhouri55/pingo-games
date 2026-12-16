@@ -16,7 +16,8 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./delta": "./src/delta.ts"
+    "./delta": "./src/delta.ts",
+    "./contracts": "./src/contracts.ts"
   },
   "devDependencies": {
     "typescript": "^5.6.0",
