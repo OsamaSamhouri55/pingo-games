@@ -18,6 +18,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./contracts": "./src/contracts.ts",
     "./roles": "./src/roles.ts",
     "./auto": "./src/auto.ts"
   }

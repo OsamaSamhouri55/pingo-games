@@ -5,6 +5,8 @@ import { dealRoles, MAFIA_TEAM, winnerOf, type DealError, type MafiaRole, type R
 // server, a person narrates out loud, and the narrator's phone tracks deaths and phases.
 // The app-narrator mode lives in ./auto.ts.
 
+import type { MafiaHostView, MafiaPlayerView, MafiaNarratorView } from "./contracts";
+export type { MafiaHostView, MafiaPlayerView, MafiaNarratorView } from "./contracts";
 export * from "./roles";
 export * as auto from "./auto";
 export type { AppRules, AppHostView, AppPlayerView, AppPublicPlayer, Prompt, PromptKind, NightChoice, Check, VoteResult, Phase } from "./auto";
@@ -70,30 +72,6 @@ export function winner(state: MafiaState) {
 // ---- views: hidden information never leaves the server unless the viewer may see it ----
 export interface PublicPlayer { id: string; name: string; alive: boolean; role?: MafiaRole }
 
-export interface MafiaHostView {
-  game: "mafia"; kind: "table";
-  phase: "night" | "day"; round: number; ended: boolean;
-  narratorName: string;
-  players: PublicPlayer[];           // roles only after the game ends
-  winner: "citizens" | "mafia" | null; // only after the game ends
-}
-
-export interface MafiaPlayerView {
-  game: "mafia"; kind: "player";
-  phase: "night" | "day"; round: number; ended: boolean;
-  narratorName: string;
-  role: MafiaRole;
-  alive: boolean;
-  teammates: { name: string; role: MafiaRole }[]; // Mafia team only
-  players: PublicPlayer[];
-}
-
-export interface MafiaNarratorView {
-  game: "mafia"; kind: "narrator";
-  phase: "night" | "day"; round: number; ended: boolean;
-  players: (PublicPlayer & { role: MafiaRole })[];
-  winner: "citizens" | "mafia" | null;
-}
 
 export function hostView(state: MafiaState): MafiaHostView {
   return {
