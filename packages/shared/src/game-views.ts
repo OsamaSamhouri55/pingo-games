@@ -12,7 +12,7 @@ import type { FiveHostView, FivePlayerView } from "@pingo/game-five-right/contra
 import type { FLHostView, FLPlayerView } from "@pingo/game-fill-the-list";
 import type { HintHostView, HintPlayerView } from "@pingo/game-one-hint";
 import type { LettersHostView, LettersPlayerView } from "@pingo/game-letters";
-import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale";
+import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale/contracts";
 import type { SHHostView, SHPlayerView } from "@pingo/game-secret-hitler";
 import type { SJHostView, SJPlayerView } from "@pingo/game-seen-jeem";
 import type { WAIHostView, WAIPlayerView } from "@pingo/game-who-am-i";
