@@ -1,5 +1,7 @@
 import type { Rng } from "@pingo/engine";
 import { PRIZE_NAMES, PRIZE_VALUES, type Text } from "./prizes";
+import type { AuctionHostView, AuctionPlayerView } from "./contracts";
+export type { AuctionHostView, AuctionPlayerView } from "./contracts";
 
 // المزاد (Auction), from the design decisions: each round shows a prize card whose point value is hidden. Players bid
 // with their coins; when time is up the top bid wins the card and pays. Score = total value of the cards won;
@@ -119,23 +121,6 @@ export function act(state: AuctionState, actor: string, isHost: boolean, action:
   return ok ? s : null;
 }
 
-export interface AuctionHostView {
-  game: "auction"; kind: "table";
-  round: number;
-  rounds: number;
-  stage: Stage;
-  endsAt: number;
-  prizeName: Text | null;                          // the current card's name; its value stays hidden
-  topBid: { playerId: string; name: string; amount: number } | null;
-  players: { id: string; name: string; coins: number }[];
-  last: { winnerName: string | null; amount: number } | null;
-  final: { id: string; name: string; score: number; cards: Prize[] }[] | null;   // only at the end
-  winners: string[];
-}
-export interface AuctionPlayerView extends Omit<AuctionHostView, "kind"> {
-  kind: "player";
-  me: { id: string; coins: number; withdrawn: boolean; isTop: boolean; outbid: boolean; justWon: boolean; myCards: Prize[] };
-}
 
 function base(s: AuctionState): AuctionHostView {
   const name = (id: string | null) => (id ? s.players.find((p) => p.id === id)?.name ?? "" : null);
