@@ -1,5 +1,7 @@
 import { makeTeams, type Rng } from "@pingo/engine";
 import { SPECTRA, type Spectrum } from "./spectra";
+import type { ScaleHostView, ScalePlayerView } from "./contracts";
+export type { ScaleHostView, ScalePlayerView } from "./contracts";
 
 // المقياس (The Scale), an original spectrum game. Each round a player (the giver) sees a secret target on a line
 // between two opposite words, and says a clue out loud. Both teams place a marker on the line from their phones.
@@ -142,27 +144,6 @@ export function act(state: ScaleState, actor: string, isHost: boolean, action: s
   return ok ? s : null;
 }
 
-export interface ScaleHostView {
-  game: "scale"; kind: "table";
-  teams: { id: string; name: string; members: string[]; colour: number; score: number }[];
-  players: { id: string; name: string }[];
-  round: number;
-  rounds: number;
-  stage: Stage;
-  giverName: string;
-  spectrum: Spectrum | null;
-  submitted: string[];                  // team ids that have placed a marker (positions stay hidden)
-  reveal: { target: number; marks: { teamId: string; position: number; points: number }[] } | null;
-  done: boolean;
-  winners: string[];
-  endsAt: number;                       // the markers' time runs out at (0 = no timer)
-  hintAt: number;                       // when a third of the time has passed (0 = no hint)
-  hint: "left" | "middle" | "right" | null;   // the third the target is in, once the hint is open
-}
-export interface ScalePlayerView extends Omit<ScaleHostView, "kind"> {
-  kind: "player";
-  me: { id: string; teamId: string | null; isGiver: boolean; myGuess: number | null; target: number | null };
-}
 
 function base(s: ScaleState): ScaleHostView {
   const best = Math.max(...s.teams.map((t) => t.score));
