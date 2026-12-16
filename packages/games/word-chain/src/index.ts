@@ -1,4 +1,6 @@
 import { normaliseAnswer } from "@pingo/engine";
+import type { WordChainHostView, WordChainPlayerView } from "./contracts";
+export type { WordChainHostView, WordChainPlayerView } from "./contracts";
 
 // سلسلة الكلمات (word chain). Players take turns saying a word out loud and typing it. Each word must start with the
 // last letter of the word before it, and no word may repeat. A wrong or repeated word costs a life. The last player
@@ -134,20 +136,6 @@ export function act(state: WordChainState, actor: string, isHost: boolean, actio
   return ok ? s : null;
 }
 
-export interface WordChainHostView {
-  game: "wordChain"; kind: "table";
-  players: { id: string; name: string; lives: number; playing: boolean; current: boolean }[];
-  lastLetter: string | null;
-  history: { name: string; text: string; ok: boolean }[];
-  endsAt: number;
-  turnSeconds: number;
-  done: boolean;
-  winner: string | null;
-}
-export interface WordChainPlayerView extends Omit<WordChainHostView, "kind"> {
-  kind: "player";
-  me: { id: string; lives: number; isMyTurn: boolean };
-}
 
 function base(s: WordChainState): WordChainHostView {
   const name = (id: string) => s.players.find((p) => p.id === id)?.name ?? "";

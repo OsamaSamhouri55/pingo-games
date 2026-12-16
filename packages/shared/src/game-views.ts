@@ -16,7 +16,7 @@ import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale";
 import type { SHHostView, SHPlayerView } from "@pingo/game-secret-hitler";
 import type { SJHostView, SJPlayerView } from "@pingo/game-seen-jeem";
 import type { WAIHostView, WAIPlayerView } from "@pingo/game-who-am-i";
-import type { WordChainHostView, WordChainPlayerView } from "@pingo/game-word-chain";
+import type { WordChainHostView, WordChainPlayerView } from "@pingo/game-word-chain/contracts";
 
 export type GameView =
   | AppHostView | AppPlayerView | MafiaHostView | MafiaNarratorView | MafiaPlayerView
