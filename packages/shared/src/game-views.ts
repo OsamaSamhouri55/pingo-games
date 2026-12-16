@@ -15,7 +15,7 @@ import type { LettersHostView, LettersPlayerView } from "@pingo/game-letters/con
 import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale/contracts";
 import type { SHHostView, SHPlayerView } from "@pingo/game-secret-hitler";
 import type { SJHostView, SJPlayerView } from "@pingo/game-seen-jeem";
-import type { WAIHostView, WAIPlayerView } from "@pingo/game-who-am-i";
+import type { WAIHostView, WAIPlayerView } from "@pingo/game-who-am-i/contracts";
 import type { WordChainHostView, WordChainPlayerView } from "@pingo/game-word-chain/contracts";
 
 export type GameView =
