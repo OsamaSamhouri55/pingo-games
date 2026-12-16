@@ -1,7 +1,7 @@
 // Every game view the server can send to a client (ARCH-022). The server builds a view per socket with the game's own
 // hostView or playerView, and sends it as one "game" message. These unions are the wire contract for those views.
 // They are type-only imports from the game packages, so this package has no runtime dependency on them.
-import type { AppHostView, AppPlayerView, MafiaHostView, MafiaNarratorView, MafiaPlayerView } from "@pingo/game-mafia";
+import type { AppHostView, AppPlayerView, MafiaHostView, MafiaNarratorView, MafiaPlayerView } from "@pingo/game-mafia/contracts";
 import type { AuctionHostView, AuctionPlayerView } from "@pingo/game-auction/contracts";
 import type { BQHostView, BQPlayerView } from "@pingo/game-board-quiz";
 import type { CharadesHostView, CharadesPlayerView } from "@pingo/game-charades/contracts";
