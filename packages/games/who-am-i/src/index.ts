@@ -1,5 +1,7 @@
 import { matchAnswer, unseenFirst, type Rng } from "@pingo/engine";
 import { CARDS, type Card, type CardCategory } from "./cards";
+import type { WAIHostView, WAIPlayerView } from "./contracts";
+export type { WAIHostView, WAIPlayerView } from "./contracts";
 
 // أنا مين (who am I): each player holds a secret card that only the others can see. Players ask yes/no questions
 // out loud. The first player who says "I know" guesses; the host marks it right (one point, new round) or wrong
@@ -186,29 +188,6 @@ export function act(state: WAIState, actor: string, isHost: boolean, action: str
   return ok ? s : null;
 }
 
-export interface WAIHostView {
-  game: "whoAmI"; kind: "table";
-  players: { id: string; name: string; score: number; out: boolean; guessing: boolean }[];
-  round: number;
-  rounds: number;
-  guesser: string | null;
-  guessEndsAt: number;            // 0 when nobody is guessing
-  done: boolean;
-  winners: string[];
-  askMode: AskMode;
-  questions: { from: string; to: string; text: string; answer: "yes" | "no" | null }[];   // names, this round
-  lastGuess: { by: string; text: string; correct: boolean; card: Card } | null;          // the card is shown once judged
-  questionsPerCard: number;       // questions each player may ask per card
-  teamHint: boolean;              // whether hints from other players are allowed
-}
-export interface WAIPlayerView extends Omit<WAIHostView, "kind"> {
-  kind: "player";
-  me: { id: string; out: boolean; isGuesser: boolean; questionsLeft: number; hints: string[] };
-  askedMe: { from: string; text: string } | null;   // typed mode: a question waiting for my Yes or No
-  myOpenQuestion: boolean;                          // typed mode: I asked and the answer has not come yet
-  canKnow: boolean;
-  cardsOfOthers: { id: string; name: string; card: Card }[];   // everyone else's card, but never my own
-}
 
 function base(s: WAIState): WAIHostView {
   const best = Math.max(...Object.values(s.scores));
