@@ -1,5 +1,7 @@
 import { makeTeams, matchAnswer, teamOf, unseenFirst, type Rng, type Team } from "@pingo/engine";
 import { LISTS, type ListDef, type Text } from "./lists";
+import type { FLHostView, FLPlayerView } from "./contracts";
+export type { FLHostView, FLPlayerView } from "./contracts";
 
 export { LISTS };
 export type { ListDef, Text };
@@ -198,30 +200,6 @@ export function act(state: FLState, actor: string, isHost: boolean, action: stri
 
 export interface FLSlot { text: Text; teamId: string | null }
 
-export interface FLHostView {
-  game: "fillList"; kind: "table";
-  mode: FLConfig["mode"];
-  solo: boolean;
-  stage: FLState["stage"];
-  title: Text;
-  index: number;
-  total: number;
-  slots: (FLSlot | null)[];
-  teams: { id: string; members: string[]; colour: number; score: number; strikes: number; out: boolean }[];
-  players: { id: string; name: string }[];
-  turn: string | null;
-  endsAt: number;
-  log: (Guess & { i: number })[];
-  bonusTo: string | null;
-  winners: string[];
-}
-
-export interface FLPlayerView extends Omit<FLHostView, "kind"> {
-  kind: "player";
-  me: { id: string; teamId: string };
-  canGuess: boolean;
-  lastGuess: Guess | null;
-}
 
 export function hostView(s: FLState): FLHostView {
   const l = list(s);
