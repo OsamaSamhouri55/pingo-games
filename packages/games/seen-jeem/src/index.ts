@@ -3,6 +3,8 @@ import { QUESTION_BY_ID, QUESTIONS } from "@pingo/content/seen-jeem/questions";
 import { SJ_CATEGORIES, type SJCategoryId } from "@pingo/content/seen-jeem/categories";
 import type { Question, Text } from "@pingo/content/seen-jeem/kit";
 import { letterPattern, toDotless } from "@pingo/content/seen-jeem/kit";
+import type { SJHostView, SJPlayerView } from "./contracts";
+export type { SJHostView, SJPlayerView } from "./contracts";
 
 export { QUESTIONS, SJ_CATEGORIES };
 export type { Question, SJCategoryId, Text };
@@ -44,7 +46,7 @@ export function parseConfig(raw: unknown): SJConfig {
 export type Round = "quick" | "board" | "final" | "done";
 export interface SJTeam extends Team { score: number }
 
-interface Current {
+export interface Current {
   qid: string;
   value: number;
   double: boolean;
@@ -394,41 +396,6 @@ function publicQ(s: SJState, id: string, cluesShown = 0): PublicQuestion {
 }
 const answerOf = (id: string): Answer => ({ text: Q(id).a });
 
-export interface SJHostView {
-  game: "seenJeem"; kind: "table";
-  round: Round;
-  lifelines: Record<string, { run: boolean; call: boolean; double: boolean }>;   // per team: which are used
-  armedDouble: boolean;                   // ×2 is armed: the next cell picked is doubled
-  solo: boolean;
-  teams: { id: string; members: string[]; colour: number; score: number }[];
-  players: { id: string; name: string }[];
-  judgeId: string | null;
-  quick: { index: number; total: number } | null;
-  board: { categories: SJCategoryId[]; cells: { value: number; used: boolean; double: boolean }[][]; turn: string } | null;
-  current: {
-    question: PublicQuestion; value: number; double: boolean;
-    stage: Current["stage"]; answering: Current["answering"]; locked: string[]; endsAt: number;
-    winner: string | null; cell: [number, number] | null;
-    answer: Answer | null;
-  } | null;
-  final: {
-    stage: FinalState["stage"]; category: SJCategoryId;
-    question: PublicQuestion | null;
-    wagered: string[];
-    results: { teamId: string; wager: number; correct: boolean | null }[] | null;
-    answer: Answer | null;
-  } | null;
-  winners: string[];
-}
-
-export interface SJPlayerView extends Omit<SJHostView, "kind"> {
-  kind: "player";
-  me: { id: string; teamId: string | null; judge: boolean };
-  canBuzz: boolean;
-  judgeAnswer: Answer | null;
-  myWager: number | null;
-  maxWager: number;
-}
 
 export function hostView(s: SJState): SJHostView {
   const c = s.current;
