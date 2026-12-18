@@ -387,11 +387,17 @@ export class Room {
         try {
           // ARCH-040: no production fallback. A Worker without PUBLIC_ORIGIN answers dictionary_unavailable instead.
           if (!this.env.PUBLIC_ORIGIN) throw new Error("PUBLIC_ORIGIN is not set");
-          dictionary = letterWordsFrom(await loadWordText(this.env.PUBLIC_ORIGIN));
+          const t0 = performance.now();
+          const text = await loadWordText(this.env.PUBLIC_ORIGIN);
+          const t1 = performance.now();
+          dictionary = letterWordsFrom(text);
+          console.log(`PERF-021 dictionary fetch_ms=${(t1 - t0).toFixed(1)} parse_ms=${(performance.now() - t1).toFixed(1)} chars=${text.length}`);
         }
         catch { return this.send(ws, { type: "error", message: "dictionary_unavailable" }); }
       }
+      const t2 = performance.now();
       const next = actOn(game, { dictionary, actorId, isHost, action: msg.action, payload: msg.payload, now: Date.now(), rng: () => createRng(seed()) });
+      console.log(`PERF-021 action type=${msg.action} act_ms=${(performance.now() - t2).toFixed(1)}`);
       if (!next) return this.send(ws, { type: "error", message: "not_allowed" });
       await this.runner.saveGame(next);
       return this.broadcast();
