@@ -3,7 +3,7 @@
 // They are type-only imports from the game packages, so this package has no runtime dependency on them.
 import type { AppHostView, AppPlayerView, MafiaHostView, MafiaNarratorView, MafiaPlayerView } from "@pingo/game-mafia/contracts";
 import type { AuctionHostView, AuctionPlayerView } from "@pingo/game-auction/contracts";
-import type { BQHostView, BQPlayerView } from "@pingo/game-board-quiz";
+import type { BQHostView, BQPlayerView } from "@pingo/game-board-quiz/contracts";
 import type { CharadesHostView, CharadesPlayerView } from "@pingo/game-charades/contracts";
 import type { CipherHostView, CipherPlayerView } from "@pingo/game-cipher/contracts";
 import type { DakheelHostView, DakheelPlayerView } from "@pingo/game-dakheel/contracts";

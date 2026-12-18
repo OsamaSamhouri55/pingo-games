@@ -2,6 +2,8 @@ import { makeTeams, teamOf, type Rng } from "@pingo/engine";
 import { QUESTION_BY_ID, QUESTIONS } from "@pingo/content/seen-jeem/questions";
 import { SJ_CATEGORIES } from "@pingo/content/seen-jeem/categories";
 import { letterPattern, toDotless, type Question, type Text } from "@pingo/content/seen-jeem/kit";
+import type { BQHostView, BQPlayerView } from "./contracts";
+export type { BQHostView, BQPlayerView } from "./contracts";
 
 // جاوب بالرقم (answer by number): a board of 6 categories × 3 values (200 / 400 / 600), two teams.
 // The team on turn picks a number; the spoken answer is marked by the host, same as Answer Right.
@@ -34,7 +36,7 @@ export function parseConfig(raw: unknown): BQConfig {
 
 export interface BQTeam { id: string; name: string; members: string[]; colour: number; score: number }
 interface Cell { qid: string; value: number; used: boolean }
-interface Current {
+export interface Current {
   qid: string; value: number; cell: [number, number];
   stage: "answer" | "revealed";   // the picking team's question, answered out loud
   answering: { teamId: string; playerId: string | null } | null;
@@ -199,27 +201,6 @@ export function act(state: BQState, actor: string, isHost: boolean, action: stri
 // ---------------------------------------------------------------- views
 
 export interface BQPublicQuestion { id: string; type: Question["type"]; text: Text; hint: Text | null; image: string | null }
-export interface BQHostView {
-  game: "boardQuiz"; kind: "table";
-  lifelines: Record<string, Lifelines>;   // per team: which lifelines are used
-  armedDouble: boolean;                   // ×2 is armed: the next cell picked is doubled
-  teams: { id: string; name: string; members: string[]; colour: number; score: number }[];
-  players: { id: string; name: string }[];
-  categories: { id: string; ar: string; en: string }[];
-  cells: { value: number; used: boolean }[][];
-  turn: string;
-  current: {
-    question: BQPublicQuestion; value: number; cell: [number, number]; stage: Current["stage"];
-    answering: Current["answering"]; winner: string | null; answer: Text | null; double: boolean; called: boolean; endsAt: number;
-  } | null;
-  done: boolean;
-  winners: string[];
-}
-export interface BQPlayerView extends Omit<BQHostView, "kind"> {
-  kind: "player";
-  me: { id: string; teamId: string | null };
-  canPick: boolean;
-}
 
 function publicQ(id: string): BQPublicQuestion {
   const q = QUESTION_BY_ID.get(id)!;
