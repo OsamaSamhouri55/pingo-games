@@ -1,25 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act as actImpl, eligibleChancellors, hostView, playerView, powerFor, setup as setupImpl, type SHState } from "./index";
-// Local wrappers (ARCH-018): the tests keep their positional calls; the package takes one object.
-type SetupArgs = Parameters<typeof setupImpl>[0];
-const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"]) => setupImpl({ players, config, rng });
-type ActArgs = Parameters<typeof actImpl>[0];
-const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload: ActArgs["payload"], ctx: Omit<ActArgs, "state" | "actorId" | "isHost" | "action" | "payload">) => actImpl({ state, actorId: actor, isHost, action, payload, ...ctx });
+import { act, eligibleChancellors, hostView, playerView, powerFor, setup, type SHState } from "./index";
 
 const ctx = { rng: createRng(9) };
 const ids = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
 function game(n: number, seed = 1): SHState {
-  const r = setup(ids(n), { theme: "classic" }, createRng(seed));
+  const r = setup({ players: ids(n), config: { theme: "classic" }, rng: createRng(seed) });
   if (!r.ok) throw new Error(r.error);
   return r.state;
 }
 const go = (s: SHState, actor: string, action: string, payload?: unknown, host = false) => {
-  const n = act(s, actor, host, action, payload, ctx);
+  const n = act({ state: s, actorId: actor, isHost: host, action, payload, ...(ctx) });
   if (!n) throw new Error(`${actor} ${action} refused in phase ${s.phase}`);
   return n;
 };
-const refused = (s: SHState, actor: string, action: string, payload?: unknown) => expect(act(s, actor, false, action, payload, ctx)).toBeNull();
+const refused = (s: SHState, actor: string, action: string, payload?: unknown) => expect(act({ state: s, actorId: actor, isHost: false, action, payload, ...(ctx) })).toBeNull();
 const everyoneVotes = (s: SHState, ja: boolean) => { for (const p of s.players) if (s.alive[p.id]) s = go(s, p.id, "vote", { ja }); return s; };
 // Runs one government: nominates the first eligible chancellor and everyone votes.
 function government(s: SHState, ja: boolean) {
@@ -45,8 +40,8 @@ describe("setup", () => {
     expect(s.deck.filter((p) => p === "L")).toHaveLength(6);
   });
   it("refuses fewer than 5 or more than 10 players", () => {
-    expect(setup(ids(4), { theme: "classic" }, createRng(1))).toEqual({ ok: false, error: "too_few_players" });
-    expect(setup(ids(11), { theme: "classic" }, createRng(1))).toEqual({ ok: false, error: "too_many_players" });
+    expect(setup({ players: ids(4), config: { theme: "classic" }, rng: createRng(1) })).toEqual({ ok: false, error: "too_few_players" });
+    expect(setup({ players: ids(11), config: { theme: "classic" }, rng: createRng(1) })).toEqual({ ok: false, error: "too_many_players" });
   });
 });
 
@@ -200,7 +195,7 @@ describe("hidden information", () => {
   it("roles are never on the TV until the game ends", () => {
     const s = game(7, 12);
     expect(JSON.stringify(hostView(s))).not.toMatch(/"role"/);
-    const ended = act(s, "tv", true, "end", undefined, ctx)!;
+    const ended = act({ state: s, actorId: "tv", isHost: true, action: "end", payload: undefined, ...(ctx) })!;
     expect(hostView(ended).players.every((p) => p.role)).toBe(true);
   });
   it("Hitler knows the Fascists only in 5–6 player games", () => {
