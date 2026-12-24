@@ -17,6 +17,10 @@ describe("CI runs on every pull request (OPS-001)", () => {
     expect(ci).toMatch(/run:\s*pnpm run ci/);
   });
 
+  it("also runs on every push to main (owner decision, 25 Dec 2026)", () => {
+    expect(ci).toMatch(/^on:\s*\n(?:.*\n)*?\s+push:\s*\n\s+branches:\s*\[\s*main\s*\]/m);
+  });
+
   it("grants read-only token permissions", () => {
     expect(ci).toMatch(/permissions:\s*\n\s+contents:\s*read/);
   });
