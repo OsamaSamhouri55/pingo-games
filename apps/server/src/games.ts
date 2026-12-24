@@ -113,14 +113,14 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
     setup({ players, config: c, rng }) {
       const counts = mafia.normaliseCounts(c.counts);
       if (c.mode === "app") {
-        const r = mafia.auto.setup(players, counts, mafia.auto.parseRules(c.rules), rng);
+        const r = mafia.auto.setup({ players, counts, rules: mafia.auto.parseRules(c.rules), rng });
         return r.ok ? { ok: true, game: { id: "mafiaApp", state: r.state } } : { ok: false, error: r.error };
       }
-      const r = mafia.setup(players, { counts, narratorId: String(c.narratorId ?? "") }, rng);
+      const r = mafia.setup({ players, config: { counts, narratorId: String(c.narratorId ?? "") }, rng });
       return r.ok ? { ok: true, game: { id: "mafia", state: r.state } } : { ok: false, error: r.error };
     },
     act: (g, { actorId, action, payload }) => {
-      const next = mafia.act(g.state, actorId, action, payload);
+      const next = mafia.act({ state: g.state, actorId, action, payload });
       return next ? { id: "mafia", state: next } : null;
     },
     playerView: (g, id) => mafia.playerView(g.state, id),
@@ -133,7 +133,7 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
     // Started as "mafia" with mode "app"; never started directly.
     setup: () => ({ ok: false, error: "not_allowed" }),
     act: (g, { actorId, isHost, action, payload, now, rng }) => {
-      const next = mafia.auto.act(g.state, actorId, isHost, action, payload, { now, rng: rng() });
+      const next = mafia.auto.act({ state: g.state, actorId, isHost, action, payload, now, rng: rng() });
       return next ? { id: "mafiaApp", state: next } : null;
     },
     playerView: (g, id) => mafia.auto.playerView(g.state, id),
@@ -144,14 +144,14 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   dakheel: {
     usesSeen: true,
     setup({ players, config: c, rng, now, seen }) {
-      return fromResult("dakheel", dakheel.setup(players, {
+      return fromResult("dakheel", dakheel.setup({ players, config: {
         categoryId: typeof c.categoryId === "string" ? c.categoryId : undefined,
         spies: int(c.spies, 1, 20, 1),
         seconds: int(c.seconds, 60, 900, 120),
-      }, rng, now, seen));
+      }, rng, now, avoid: seen }));
     },
     act: (g, { actorId, isHost, action, payload }) => {
-      const next = dakheel.act(g.state, actorId, isHost, action, payload);
+      const next = dakheel.act({ state: g.state, actorId, isHost, action, payload });
       return next ? { id: "dakheel", state: next } : null;
     },
     playerView: (g, id) => dakheel.playerView(g.state, id),
@@ -162,9 +162,9 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   seenJeem: {
     usesSeen: true,
     // No deadline: the answer timer is informational (owner decision, 8 Dec 2026), so the room sets no alarm for it.
-    setup: ({ players, config, rng, now, seen }) => fromResult("seenJeem", sjm().setup(players, sjm().parseConfig(config), rng, now, seen)),
+    setup: ({ players, config, rng, now, seen }) => fromResult("seenJeem", sjm().setup({ players, config: sjm().parseConfig(config), rng, now, avoid: seen })),
     act: (g, { actorId, isHost, action, payload, now, rng }) => {
-      const next = sjm().act(g.state, actorId, isHost, action, payload, { now, rng: rng() });
+      const next = sjm().act({ state: g.state, actorId, isHost, action, payload, now, rng: rng() });
       return next ? { id: "seenJeem", state: next } : null;
     },
     playerView: (g, id) => sjm().playerView(g.state, id),
