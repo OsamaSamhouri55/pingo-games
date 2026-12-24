@@ -1,24 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act as actImpl, hostView, parseConfig, playerView, setup as setupImpl, type FiveState } from "./index";
+import { act, hostView, parseConfig, playerView, setup, type FiveState } from "./index";
 import { PROMPTS } from "./prompts";
-// Local wrappers (ARCH-018): the tests keep their positional calls; the package takes one object.
-type SetupArgs = Parameters<typeof setupImpl>[0];
-const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"], now: SetupArgs["now"], avoid?: SetupArgs["avoid"]) => setupImpl({ players, config, rng, now, avoid });
-type ActArgs = Parameters<typeof actImpl>[0];
-const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload: ActArgs["payload"], ctx: Omit<ActArgs, "state" | "actorId" | "isHost" | "action" | "payload">) => actImpl({ state, actorId: actor, isHost, action, payload, ...ctx });
 
 const ctx = { now: 1000 };
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
 function start(n = 4): FiveState {
-  const r = setup(players(n), { teams: 2, prompts: 2, seconds: 60, target: 7, hint: true }, createRng(4), 1000);
+  const r = setup({ players: players(n), config: { teams: 2, prompts: 2, seconds: 60, target: 7, hint: true }, rng: createRng(4), now: 1000 });
   if (!r.ok) throw new Error(r.error);
   return r.state;
 }
 // an answer that is really on the prompt dealt in this game
 const real = (s: FiveState, i = 0) => s.prompts[s.index].answers[i].spellings[0];
 const go = (s: FiveState, actor: string, action: string, payload?: unknown, host = false) => {
-  const n = act(s, actor, host, action, payload, ctx);
+  const n = act({ state: s, actorId: actor, isHost: host, action, payload, ...(ctx) });
   if (!n) throw new Error(`${actor} ${action} refused`);
   return n;
 };
@@ -75,14 +70,14 @@ describe("prompts", () => {
 describe("hidden information (leak test)", () => {
   it("shows only the answers found so far, on the TV and on phones", () => {
     const players = [1, 2, 3, 4].map((i) => ({ id: `p${i}`, name: `P${i}` }));
-    const r = setup(players, parseConfig({ teams: 2, prompts: 1, seconds: 60 }), createRng(4), 0);
+    const r = setup({ players, config: parseConfig({ teams: 2, prompts: 1, seconds: 60 }), rng: createRng(4), now: 0 });
     if (!r.ok) throw new Error(r.error);
     let s = r.state;
     const answers = s.prompts[0].answers.map((a) => a.spellings[0]);
     const views = () => [hostView(s), ...players.map((p) => playerView(s, p.id))].map((v) => JSON.stringify(v));
     for (const json of views()) for (const a of answers) expect(json).not.toContain(`"${a}"`);
     // one team finds the first answer: only that one becomes visible
-    s = act(s, s.teams[0].members[0], false, "answer", { text: answers[0] }, ctx)!;
+    s = act({ state: s, actorId: s.teams[0].members[0], isHost: false, action: "answer", payload: { text: answers[0] }, ...(ctx) })!;
     for (const json of views()) {
       expect(json).toContain(`"${answers[0]}"`);
       for (const a of answers.slice(1)) if (a !== answers[0]) expect(json).not.toContain(`"${a}"`);
@@ -92,7 +87,7 @@ describe("hidden information (leak test)", () => {
 
 describe("settings: target, hint and 20 seconds (design: setups, Five Right)", () => {
   const cfgStart = (cfg: Record<string, unknown>) => {
-    const r = setup(players(4), parseConfig({ teams: 2, prompts: 2, ...cfg }), createRng(4), 1000);
+    const r = setup({ players: players(4), config: parseConfig({ teams: 2, prompts: 2, ...cfg }), rng: createRng(4), now: 1000 });
     if (!r.ok) throw new Error(r.error);
     return r.state;
   };
@@ -113,14 +108,14 @@ describe("settings: target, hint and 20 seconds (design: setups, Five Right)", (
   });
   it("the hint opens at half time and shows the first letter of an answer not yet found", () => {
     const s = cfgStart({ seconds: 60 });
-    expect(act(s, "tv", true, "hint", {}, { now: 1000 + 10_000 })).toBeNull();
-    const open = act(s, "tv", true, "hint", {}, { now: 1000 + 30_000 })!;
+    expect(act({ state: s, actorId: "tv", isHost: true, action: "hint", payload: {}, now: 1000 + 10_000 })).toBeNull();
+    const open = act({ state: s, actorId: "tv", isHost: true, action: "hint", payload: {}, now: 1000 + 30_000 })!;
     const letter = hostView(open).hint;
     expect(letter).not.toBeNull();
     expect(s.prompts[0].answers.some((a) => a.spellings[0].charAt(0) === letter)).toBe(true);
   });
   it("the hint setting off: no hint", () => {
     const s = cfgStart({ hint: false });
-    expect(act(s, "tv", true, "hint", {}, { now: 1000 + 60_000 })).toBeNull();
+    expect(act({ state: s, actorId: "tv", isHost: true, action: "hint", payload: {}, now: 1000 + 60_000 })).toBeNull();
   });
 });
