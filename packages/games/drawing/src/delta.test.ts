@@ -1,24 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { act as actImpl, setup as setupImpl, type DrawState } from "./index";
+import { act, setup, type DrawState } from "./index";
 import { drawingFrame } from "./delta";
 import { createRng } from "@pingo/engine";
-// Local wrappers (ARCH-018): the tests keep their positional calls; the package takes one object.
-type SetupArgs = Parameters<typeof setupImpl>[0];
-const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"], now: SetupArgs["now"], avoid?: SetupArgs["avoid"]) => setupImpl({ players, config, rng, now, avoid });
-type ActArgs = Parameters<typeof actImpl>[0];
-const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload: ActArgs["payload"], ctx: Omit<ActArgs, "state" | "actorId" | "isHost" | "action" | "payload">) => actImpl({ state, actorId: actor, isHost, action, payload, ...ctx });
 
 // PERF-004: a stroke should reach phones as the new stroke, not the whole drawing again.
 const players = [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }];
 function startedAt(now: number): DrawState {
-  const r = setup(players, { rounds: 1, seconds: 60, hint: true }, createRng(7), now);
+  const r = setup({ players, config: { rounds: 1, seconds: 60, hint: true }, rng: createRng(7), now });
   if (!r.ok) throw new Error("setup");
   return r.state;
 }
 const started = () => startedAt(0);
 const drawer = (s: DrawState) => s.order[s.turnIndex];
 const stroke = (s: DrawState, pts: [number, number][]) =>
-  act(s, drawer(s), false, "stroke", { points: pts, color: "ink" }, { now: 1000 })!;
+  act({ state: s, actorId: drawer(s), isHost: false, action: "stroke", payload: { points: pts, color: "ink" }, now: 1000 })!;
 const seqs = (strokes: { seq?: number }[]) => strokes.map((x) => x.seq);
 
 describe("drawing stroke storage (PERF-004)", () => {
@@ -58,7 +53,7 @@ describe("drawing frames (PERF-004)", () => {
     s = stroke(s, [[0.1, 0.1], [0.2, 0.2]]);
     s = stroke(s, [[0.3, 0.3], [0.4, 0.4]]);
     const sent = drawingFrame({ strokes: s.strokes }, undefined);
-    s = act(s, drawer(s), false, "undo", {}, { now: 1000 })!;
+    s = act({ state: s, actorId: drawer(s), isHost: false, action: "undo", payload: {}, now: 1000 })!;
     s = stroke(s, [[0.5, 0.5], [0.6, 0.6]]);
     expect(s.strokes).toHaveLength(2);
     const f = drawingFrame({ strokes: s.strokes }, sent.lastSeq);
@@ -70,7 +65,7 @@ describe("drawing frames (PERF-004)", () => {
     let s = started();
     s = stroke(s, [[0.1, 0.1], [0.2, 0.2]]);
     const sent = drawingFrame({ strokes: s.strokes }, undefined);
-    s = act(s, drawer(s), false, "clear", {}, { now: 1000 })!;
+    s = act({ state: s, actorId: drawer(s), isHost: false, action: "clear", payload: {}, now: 1000 })!;
     const f = drawingFrame({ strokes: s.strokes }, sent.lastSeq);
     expect(f.strokeDelta).toBeUndefined();
     expect(f.view.strokes).toEqual([]);
