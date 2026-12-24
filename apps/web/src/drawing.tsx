@@ -4,7 +4,7 @@ import type { Lang, STRINGS } from "./lib/i18n";
 import { PhaseBar } from "./game-ui";
 import { fmt, useCountdown, num } from "./ui";
 
-// ارسم وخمّن (draw and guess), design: drawing. Drawings are normalised 0–1 coordinates so every screen draws them
+// ارسموا وخمّن (draw and guess), design: drawing. Drawings are normalised 0–1 coordinates so every screen draws them
 // the same way. The drawer picks a pen colour (or the eraser), can undo and clear.
 
 type Strings = (typeof STRINGS)[keyof typeof STRINGS];

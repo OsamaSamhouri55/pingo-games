@@ -41,13 +41,14 @@ describe("string table", () => {
   });
 });
 
-// A11Y-026: the Arabic table addresses the player in the friendly singular (أنت / أنتِ), not the plural.
+// A11Y-026: group actions use the plural imperative and one player's lines use the singular. The formal pronouns
+// (أنتم, حضرتك) are never used. The per-key split itself is checked in i18n-register.test.ts.
 describe("Arabic address form (A11Y-026)", () => {
-  it("no plural imperatives or possessives addressing the player", () => {
-    const plural = /(اضغطوا|اختاروا|انتظروا|امسحوا|افتحوا|انضموا|اكتبوا|استنوا|اسألوا|خمّنوا|رشّحوا|طبّقوا|جوابكم|دوركم|جوالاتكم|جوالكم|بهواتفكم|أسئلتكم|أنتم|حضرتك)/;
+  it("no formal pronoun addresses the player", () => {
+    const formal = /(?<![\u0600-\u06FF])(أنتم|حضرتك)(?![\u0600-\u06FF])/;
     const bad: string[] = [];
     const walk = (o: unknown, p: string) => {
-      if (typeof o === "string") { if (plural.test(o)) bad.push(p + ": " + o); }
+      if (typeof o === "string") { if (formal.test(o)) bad.push(p + ": " + o); }
       else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) walk(v, p ? p + "." + k : k);
     };
     walk(STRINGS.ar, "");
