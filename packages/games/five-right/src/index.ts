@@ -45,7 +45,8 @@ export interface FiveState {
 
 export type SetupResult = { ok: true; state: FiveState } | { ok: false; error: "too_few_players" };
 
-export function setup(players: { id: string; name: string }[], config: FiveConfig, rng: Rng, now: number, avoid: ReadonlySet<string> = new Set()): SetupResult {
+export interface FiveRightSetupInput { players: { id: string; name: string }[]; config: FiveConfig; rng: Rng; now: number; avoid?: ReadonlySet<string> }
+export function setup({ players, config, rng, now, avoid = new Set() }: FiveRightSetupInput): SetupResult {
   if (players.length < 2) return { ok: false, error: "too_few_players" };
   const teams = makeTeams(players.map((p) => p.id), Math.min(config.teams, players.length), rng).map((t, i) => ({ id: t.id, name: `team:${i + 1}`, members: t.members, colour: i, score: 0 }));
   if (teams.length < 2) return { ok: false, error: "too_few_players" };
@@ -62,7 +63,8 @@ function nextPrompt(s: FiveState, now: number) {
   else { s.index += 1; s.endsAt = now + s.config.seconds * 1000; }
 }
 
-export function act(state: FiveState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): FiveState | null {
+export interface FiveRightActInput extends Ctx { state: FiveState; actorId: string; isHost: boolean; action: string; payload: unknown }
+export function act({ state, actorId: actor, isHost, action, payload, ...ctx }: FiveRightActInput): FiveState | null {
   if (state.stage === "done") return null;
   const s = JSON.parse(JSON.stringify(state)) as FiveState;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;

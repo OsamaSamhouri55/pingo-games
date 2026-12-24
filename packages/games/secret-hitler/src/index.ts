@@ -67,7 +67,8 @@ export interface SHState {
 
 export type SetupResult = { ok: true; state: SHState } | { ok: false; error: "too_few_players" | "too_many_players" };
 
-export function setup(players: { id: string; name: string }[], config: SHConfig, rng: Rng): SetupResult {
+export interface SecretHitlerSetupInput { players: { id: string; name: string }[]; config: SHConfig; rng: Rng }
+export function setup({ players, config, rng }: SecretHitlerSetupInput): SetupResult {
   if (players.length < MIN_PLAYERS) return { ok: false, error: "too_few_players" };
   if (players.length > MAX_PLAYERS) return { ok: false, error: "too_many_players" };
   const [liberals, fascists] = ROLE_COUNTS[players.length];
@@ -160,7 +161,8 @@ function failGovernment(s: SHState, rng: Rng) {
 
 export interface Ctx { rng: Rng }
 
-export function act(state: SHState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): SHState | null {
+export interface SecretHitlerActInput extends Ctx { state: SHState; actorId: string; isHost: boolean; action: string; payload: unknown }
+export function act({ state, actorId: actor, isHost, action, payload, ...ctx }: SecretHitlerActInput): SHState | null {
   if (state.phase === "ended") return null;
   const s = JSON.parse(JSON.stringify(state)) as SHState;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;

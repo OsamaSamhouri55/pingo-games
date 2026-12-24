@@ -174,9 +174,9 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   },
   fillList: {
     usesSeen: true,
-    setup: ({ players, config, rng, now, seen }) => fromResult("fillList", fl.setup(players, fl.parseConfig(config), rng, now, seen)),
+    setup: ({ players, config, rng, now, seen }) => fromResult("fillList", fl.setup({ players, config: fl.parseConfig(config), rng, now, avoid: seen })),
     act: (g, { actorId, isHost, action, payload, now, rng }) => {
-      const next = fl.act(g.state, actorId, isHost, action, payload, { now, rng: rng() });
+      const next = fl.act({ state: g.state, actorId, isHost, action, payload, now, rng: rng() });
       return next ? { id: "fillList", state: next } : null;
     },
     playerView: (g, id) => fl.playerView(g.state, id),
@@ -187,9 +187,9 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   },
   secretHitler: {
     usesSeen: false,
-    setup: ({ players, config, rng }) => fromResult("secretHitler", sh.setup(players, sh.parseConfig(config), rng)),
+    setup: ({ players, config, rng }) => fromResult("secretHitler", sh.setup({ players, config: sh.parseConfig(config), rng })),
     act: (g, { actorId, isHost, action, payload, rng }) => {
-      const next = sh.act(g.state, actorId, isHost, action, payload, { rng: rng() });
+      const next = sh.act({ state: g.state, actorId, isHost, action, payload, rng: rng() });
       return next ? { id: "secretHitler", state: next } : null;
     },
     playerView: (g, id) => sh.playerView(g.state, id),
@@ -199,9 +199,9 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   },
   boardQuiz: {
     usesSeen: true,
-    setup: ({ players, config, rng, seen }) => fromResult("boardQuiz", bq.setup(players, bq.parseConfig(config), rng, seen)),
+    setup: ({ players, config, rng, seen }) => fromResult("boardQuiz", bq.setup({ players, config: bq.parseConfig(config), rng, avoid: seen })),
     act: (g, { actorId, isHost, action, payload, now }) => {
-      const next = bq.act(g.state, actorId, isHost, action, payload, { now });
+      const next = bq.act({ state: g.state, actorId, isHost, action, payload, now });
       return next ? { id: "boardQuiz", state: next } : null;
     },
     playerView: (g, id) => bq.playerView(g.state, id),
@@ -212,9 +212,9 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   },
   charades: {
     usesSeen: true,
-    setup: ({ players, config, rng, seen }) => fromResult("charades", ch.setup(players, ch.parseConfig(config), rng, seen)),
+    setup: ({ players, config, rng, seen }) => fromResult("charades", ch.setup({ players, config: ch.parseConfig(config), rng, avoid: seen })),
     act: (g, { actorId, isHost, action, payload, now }) => {
-      const next = ch.act(g.state, actorId, isHost, action, payload, { now });
+      const next = ch.act({ state: g.state, actorId, isHost, action, payload, now });
       return next ? { id: "charades", state: next } : null;
     },
     playerView: (g, id) => ch.playerView(g.state, id),
@@ -224,9 +224,9 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   },
   whoAmI: {
     usesSeen: true,
-    setup: ({ players, config, rng, seen }) => fromResult("whoAmI", wai.setup(players, wai.parseConfig(config), rng, seen)),
+    setup: ({ players, config, rng, seen }) => fromResult("whoAmI", wai.setup({ players, config: wai.parseConfig(config), rng, avoid: seen })),
     act: (g, { actorId, isHost, action, payload, now, rng }) => {
-      const next = wai.act(g.state, actorId, isHost, action, payload, { rng: rng(), now });
+      const next = wai.act({ state: g.state, actorId, isHost, action, payload, rng: rng(), now });
       return next ? { id: "whoAmI", state: next } : null;
     },
     playerView: (g, id) => wai.playerView(g.state, id),
@@ -237,9 +237,9 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   },
   drawing: {
     usesSeen: true,
-    setup: ({ players, config, rng, now, seen }) => fromResult("drawing", dr.setup(players, dr.parseConfig(config), rng, now, seen)),
+    setup: ({ players, config, rng, now, seen }) => fromResult("drawing", dr.setup({ players, config: dr.parseConfig(config), rng, now, avoid: seen })),
     act: (g, { actorId, isHost, action, payload, now }) => {
-      const next = dr.act(g.state, actorId, isHost, action, payload, { now });
+      const next = dr.act({ state: g.state, actorId, isHost, action, payload, now });
       return next ? { id: "drawing", state: next } : null;
     },
     playerView: (g, id) => dr.playerView(g.state, id),
@@ -249,9 +249,9 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   },
   wordChain: {
     usesSeen: false,
-    setup: ({ players, config, now }) => fromResult("wordChain", wc.setup(players, wc.parseConfig(config), now)),
+    setup: ({ players, config, now }) => fromResult("wordChain", wc.setup({ players, config: wc.parseConfig(config), now })),
     act: (g, { actorId, isHost, action, payload, now }) => {
-      const next = wc.act(g.state, actorId, isHost, action, payload, { now });
+      const next = wc.act({ state: g.state, actorId, isHost, action, payload, now });
       return next ? { id: "wordChain", state: next } : null;
     },
     playerView: (g, id) => wc.playerView(g.state, id),
@@ -262,9 +262,9 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   },
   fiveRight: {
     usesSeen: true,
-    setup: ({ players, config, rng, now, seen }) => fromResult("fiveRight", fr.setup(players, fr.parseConfig(config), rng, now, seen)),
+    setup: ({ players, config, rng, now, seen }) => fromResult("fiveRight", fr.setup({ players, config: fr.parseConfig(config), rng, now, avoid: seen })),
     act: (g, { actorId, isHost, action, payload, now }) => {
-      const next = fr.act(g.state, actorId, isHost, action, payload, { now });
+      const next = fr.act({ state: g.state, actorId, isHost, action, payload, now });
       return next ? { id: "fiveRight", state: next } : null;
     },
     playerView: (g, id) => fr.playerView(g.state, id),
@@ -274,9 +274,9 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   },
   scale: {
     usesSeen: false,
-    setup: ({ players, config, rng }) => fromResult("scale", sc.setup(players, sc.parseConfig(config), rng)),
+    setup: ({ players, config, rng }) => fromResult("scale", sc.setup({ players, config: sc.parseConfig(config), rng })),
     act: (g, { actorId, isHost, action, payload, now }) => {
-      const next = sc.act(g.state, actorId, isHost, action, payload, { now });
+      const next = sc.act({ state: g.state, actorId, isHost, action, payload, now });
       return next ? { id: "scale", state: next } : null;
     },
     playerView: (g, id) => sc.playerView(g.state, id),
@@ -287,9 +287,9 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   },
   oneHint: {
     usesSeen: true,
-    setup: ({ players, config, rng, seen }) => fromResult("oneHint", oh.setup(players, oh.parseConfig(config), rng, seen)),
+    setup: ({ players, config, rng, seen }) => fromResult("oneHint", oh.setup({ players, config: oh.parseConfig(config), rng, avoid: seen })),
     act: (g, { actorId, isHost, action, payload, now }) => {
-      const next = oh.act(g.state, actorId, isHost, action, payload, { now });
+      const next = oh.act({ state: g.state, actorId, isHost, action, payload, now });
       return next ? { id: "oneHint", state: next } : null;
     },
     playerView: (g, id) => oh.playerView(g.state, id),
@@ -300,9 +300,9 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   },
   auction: {
     usesSeen: false,
-    setup: ({ players, config, rng, now }) => fromResult("auction", au.setup(players, au.parseConfig(config), rng, now)),
+    setup: ({ players, config, rng, now }) => fromResult("auction", au.setup({ players, config: au.parseConfig(config), rng, now })),
     act: (g, { actorId, isHost, action, payload, now }) => {
-      const next = au.act(g.state, actorId, isHost, action, payload, { now });
+      const next = au.act({ state: g.state, actorId, isHost, action, payload, now });
       return next ? { id: "auction", state: next } : null;
     },
     playerView: (g, id) => au.playerView(g.state, id),
@@ -312,9 +312,9 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   },
   cipher: {
     usesSeen: true,
-    setup: ({ players, config, rng, now, seen }) => fromResult("cipher", cp.setup(players, cp.parseConfig(config), rng, now, seen)),
+    setup: ({ players, config, rng, now, seen }) => fromResult("cipher", cp.setup({ players, config: cp.parseConfig(config), rng, now, avoid: seen })),
     act: (g, { actorId, isHost, action, payload, now }) => {
-      const next = cp.act(g.state, actorId, isHost, action, payload, { now });
+      const next = cp.act({ state: g.state, actorId, isHost, action, payload, now });
       return next ? { id: "cipher", state: next } : null;
     },
     playerView: (g, id) => cp.playerView(g.state, id),

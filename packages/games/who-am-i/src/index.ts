@@ -69,7 +69,8 @@ function dealTo(s: WAIState, rng: Rng) {
   s.used.push(...Object.values(s.cards).map(cardKey));
 }
 
-export function setup(players: { id: string; name: string }[], config: WAIConfig, rng: Rng, avoid: ReadonlySet<string> = new Set()): SetupResult {
+export interface WhoAmISetupInput { players: { id: string; name: string }[]; config: WAIConfig; rng: Rng; avoid?: ReadonlySet<string> }
+export function setup({ players, config, rng, avoid = new Set() }: WhoAmISetupInput): SetupResult {
   if (players.length < 2) return { ok: false, error: "too_few_players" };
   const s: WAIState = {
     config, players, scores: Object.fromEntries(players.map((p) => [p.id, 0])), cards: {}, guesser: null, out: [], round: 1, done: false,
@@ -94,7 +95,8 @@ function wrongGuess(s: WAIState, rng: Rng) {
   }
 }
 
-export function act(state: WAIState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): WAIState | null {
+export interface WhoAmIActInput extends Ctx { state: WAIState; actorId: string; isHost: boolean; action: string; payload: unknown }
+export function act({ state, actorId: actor, isHost, action, payload, ...ctx }: WhoAmIActInput): WAIState | null {
   if (state.done) return null;
   const s = JSON.parse(JSON.stringify(state)) as WAIState;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;

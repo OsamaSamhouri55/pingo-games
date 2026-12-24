@@ -43,7 +43,8 @@ export interface CharadesState {
 
 export type SetupResult = { ok: true; state: CharadesState } | { ok: false; error: "too_few_players" };
 
-export function setup(players: { id: string; name: string }[], config: CharadesConfig, rng: Rng, avoid: ReadonlySet<string> = new Set()): SetupResult {
+export interface CharadesSetupInput { players: { id: string; name: string }[]; config: CharadesConfig; rng: Rng; avoid?: ReadonlySet<string> }
+export function setup({ players, config, rng, avoid = new Set() }: CharadesSetupInput): SetupResult {
   if (players.length < TEAM_COUNT) return { ok: false, error: "too_few_players" };
   const teams = makeTeams(players.map((p) => p.id), TEAM_COUNT, rng).map((t, i) => ({ id: t.id, name: `team:${i + 1}`, members: t.members, colour: i, score: 0 }));
   return {
@@ -58,7 +59,8 @@ export function setup(players: { id: string; name: string }[], config: CharadesC
 export interface Ctx { now: number }
 
 // Starts the next turn: the next member of the team on turn acts, with a new word.
-export function act(state: CharadesState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): CharadesState | null {
+export interface CharadesActInput extends Ctx { state: CharadesState; actorId: string; isHost: boolean; action: string; payload: unknown }
+export function act({ state, actorId: actor, isHost, action, payload, ...ctx }: CharadesActInput): CharadesState | null {
   if (state.done) return null;
   const s = JSON.parse(JSON.stringify(state)) as CharadesState;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;

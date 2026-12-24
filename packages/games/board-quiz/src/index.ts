@@ -68,7 +68,8 @@ export type SetupResult = { ok: true; state: BQState } | { ok: false; error: "to
 
 // `avoid`: question ids this board must not use (a logged-in player's already-seen questions). If the bank runs
 // out for a cell, the exclusion is dropped for that cell so the board can still be filled.
-export function setup(players: { id: string; name: string }[], config: BQConfig, rng: Rng, avoid: ReadonlySet<string> = new Set()): SetupResult {
+export interface BoardQuizSetupInput { players: { id: string; name: string }[]; config: BQConfig; rng: Rng; avoid?: ReadonlySet<string> }
+export function setup({ players, config, rng, avoid = new Set() }: BoardQuizSetupInput): SetupResult {
   if (players.length < TEAM_COUNT) return { ok: false, error: "too_few_players" };
   const cats = config.categories;
   if (cats.length !== CATEGORY_COUNT || new Set(cats).size !== CATEGORY_COUNT || !cats.every((c) => PLAYABLE_CATEGORIES.includes(c))) {
@@ -98,7 +99,8 @@ const otherTeam = (s: BQState, teamId: string) => s.teams.find((t) => t.id !== t
 
 export interface Ctx { now: number }
 
-export function act(state: BQState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): BQState | null {
+export interface BoardQuizActInput extends Ctx { state: BQState; actorId: string; isHost: boolean; action: string; payload: unknown }
+export function act({ state, actorId: actor, isHost, action, payload, ...ctx }: BoardQuizActInput): BQState | null {
   if (state.done) return null;
   const s = JSON.parse(JSON.stringify(state)) as BQState;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;

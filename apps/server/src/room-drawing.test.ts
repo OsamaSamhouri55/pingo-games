@@ -1,6 +1,11 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act, setup, type DrawState } from "@pingo/game-drawing";
+import { act as actImpl, setup as setupImpl, type DrawState } from "@pingo/game-drawing";
+// Local wrappers (ARCH-018): this test keeps its positional calls; the package takes one object.
+type SetupArgs = Parameters<typeof setupImpl>[0];
+const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"], now: SetupArgs["now"]) => setupImpl({ players, config, rng, now });
+type ActArgs = Parameters<typeof actImpl>[0];
+const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload: ActArgs["payload"], ctx: Omit<ActArgs, "state" | "actorId" | "isHost" | "action" | "payload">) => actImpl({ state, actorId: actor, isHost, action, payload, ...ctx });
 import { Room } from "./room";
 import { readdirSync } from "node:fs";
 import { openDb, d1 } from "./security/sqlite-d1";

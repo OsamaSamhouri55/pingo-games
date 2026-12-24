@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { act, endLetters, firstLetterOf, hostView, lastLetterOf, parseConfig, playerView, setup, startLetter, type WordChainState } from "./index";
+import { act as actImpl, endLetters, firstLetterOf, hostView, lastLetterOf, parseConfig, playerView, setup as setupImpl, startLetter, type WordChainState } from "./index";
+// Local wrappers (ARCH-018): the tests keep their positional calls; the package takes one object.
+type SetupArgs = Parameters<typeof setupImpl>[0];
+const setup = (players: SetupArgs["players"], config?: SetupArgs["config"], now?: SetupArgs["now"]) => setupImpl({ players, config, now });
+type ActArgs = Parameters<typeof actImpl>[0];
+const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload: ActArgs["payload"], ctx: Omit<ActArgs, "state" | "actorId" | "isHost" | "action" | "payload">) => actImpl({ state, actorId: actor, isHost, action, payload, ...ctx });
 
 const ctx = { now: 0 };
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
