@@ -51,7 +51,7 @@ describe("OPS-012: health checks D1 and a Room", () => {
     const state = {
       setWebSocketAutoResponse() {},
       storage: { get() { throw new Error("storage touched"); }, put() { throw new Error("storage touched"); } },
-      getWebSockets: () => [],
+      waitUntil: () => {}, getWebSockets: () => [],
     };
     const room = new Room(state as never, { DB: fresh() as never } as never);
     const res = await room.fetch(new Request("https://room/health"));

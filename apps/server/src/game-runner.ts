@@ -5,6 +5,7 @@ import { standings } from "@pingo/shared";
 import { FINISH_PENDING_KEY, FINISH_RETRY_MS, LAST_ACTIVE_KEY } from "./room-keys";
 import { hostViewOf, isDoneGame, usedKeysOfGame, warmGame, type Game } from "./games";
 import { loadSeen, recordSeen } from "./seen";
+import { recordEvent } from "./usage-events";
 
 const GAME_KEY = "game";
 // The history write of a finished game, stored before it runs, so a failed write can be retried without the game (OPS-010).
@@ -76,6 +77,7 @@ export class GameRunner {
           const plan = await this.buildFinish(lobby, game);
           await this.state.storage.put(FINISH_PLAN_KEY, plan);
           await this.writeFinish(plan);
+          this.state.waitUntil(recordEvent(this.env.DB, { event: "game_finished", roomCode: plan.roomCode, roomSize: plan.seats.length, detail: plan.gameId }));
           await this.state.storage.delete(FINISH_PLAN_KEY);
           await this.state.storage.put("finished", true);
         }

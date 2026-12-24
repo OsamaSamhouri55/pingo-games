@@ -6,6 +6,7 @@ import type { Stroke } from "@pingo/game-drawing";
 import {
   canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, ROOM_TTL_MS, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
+import { playerHash, recordEvent } from "./usage-events";
 import { actOn, adapterFor, warmGame, deadlineOfGame, hostViewOf, isDoneGame, letterWordsFrom, playerViewOf, REGISTRY, type Game } from "./games";
 
 // Letters checks words against the full list, a public file on the site (apps/web/public/dictionary.txt). It is fetched
@@ -42,7 +43,7 @@ export class Room {
   private runner: GameRunner;
   private seats: Seats;
 
-  constructor(private state: DurableObjectState, private env: { DB: D1Database; PUBLIC_ORIGIN?: string }) {
+  constructor(private state: DurableObjectState, private env: { DB: D1Database; PUBLIC_ORIGIN?: string; USAGE_SALT?: string }) {
     this.seats = new Seats(state.storage);
     this.runner = new GameRunner(state, env, {
       lobby: () => this.load(),
@@ -288,8 +289,16 @@ export class Room {
       // A guest's seat is kept by a secret the server issued (SEC-012): the seat id is public, the secret is not.
       const guest = att.userId ? null : await this.seats.guestSeat(msg.token, await this.load());
       const playerId = att.userId ? await this.seats.seatFor(att.userId) : guest!.seat;
+      const hash = await playerHash(this.env.USAGE_SALT, playerId);
+      this.state.waitUntil(recordEvent(this.env.DB, { event: "join_started", roomCode: this.roomCode, playerHash: hash }));
       const r = joinLobby(await this.load(), playerId, msg.name);
-      if (!r.ok) return this.send(ws, { type: "error", message: r.error });
+      if (!r.ok) {
+        this.state.waitUntil(recordEvent(this.env.DB, { event: "join_failed", roomCode: this.roomCode, playerHash: hash, detail: r.error }));
+        return this.send(ws, { type: "error", message: r.error });
+      }
+      this.state.waitUntil(recordEvent(this.env.DB, {
+        event: r.rejoined ? "seat_reclaimed" : "join_seated", roomCode: this.roomCode, roomSize: r.lobby.players.length, playerHash: hash,
+      }));
       if (guest?.persist) await guest.persist();
       // SEC-017: a removed player who joins again may play the running game again (owner decision, 9 Dec 2026).
       await this.seats.forgetRemoved(playerId);
@@ -321,6 +330,7 @@ export class Room {
         if (hostGone && (brandNew || (owner !== null && owner === att.userId))) {
           lobby = claimHost({ ...lobby, hostId: null }, msg.token);
           await this.save(lobby);
+          if (brandNew) this.state.waitUntil(recordEvent(this.env.DB, { event: "room_created", roomCode: this.roomCode }));
           await this.state.storage.put(HOST_USER_KEY, att.userId ?? null);
         }
       }
@@ -356,6 +366,7 @@ export class Room {
 
     if (msg.type === "start") {
       if (!isHost) return this.send(ws, { type: "error", message: "not_allowed" });
+      this.state.waitUntil(recordEvent(this.env.DB, { event: "game_selected", roomCode: this.roomCode, roomSize: lobby.players.length, detail: msg.game }));
       // A public room only offers games whose licence allows it (ARCH-026). Private rooms are not checked.
       if (lobby.visibility === "public" && !GAME_MANIFEST[msg.game].publicAllowed) return this.send(ws, { type: "error", message: "game_not_public" });
       const players = lobby.players.map((p) => ({ id: p.playerId, name: p.name }));
@@ -367,6 +378,7 @@ export class Room {
       if (!r.ok) return this.send(ws, { type: "error", message: r.error });
       await this.seats.clearRemoved();
       await this.runner.saveGame(r.game);
+      this.state.waitUntil(recordEvent(this.env.DB, { event: "game_started", roomCode: this.roomCode, roomSize: players.length, detail: msg.game }));
       return this.broadcast();
     }
 

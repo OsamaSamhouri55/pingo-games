@@ -28,7 +28,7 @@ function fakeState() {
     sockets,
     store,
     setWebSocketAutoResponse() {},
-    getWebSockets: () => sockets,
+    waitUntil: () => {}, getWebSockets: () => sockets,
     acceptWebSocket() {},
     storage: {
       async get(k: string) { return store.has(k) ? structuredClone(store.get(k)) : undefined; },

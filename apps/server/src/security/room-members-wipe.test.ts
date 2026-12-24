@@ -21,7 +21,7 @@ describe("a wiped room removes its membership rows (PERF-018)", () => {
     };
     const state = {
       storage: { get: async () => undefined, put: async () => {}, delete: async () => {}, deleteAll: async () => {}, setAlarm: async () => {}, deleteAlarm: async () => {} },
-      getWebSockets: () => [],
+      waitUntil: () => {}, getWebSockets: () => [],
       acceptWebSocket: () => {},
       setWebSocketAutoResponse: () => {},
     };

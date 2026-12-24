@@ -33,7 +33,7 @@ function makeRoom(opts: { store?: Map<string, unknown>; failFirstSavedGame?: boo
       setAlarm: async (t: number) => { alarms.push(t); },
       deleteAlarm: async () => { alarms.push(null); },
     },
-    getWebSockets: () => sockets,
+    waitUntil: () => {}, getWebSockets: () => sockets,
     acceptWebSocket: () => {},
     setWebSocketAutoResponse: () => {},
   };

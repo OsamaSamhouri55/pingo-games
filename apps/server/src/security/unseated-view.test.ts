@@ -13,7 +13,7 @@ function roomWithRunningGame() {
   store.set("game", setup.game);
   store.set("lobby", { roomCode: "ABCD", hostId: "p0", players: players.map((p, i) => ({ playerId: p.id, name: p.name, seat: i, connected: true, remote: false })) });
   const state = { storage: { get: async (k: string) => store.get(k), put: async () => {}, delete: async () => {}, deleteAll: async () => {} },
-    getWebSockets: () => [], acceptWebSocket: () => {}, setWebSocketAutoResponse: () => {} };
+    waitUntil: () => {}, getWebSockets: () => [], acceptWebSocket: () => {}, setWebSocketAutoResponse: () => {} };
   const room = new Room(state as never, { DB: {} as never });
   (room as unknown as { roomCode: string }).roomCode = "ABCD";
   return room;
