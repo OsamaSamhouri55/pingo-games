@@ -111,3 +111,25 @@ describe("pnpm supply-chain settings (SCAN-004, SCAN-005, SCAN-006)", () => {
     expect(ws).toMatch(/^trustPolicy:\s*no-downgrade\s*$/m);
   });
 });
+
+describe("the production Worker is served on the zone only (OPS-017)", () => {
+  const wrangler = repo("apps/server/wrangler.toml");
+  it("disables the workers.dev hostname at the top level", () => {
+    expect(wrangler).toMatch(/^workers_dev = false$/m);
+  });
+  it("sets PUBLIC_ORIGIN in the top-level vars, before the staging section", () => {
+    const origin = wrangler.indexOf("PUBLIC_ORIGIN");
+    expect(origin).toBeGreaterThan(-1);
+    expect(origin).toBeLessThan(wrangler.indexOf("[env.staging]"));
+  });
+});
+
+describe("no dead protocol or config (ARCH-014)", () => {
+  it("has no echo message handler", () => {
+    const sources = ["apps/server/src/room.ts", "apps/server/src/index.ts", "packages/shared/src/index.ts"];
+    for (const f of sources) expect(repo(f), f).not.toMatch(/"echo"/);
+  });
+  it("reads ADMIN_PIN, which is declared", () => {
+    expect(repo("apps/server/src/accounts.ts")).toContain("env.ADMIN_PIN");
+  });
+});
