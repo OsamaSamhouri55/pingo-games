@@ -71,3 +71,43 @@ describe("no vite inside the vulnerable range (SCAN-078, GHSA-587h-7wmj-h5pm)", 
     }
   });
 });
+
+// Dependency advisories (SCAN-010, 011, 035 to 044, 055 to 083). Each entry is a package and the lowest version that
+// fixes every advisory the scanner reported for it. Versions in the lockfile must all meet it. A package with no entry
+// in the lockfile passes, since it is not installed.
+const PATCHED: Array<[string, string]> = [
+  ["vite", "6.4.4"], // GHSA-4w7w-66w2-5vf9, -v6wh-96g9-6wx3, -698v-4r3x-3vcv, -fx2h-pf6j-xcff, -r825-w8mm-5pxw, -rq7h-c2jc-7f22, -587h-7wmj-h5pm, -9jrq-w75r-8gcw
+  ["vitest", "4.1.11"], // GHSA-5xrq-8626-4rwp (>=3.2.6), GHSA-82fw-gwwq-j7x9 (>=4.1.11)
+  ["@vitest/mocker", "4.1.12"], // GHSA-82fw-gwwq-j7x9 (>=4.1.11), GHSA-qxg6-89mg-rqv8 (>=4.1.12)
+  ["tinypool", "2.1.2"], // advisories 1241260 (>=2.1.1) and 1241261 (>=2.1.2)
+];
+const atLeast = (version: string, min: string) => {
+  const a = version.split(".").map(Number);
+  const b = min.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
+  return true;
+};
+describe("vulnerable dependencies stay on patched versions (SCAN-010 to SCAN-083)", () => {
+  const lock = repo("pnpm-lock.yaml");
+  for (const [name, min] of PATCHED) {
+    it(`every ${name} in the lockfile is at least ${min}`, () => {
+      const escaped = name.replace(/[/@.]/g, (c) => `\\${c}`);
+      const versions = [...lock.matchAll(new RegExp(`(?<![\\w/])${escaped}@(\\d+\\.\\d+\\.\\d+)`, "g"))].map((m) => m[1]);
+      for (const v of versions) expect(atLeast(v, min), `${name}@${v}`).toBe(true);
+    });
+  }
+});
+
+describe("pnpm supply-chain settings (SCAN-004, SCAN-005, SCAN-006)", () => {
+  const ws = repo("pnpm-workspace.yaml");
+  it("blocks transitive dependencies from tarballs and git", () => {
+    expect(ws).toMatch(/^blockExoticSubdeps:\s*true\s*$/m);
+  });
+  it("delays brand-new versions by at least 7 days (minutes)", () => {
+    const m = ws.match(/^minimumReleaseAge:\s*(\d+)\s*$/m);
+    expect(m && Number(m[1]) >= 10080).toBe(true);
+  });
+  it("uses the no-downgrade trust policy", () => {
+    expect(ws).toMatch(/^trustPolicy:\s*no-downgrade\s*$/m);
+  });
+});
