@@ -1,22 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act as actImpl, hostView, parseConfig, playerView, setup as setupImpl, type WAIState } from "./index";
+import { act, hostView, parseConfig, playerView, setup, type WAIState } from "./index";
 import { CARDS } from "./cards";
-// Local wrappers (ARCH-018): the tests keep their positional calls; the package takes one object.
-type SetupArgs = Parameters<typeof setupImpl>[0];
-const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"], avoid?: SetupArgs["avoid"]) => setupImpl({ players, config, rng, avoid });
-type ActArgs = Parameters<typeof actImpl>[0];
-const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload: ActArgs["payload"], ctx: Omit<ActArgs, "state" | "actorId" | "isHost" | "action" | "payload">) => actImpl({ state, actorId: actor, isHost, action, payload, ...ctx });
 
 const ctx = { rng: createRng(7) };
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
 function start(n = 4, rounds = 2): WAIState {
-  const r = setup(players(n), { rounds }, createRng(3));
+  const r = setup({ players: players(n), config: { rounds }, rng: createRng(3) });
   if (!r.ok) throw new Error(r.error);
   return r.state;
 }
 const go = (s: WAIState, actor: string, isHost: boolean, action: string, payload?: unknown) => {
-  const n = act(s, actor, isHost, action, payload, ctx);
+  const n = act({ state: s, actorId: actor, isHost, action, payload, ...(ctx) });
   if (!n) throw new Error(`${actor} ${action} refused`);
   return n;
 };
@@ -28,7 +23,7 @@ describe("cards", () => {
     expect(new Set(CARDS.map((c) => c.ar)).size).toBe(CARDS.length);
   });
   it("needs at least two players; settings are read safely", () => {
-    expect(setup(players(1), { rounds: 3 }, createRng(1))).toEqual({ ok: false, error: "too_few_players" });
+    expect(setup({ players: players(1), config: { rounds: 3 }, rng: createRng(1) })).toEqual({ ok: false, error: "too_few_players" });
     expect(parseConfig({ rounds: 99 }).rounds).toBe(10);
   });
 });
@@ -64,11 +59,11 @@ describe("rounds", () => {
   });
   it("only one player can say 'I know' at a time", () => {
     const s = go(start(4), "p1", false, "know");
-    expect(act(s, "p2", false, "know", undefined, ctx)).toBeNull();
+    expect(act({ state: s, actorId: "p2", isHost: false, action: "know", payload: undefined, ...(ctx) })).toBeNull();
   });
   it("only the host can judge, and the game ends after the set number of rounds", () => {
     let s = go(start(4, 1), "p1", false, "know");
-    expect(act(s, "p1", false, "judge", { correct: true }, ctx)).toBeNull();
+    expect(act({ state: s, actorId: "p1", isHost: false, action: "judge", payload: { correct: true }, ...(ctx) })).toBeNull();
     s = go(s, "tv", true, "judge", { correct: true });
     expect(s.done).toBe(true);
     expect(hostView(s).winners).toEqual(["p1"]);
@@ -85,19 +80,19 @@ describe("settings (design: setups, Who am I)", () => {
   });
   it("deals only cards from the chosen category", async () => {
     const { parseConfig } = await import("./index");
-    const r = setup(four, parseConfig({ category: "animals" }), createRng(5));
+    const r = setup({ players: four, config: parseConfig({ category: "animals" }), rng: createRng(5) });
     if (!r.ok) throw new Error(r.error);
     expect(Object.values(r.state.cards).every((c) => c.category === "animals")).toBe(true);
   });
   it("running out of guess time counts as a wrong guess, but only once the time is up", async () => {
     const { parseConfig } = await import("./index");
-    const r = setup(four, parseConfig({ guessSeconds: 30 }), createRng(5));
+    const r = setup({ players: four, config: parseConfig({ guessSeconds: 30 }), rng: createRng(5) });
     if (!r.ok) throw new Error(r.error);
     const rng = createRng(9);
-    const s = act(r.state, "p1", false, "know", {}, { rng, now: 1000 })!;
+    const s = act({ state: r.state, actorId: "p1", isHost: false, action: "know", payload: {}, rng, now: 1000 })!;
     expect(s.guessEndsAt).toBe(31_000);
-    expect(act(s, "tv", true, "timeout", {}, { rng, now: 10_000 })).toBeNull();
-    const after = act(s, "tv", true, "timeout", {}, { rng, now: 31_000 })!;
+    expect(act({ state: s, actorId: "tv", isHost: true, action: "timeout", payload: {}, rng, now: 10_000 })).toBeNull();
+    const after = act({ state: s, actorId: "tv", isHost: true, action: "timeout", payload: {}, rng, now: 31_000 })!;
     expect(after.out).toContain("p1");
     expect(after.guesser).toBeNull();
   });
@@ -106,33 +101,33 @@ describe("settings (design: setups, Who am I)", () => {
 describe("typed questions and guesses (ask mode: typed)", () => {
   const three = [1, 2, 3].map((i) => ({ id: `p${i}`, name: `P${i}` }));
   const begin = () => {
-    const r = setup(three, parseConfig({ askMode: "typed" }), createRng(6));
+    const r = setup({ players: three, config: parseConfig({ askMode: "typed" }), rng: createRng(6) });
     if (!r.ok) throw new Error(r.error);
     return r.state;
   };
   const rng = createRng(1);
   it("a question goes to one player, who answers yes or no; it shows on the TV", () => {
     let s = begin();
-    s = act(s, "p1", false, "ask", { to: "p2", text: "Am I an animal?" }, { rng, now: 0 })!;
+    s = act({ state: s, actorId: "p1", isHost: false, action: "ask", payload: { to: "p2", text: "Am I an animal?" }, rng, now: 0 })!;
     expect((playerView(s, "p2") as WAIPlayerViewLike).askedMe).toEqual({ from: "P1", text: "Am I an animal?" });
-    expect(act(s, "p1", false, "ask", { to: "p3", text: "Again?" }, { rng, now: 0 })).toBeNull(); // one open question
-    s = act(s, "p2", false, "answer", { yes: false }, { rng, now: 0 })!;
+    expect(act({ state: s, actorId: "p1", isHost: false, action: "ask", payload: { to: "p3", text: "Again?" }, rng, now: 0 })).toBeNull(); // one open question
+    s = act({ state: s, actorId: "p2", isHost: false, action: "answer", payload: { yes: false }, rng, now: 0 })!;
     expect(hostView(s).questions).toEqual([{ from: "P1", to: "P2", text: "Am I an animal?", answer: "no" }]);
   });
   it("a typed guess is checked against the guesser's own card", () => {
     let s = begin();
-    s = act(s, "p1", false, "know", {}, { rng, now: 0 })!;
+    s = act({ state: s, actorId: "p1", isHost: false, action: "know", payload: {}, rng, now: 0 })!;
     const card = s.cards.p1;
-    const right = act(s, "p1", false, "guess", { text: card.en }, { rng, now: 0 })!;
+    const right = act({ state: s, actorId: "p1", isHost: false, action: "guess", payload: { text: card.en }, rng, now: 0 })!;
     expect(right.scores.p1).toBe(1);
     expect(hostView(right).lastGuess?.correct).toBe(true);
-    const wrong = act(s, "p1", false, "guess", { text: "zzzz" }, { rng, now: 0 })!;
+    const wrong = act({ state: s, actorId: "p1", isHost: false, action: "guess", payload: { text: "zzzz" }, rng, now: 0 })!;
     expect(wrong.out).toContain("p1");
   });
   it("out-loud mode refuses typed questions and guesses", () => {
-    const r = setup(three, parseConfig({}), createRng(6));
+    const r = setup({ players: three, config: parseConfig({}), rng: createRng(6) });
     if (!r.ok) throw new Error(r.error);
-    expect(act(r.state, "p1", false, "ask", { to: "p2", text: "x" }, { rng, now: 0 })).toBeNull();
+    expect(act({ state: r.state, actorId: "p1", isHost: false, action: "ask", payload: { to: "p2", text: "x" }, rng, now: 0 })).toBeNull();
   });
 });
 type WAIPlayerViewLike = { askedMe: { from: string; text: string } | null };
@@ -140,7 +135,7 @@ type WAIPlayerViewLike = { askedMe: { from: string; text: string } | null };
 describe("questions per card and team hint (design: setups, Who am I)", () => {
   const ps = [1, 2, 3].map((i) => ({ id: `w${i}`, name: `W${i}` }));
   const begin = (cfg: Record<string, unknown> = {}) => {
-    const r = setup(ps, parseConfig({ rounds: 2, ...cfg }), createRng(6));
+    const r = setup({ players: ps, config: parseConfig({ rounds: 2, ...cfg }), rng: createRng(6) });
     if (!r.ok) throw new Error(r.error);
     return r.state;
   };
@@ -151,27 +146,27 @@ describe("questions per card and team hint (design: setups, Who am I)", () => {
   });
   it("each player may ask only the set number of questions about their card, counted out loud", () => {
     let s = begin({ questions: 3 });
-    for (let i = 0; i < 3; i++) s = act(s, "w1", false, "tally", {}, ctx)!;
-    expect(act(s, "w1", false, "tally", {}, ctx)).toBeNull();
+    for (let i = 0; i < 3; i++) s = act({ state: s, actorId: "w1", isHost: false, action: "tally", payload: {}, ...(ctx) })!;
+    expect(act({ state: s, actorId: "w1", isHost: false, action: "tally", payload: {}, ...(ctx) })).toBeNull();
     expect((playerView(s, "w1") as { me: { questionsLeft: number } }).me.questionsLeft).toBe(0);
     expect((playerView(s, "w2") as { me: { questionsLeft: number } }).me.questionsLeft).toBe(3);
   });
   it("the question count resets when new cards are dealt (after a judged guess)", () => {
     let s = begin({ questions: 3 });
-    s = act(s, "w1", false, "tally", {}, ctx)!;
-    s = act(s, "w2", false, "know", {}, ctx)!;
-    s = act(s, "tv", true, "judge", { correct: true }, ctx)!;
+    s = act({ state: s, actorId: "w1", isHost: false, action: "tally", payload: {}, ...(ctx) })!;
+    s = act({ state: s, actorId: "w2", isHost: false, action: "know", payload: {}, ...(ctx) })!;
+    s = act({ state: s, actorId: "tv", isHost: true, action: "judge", payload: { correct: true }, ...(ctx) })!;
     expect(s.asked).toEqual({});
     expect((playerView(s, "w1") as { me: { questionsLeft: number } }).me.questionsLeft).toBe(3);
   });
   it("a team hint goes to the card holder only, once per card; off means no hints", () => {
     const s = begin();
     const holder = ps[0].id;
-    const hinted = act(s, ps[1].id, false, "hint", { to: holder, text: "vehicle" }, ctx)!;
+    const hinted = act({ state: s, actorId: ps[1].id, isHost: false, action: "hint", payload: { to: holder, text: "vehicle" }, ...(ctx) })!;
     expect((playerView(hinted, holder) as { me: { hints: string[] } }).me.hints).toEqual(["vehicle"]);
     expect((playerView(hinted, ps[2].id) as { me: { hints: string[] } }).me.hints).toEqual([]);
-    expect(act(hinted, ps[2].id, false, "hint", { to: holder, text: "again" }, ctx)).toBeNull();
-    expect(act(s, holder, false, "hint", { to: holder, text: "self" }, ctx)).toBeNull();
-    expect(act(begin({ teamHint: false }), ps[1].id, false, "hint", { to: holder, text: "vehicle" }, ctx)).toBeNull();
+    expect(act({ state: hinted, actorId: ps[2].id, isHost: false, action: "hint", payload: { to: holder, text: "again" }, ...(ctx) })).toBeNull();
+    expect(act({ state: s, actorId: holder, isHost: false, action: "hint", payload: { to: holder, text: "self" }, ...(ctx) })).toBeNull();
+    expect(act({ state: begin({ teamHint: false }), actorId: ps[1].id, isHost: false, action: "hint", payload: { to: holder, text: "vehicle" }, ...(ctx) })).toBeNull();
   });
 });

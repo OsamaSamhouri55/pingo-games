@@ -1,17 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act as actImpl, hostView, MAFIA_TEAM, playerView, setup as setupImpl, suggestCounts, winner, type MafiaState, type RoleCounts } from "./index";
-// Local wrappers (ARCH-018): the tests keep their positional calls; the module takes one object.
-type SetupArgs = Parameters<typeof setupImpl>[0];
-const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"]) => setupImpl({ players, config, rng });
-type ActArgs = Parameters<typeof actImpl>[0];
-const act = (state: ActArgs["state"], actorId: string, action: string, payload: unknown) => actImpl({ state, actorId, action, payload });
+import { act, hostView, MAFIA_TEAM, playerView, setup, suggestCounts, winner, type MafiaState, type RoleCounts } from "./index";
 
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `Player ${i}` }));
 const zero: RoleCounts = { mafia: 0, secretMafia: 0, mafiaJack: 0, sheikh: 0, queen: 0, sniper: 0, citizenJack: 0 };
 
 function deal(n: number, counts: RoleCounts, seed = 1): MafiaState {
-  const r = setup(players(n), { counts, narratorId: "p0" }, createRng(seed));
+  const r = setup({ players: players(n), config: { counts, narratorId: "p0" }, rng: createRng(seed) });
   if (!r.ok) throw new Error(r.error);
   return r.state;
 }
@@ -27,9 +22,9 @@ describe("setup", () => {
     expect(roles.filter((r) => r === "citizen")).toHaveLength(3);
   });
   it("rejects a setup with no Mafia team, too many roles, or too few players", () => {
-    expect(setup(players(8), { counts: { ...zero, sheikh: 1 }, narratorId: "p0" }, createRng(1))).toEqual({ ok: false, error: "no_mafia" });
-    expect(setup(players(5), { counts: { ...zero, mafia: 5 }, narratorId: "p0" }, createRng(1))).toEqual({ ok: false, error: "too_many_roles" });
-    expect(setup(players(4), { counts: { ...zero, mafia: 1 }, narratorId: "p0" }, createRng(1))).toEqual({ ok: false, error: "too_few_players" });
+    expect(setup({ players: players(8), config: { counts: { ...zero, sheikh: 1 }, narratorId: "p0" }, rng: createRng(1) })).toEqual({ ok: false, error: "no_mafia" });
+    expect(setup({ players: players(5), config: { counts: { ...zero, mafia: 5 }, narratorId: "p0" }, rng: createRng(1) })).toEqual({ ok: false, error: "too_many_roles" });
+    expect(setup({ players: players(4), config: { counts: { ...zero, mafia: 1 }, narratorId: "p0" }, rng: createRng(1) })).toEqual({ ok: false, error: "too_few_players" });
   });
   it("suggests about one Mafia-team member per 3–4 players", () => {
     for (const n of [6, 8, 10, 14, 20]) {
@@ -77,7 +72,7 @@ describe("hidden information", () => {
     if (v.kind === "narrator") expect(v.players.every((p) => p.role)).toBe(true);
   });
   it("roles are revealed to everyone only after the game ends", () => {
-    const ended = act(s, "p0", "end", undefined)!;
+    const ended = act({ state: s, actorId: "p0", action: "end", payload: undefined })!;
     expect(hostView(ended).players.every((p) => p.role)).toBe(true);
   });
 });
@@ -85,21 +80,21 @@ describe("hidden information", () => {
 describe("narrator actions and win check", () => {
   const s = deal(7, { ...zero, mafia: 2 }, 3);
   it("only the narrator can act", () => {
-    expect(act(s, "p1", "setPhase", { phase: "day" })).toBeNull();
-    expect(act(s, "p0", "setPhase", { phase: "day" })?.phase).toBe("day");
+    expect(act({ state: s, actorId: "p1", action: "setPhase", payload: { phase: "day" } })).toBeNull();
+    expect(act({ state: s, actorId: "p0", action: "setPhase", payload: { phase: "day" } })?.phase).toBe("day");
   });
   it("night after day starts a new round", () => {
-    const day = act(s, "p0", "setPhase", { phase: "day" })!;
-    expect(act(day, "p0", "setPhase", { phase: "night" })?.round).toBe(2);
+    const day = act({ state: s, actorId: "p0", action: "setPhase", payload: { phase: "day" } })!;
+    expect(act({ state: day, actorId: "p0", action: "setPhase", payload: { phase: "night" } })?.round).toBe(2);
   });
   it("citizens win when every Mafia-team member is dead; Mafia wins at parity", () => {
     const mafia = s.players.filter((p) => MAFIA_TEAM.has(s.roles[p.id])).map((p) => p.id);
     const citizens = s.players.filter((p) => !MAFIA_TEAM.has(s.roles[p.id])).map((p) => p.id);
     let dead = s;
-    for (const id of mafia) dead = act(dead, "p0", "toggleAlive", { playerId: id })!;
+    for (const id of mafia) dead = act({ state: dead, actorId: "p0", action: "toggleAlive", payload: { playerId: id } })!;
     expect(winner(dead)).toBe("citizens");
     let parity = s;
-    for (const id of citizens.slice(0, citizens.length - 2)) parity = act(parity, "p0", "toggleAlive", { playerId: id })!;
+    for (const id of citizens.slice(0, citizens.length - 2)) parity = act({ state: parity, actorId: "p0", action: "toggleAlive", payload: { playerId: id } })!;
     expect(winner(parity)).toBe("mafia");
     expect(winner(s)).toBeNull();
   });

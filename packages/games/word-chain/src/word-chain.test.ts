@@ -1,21 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { act as actImpl, endLetters, firstLetterOf, hostView, lastLetterOf, parseConfig, playerView, setup as setupImpl, startLetter, type WordChainState } from "./index";
-// Local wrappers (ARCH-018): the tests keep their positional calls; the package takes one object.
-type SetupArgs = Parameters<typeof setupImpl>[0];
-const setup = (players: SetupArgs["players"], config?: SetupArgs["config"], now?: SetupArgs["now"]) => setupImpl({ players, config, now });
-type ActArgs = Parameters<typeof actImpl>[0];
-const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload: ActArgs["payload"], ctx: Omit<ActArgs, "state" | "actorId" | "isHost" | "action" | "payload">) => actImpl({ state, actorId: actor, isHost, action, payload, ...ctx });
+import { act, endLetters, firstLetterOf, hostView, lastLetterOf, parseConfig, playerView, setup, startLetter, type WordChainState } from "./index";
 
 const ctx = { now: 0 };
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
 function start(n = 3): WordChainState {
-  const r = setup(players(n));
+  const r = setup({ players: players(n) });
   if (!r.ok) throw new Error(r.error);
   return r.state;
 }
 const go = (s: WordChainState, actor: string, isHost: boolean, action: string, payload?: unknown) => {
   // a timeout is only accepted once the turn's time has run out, so it is sent at the deadline
-  const n = act(s, actor, isHost, action, payload, action === "timeout" ? { now: s.endsAt } : ctx);
+  const n = act({ state: s, actorId: actor, isHost, action, payload, ...(action === "timeout" ? { now: s.endsAt } : ctx) });
   if (!n) throw new Error(`${actor} ${action} refused`);
   return n;
 };
@@ -38,7 +33,7 @@ describe("the chain", () => {
   });
   it("only the player on turn may play", () => {
     const s = start();
-    expect(act(s, "p1", false, "word", { text: "قلم" }, ctx)).toBeNull();
+    expect(act({ state: s, actorId: "p1", isHost: false, action: "word", payload: { text: "قلم" }, ...(ctx) })).toBeNull();
   });
   it("a word that starts with the wrong letter costs a life", () => {
     let s = go(start(), "p0", false, "word", { text: "قلم" });
@@ -89,14 +84,14 @@ describe("settings (design: setups, Word chain)", () => {
     expect(parseConfig({ lives: 9, turnSeconds: 1, loose: false })).toEqual({ lives: 5, turnSeconds: 5, loose: false });
   });
   it("starts every player with the chosen lives and the turn clock running", () => {
-    const r = setup(players(2), parseConfig({ lives: 2, turnSeconds: 20 }), 1000);
+    const r = setup({ players: players(2), config: parseConfig({ lives: 2, turnSeconds: 20 }), now: 1000 });
     if (!r.ok) throw new Error(r.error);
     expect(Object.values(r.state.lives)).toEqual([2, 2]);
     expect(r.state.endsAt).toBe(1000 + 20_000);
   });
   it("refuses a timeout before the turn's time has run out", () => {
     const s = start();
-    expect(act(s, "tv", true, "timeout", {}, { now: s.endsAt - 5000 })).toBeNull();
+    expect(act({ state: s, actorId: "tv", isHost: true, action: "timeout", payload: {}, now: s.endsAt - 5000 })).toBeNull();
   });
 });
 
@@ -115,8 +110,8 @@ describe("loose last-letter rule (spec 5.10)", () => {
     expect(startLetter("أرنب", false)).toBe("أ");
   });
   it("accepts a word starting with ت after a word ending in ة, only with the loose rule", () => {
-    const loose = setup(players(2), parseConfig({ loose: true }));
-    const strict = setup(players(2), parseConfig({ loose: false }));
+    const loose = setup({ players: players(2), config: parseConfig({ loose: true }) });
+    const strict = setup({ players: players(2), config: parseConfig({ loose: false }) });
     if (!loose.ok || !strict.ok) throw new Error("setup");
     let a = go(loose.state, "p0", false, "word", { text: "مدرسة" });
     a = go(a, "p1", false, "word", { text: "تفاح" });

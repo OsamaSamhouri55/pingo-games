@@ -1,32 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act as actImpl, DEFAULT_CONFIG, hostView, parseConfig, playerView, QUESTIONS, setup as setupImpl, SJ_CATEGORIES, type SJConfig, type SJPlayerView, type SJState } from "./index";
+import { act, DEFAULT_CONFIG, hostView, parseConfig, playerView, QUESTIONS, setup, SJ_CATEGORIES, type SJConfig, type SJPlayerView, type SJState } from "./index";
 import { QUESTION_BY_ID } from "@pingo/content/seen-jeem/questions";
 import { clues, order, t } from "@pingo/content/seen-jeem/kit";
-// Local wrappers (ARCH-018): the tests keep their positional calls; the package takes one object.
-type SetupArgs = Parameters<typeof setupImpl>[0];
-const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"], now: SetupArgs["now"], avoid?: SetupArgs["avoid"]) => setupImpl({ players, config, rng, now, avoid });
-type ActArgs = Parameters<typeof actImpl>[0];
-const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload: ActArgs["payload"], ctx: Omit<ActArgs, "state" | "actorId" | "isHost" | "action" | "payload">) => actImpl({ state, actorId: actor, isHost, action, payload, ...ctx });
 
 const ctx = { now: 1_000, rng: createRng(1) };
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
 function start(n = 4, cfg: Partial<SJConfig> = {}, seed = 3): SJState {
-  const r = setup(players(n), { ...DEFAULT_CONFIG, ...cfg }, createRng(seed), 0);
+  const r = setup({ players: players(n), config: { ...DEFAULT_CONFIG, ...cfg }, rng: createRng(seed), now: 0 });
   if (!r.ok) throw new Error(r.error);
   return r.state;
 }
 const host = (s: SJState, action: string, payload?: unknown) => {
-  const n = act(s, "tv", true, action, payload, ctx);
+  const n = act({ state: s, actorId: "tv", isHost: true, action, payload, ...(ctx) });
   if (!n) throw new Error(`host ${action} refused`);
   return n;
 };
 const play = (s: SJState, id: string, action: string, payload?: unknown) => {
-  const n = act(s, id, false, action, payload, ctx);
+  const n = act({ state: s, actorId: id, isHost: false, action, payload, ...(ctx) });
   if (!n) throw new Error(`${id} ${action} refused`);
   return n;
 };
-const refused = (s: SJState, id: string, action: string, payload?: unknown, isHost = false) => expect(act(s, id, isHost, action, payload, ctx)).toBeNull();
+const refused = (s: SJState, id: string, action: string, payload?: unknown, isHost = false) => expect(act({ state: s, actorId: id, isHost, action, payload, ...(ctx) })).toBeNull();
 const teamOf = (s: SJState, team: number) => s.teams[team].members[0];
 
 describe("score correction", () => {
@@ -67,8 +62,8 @@ describe("setup and settings", () => {
     expect(s.teams.flatMap((t) => t.members)).not.toContain("p3");
   });
   it("refuses fewer than two players or no rounds, and reads settings safely", () => {
-    expect(setup(players(1), DEFAULT_CONFIG, createRng(1), 0)).toEqual({ ok: false, error: "too_few_players" });
-    expect(setup(players(4), { ...DEFAULT_CONFIG, quick: false, board: false, final: false }, createRng(1), 0)).toEqual({ ok: false, error: "no_rounds" });
+    expect(setup({ players: players(1), config: DEFAULT_CONFIG, rng: createRng(1), now: 0 })).toEqual({ ok: false, error: "too_few_players" });
+    expect(setup({ players: players(4), config: { ...DEFAULT_CONFIG, quick: false, board: false, final: false }, rng: createRng(1), now: 0 })).toEqual({ ok: false, error: "no_rounds" });
     expect(parseConfig({ teams: 99, quickCount: 1, doubles: 5, quick: "yes" })).toMatchObject({ teams: 10, quickCount: 3, doubles: 2, quick: true });
   });
 });
@@ -119,7 +114,7 @@ describe("quick-fire", () => {
     let s = start(4, { judgeId: "p3" });
     s = play(s, teamOf(s, 0), "buzz");
     refused(s, "p1", "judge", { correct: true });
-    s = act(s, "p3", false, "judge", { correct: true }, ctx)!;
+    s = act({ state: s, actorId: "p3", isHost: false, action: "judge", payload: { correct: true }, ...(ctx) })!;
     expect(s.teams[0].score).toBe(100);
   });
   it("the judge sees the answer; the others do not", () => {
@@ -223,7 +218,7 @@ describe("no repeats for a player", () => {
   it("skips questions in the exclusion set when there are enough left", () => {
     const first = start(4, {}, 9);
     const used = first.quickQs;
-    const r = setup(players(4), DEFAULT_CONFIG, createRng(9), 0, new Set(used));
+    const r = setup({ players: players(4), config: DEFAULT_CONFIG, rng: createRng(9), now: 0, avoid: new Set(used) });
     if (!r.ok) throw new Error(r.error);
     expect(r.state.quickQs.some((q) => used.includes(q))).toBe(false);
   });
@@ -286,7 +281,7 @@ describe("lifelines (board round)", () => {
   it("×2 cannot be used once a cell is chosen, and only once per team", () => {
     refused(onBoard(), "tv", "lifeline", { kind: "double" }, true);
     const armed = host(toBoard(), "lifeline", { kind: "double" });
-    expect(act(armed, "x", true, "lifeline", { kind: "double" }, ctx)).toBeNull();
+    expect(act({ state: armed, actorId: "x", isHost: true, action: "lifeline", payload: { kind: "double" }, ...(ctx) })).toBeNull();
   });
   it("×2 on a double cell stacks to four times the base value", () => {
     const s = toBoard();
@@ -307,10 +302,10 @@ describe("lifelines (board round)", () => {
   it("each lifeline is once per team, host only, and Run and Call only while answering", () => {
     const s = onBoard();
     const used = host(s, "lifeline", { kind: "call" });
-    expect(act(used, "x", true, "lifeline", { kind: "call" }, ctx)).toBeNull();
+    expect(act({ state: used, actorId: "x", isHost: true, action: "lifeline", payload: { kind: "call" }, ...(ctx) })).toBeNull();
     refused(s, teamOf(s, s.board!.turn), "lifeline", { kind: "run" });
     refused(s, "x", "lifeline", { kind: "run" });
-    expect(act(s, "x", true, "lifeline", { kind: "bogus" }, ctx)).toBeNull();
+    expect(act({ state: s, actorId: "x", isHost: true, action: "lifeline", payload: { kind: "bogus" }, ...(ctx) })).toBeNull();
     refused(toBoard(), "tv", "lifeline", { kind: "run" }, true);
   });
 });
@@ -319,7 +314,7 @@ describe("answer timer (BIZ-015)", () => {
   it("the answer timer is informational: at zero nothing ends the answer or scores (owner decision, 8 Dec 2026)", () => {
     const s = play(start(), "p0", "buzz");
     const endsAt = s.current!.endsAt;
-    const late = act(s, "tv", true, "timeout", undefined, { now: endsAt + 60_000, rng: createRng(1) });
+    const late = act({ state: s, actorId: "tv", isHost: true, action: "timeout", payload: undefined, now: endsAt + 60_000, rng: createRng(1) });
     expect(late).toBeNull();
     expect(s.current!.stage).toBe("answer");
   });

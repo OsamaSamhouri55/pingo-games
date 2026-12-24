@@ -1,27 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { PLAYABLE_CATEGORIES, act as actImpl, hostView, parseConfig, playerView, setup as setupImpl, type BQState } from "./index";
-// Local wrappers (ARCH-018): the tests keep their positional calls; the package takes one object.
-type SetupArgs = Parameters<typeof setupImpl>[0];
-const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"], avoid?: SetupArgs["avoid"]) => setupImpl({ players, config, rng, avoid });
-type ActArgs = Parameters<typeof actImpl>[0];
-const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload: ActArgs["payload"], ctx: Omit<ActArgs, "state" | "actorId" | "isHost" | "action" | "payload">) => actImpl({ state, actorId: actor, isHost, action, payload, ...ctx });
+import { PLAYABLE_CATEGORIES, act, hostView, parseConfig, playerView, setup, type BQState } from "./index";
 
 const ctx = { now: 0 };
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
 const cats = PLAYABLE_CATEGORIES.slice(0, 6);
 function start(n = 4, names = ["الأحمر", "الأزرق"], seed = 2): BQState {
-  const r = setup(players(n), { categories: cats, names, answerSeconds: 30 }, createRng(seed));
+  const r = setup({ players: players(n), config: { categories: cats, names, answerSeconds: 30 }, rng: createRng(seed) });
   if (!r.ok) throw new Error(r.error);
   return r.state;
 }
 const go = (s: BQState, actor: string, isHost: boolean, action: string, payload?: unknown) => {
-  const n = act(s, actor, isHost, action, payload, ctx);
+  const n = act({ state: s, actorId: actor, isHost, action, payload, ...(ctx) });
   if (!n) throw new Error(`${actor} ${action} refused`);
   return n;
 };
 const refused = (s: BQState, actor: string, action: string, payload?: unknown, isHost = false) =>
-  expect(act(s, actor, isHost, action, payload, ctx)).toBeNull();
+  expect(act({ state: s, actorId: actor, isHost, action, payload, ...(ctx) })).toBeNull();
 
 describe("setup", () => {
   it("has exactly two teams with the names chosen, and every player on one team", () => {
@@ -38,8 +33,8 @@ describe("setup", () => {
     expect(new Set(start().cells.flat().map((c) => c.qid)).size).toBe(36);
   });
   it("needs exactly six categories, all playable, and two or more players", () => {
-    expect(setup(players(4), { categories: cats.slice(0, 5), names: [], answerSeconds: 30 }, createRng(1))).toEqual({ ok: false, error: "bad_categories" });
-    expect(setup(players(1), { categories: cats, names: [], answerSeconds: 30 }, createRng(1))).toEqual({ ok: false, error: "too_few_players" });
+    expect(setup({ players: players(4), config: { categories: cats.slice(0, 5), names: [], answerSeconds: 30 }, rng: createRng(1) })).toEqual({ ok: false, error: "bad_categories" });
+    expect(setup({ players: players(1), config: { categories: cats, names: [], answerSeconds: 30 }, rng: createRng(1) })).toEqual({ ok: false, error: "too_few_players" });
   });
   it("gives default team names when none are typed, and reads settings safely", () => {
     // Default teams carry a token; the screen shows it in the viewer's language (QA-011).
@@ -169,7 +164,7 @@ describe("lifelines", () => {
 });
 
 describe("answer timer", () => {
-  const pickAt = (s: BQState, now: number) => act(s, s.teams[s.turn].members[0], false, "pick", { category: 0, row: 0 }, { now });
+  const pickAt = (s: BQState, now: number) => act({ state: s, actorId: s.teams[s.turn].members[0], isHost: false, action: "pick", payload: { category: 0, row: 0 }, now });
   it("the setup takes 15, 30 or 45 seconds, default 30", () => {
     expect(parseConfig({ answerSeconds: 45 }).answerSeconds).toBe(45);
     expect(parseConfig({ answerSeconds: 20 }).answerSeconds).toBe(30);
@@ -181,8 +176,8 @@ describe("answer timer", () => {
   });
   it("the timeout reveals the question with nobody scoring, only once the time has run out", () => {
     const s = pickAt(start(), 1000)!;
-    expect(act(s, "tv", true, "timeout", {}, { now: 1000 + 10_000 })).toBeNull();
-    const r = act(s, "tv", true, "timeout", {}, { now: 1000 + 30_000 })!;
+    expect(act({ state: s, actorId: "tv", isHost: true, action: "timeout", payload: {}, now: 1000 + 10_000 })).toBeNull();
+    const r = act({ state: s, actorId: "tv", isHost: true, action: "timeout", payload: {}, now: 1000 + 30_000 })!;
     expect(r.current!.stage).toBe("revealed");
     expect(r.current!.winner).toBeNull();
     expect(r.teams.every((x) => x.score === 0)).toBe(true);

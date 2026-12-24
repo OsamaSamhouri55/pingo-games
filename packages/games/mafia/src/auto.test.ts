@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
 import * as auto from "./auto";
-// Local wrappers (ARCH-018): the tests keep their positional calls; the module takes one object.
-const setupAuto = (players: Parameters<typeof auto.setup>[0]["players"], counts: Parameters<typeof auto.setup>[0]["counts"], rules: Parameters<typeof auto.setup>[0]["rules"], rng: Parameters<typeof auto.setup>[0]["rng"]) => auto.setup({ players, counts, rules, rng });
-const actAuto = (state: Parameters<typeof auto.act>[0]["state"], actorId: string, isHost: boolean, action: string, payload: unknown, ctx: Omit<Parameters<typeof auto.act>[0], "state" | "actorId" | "isHost" | "action" | "payload">) => auto.act({ state, actorId, isHost, action, payload, ...ctx });
 import { SPECIAL_ROLES, type MafiaRole, type RoleCounts } from "./roles";
 
 const ctx = { now: 1_000, rng: createRng(1) };
@@ -12,18 +9,18 @@ const ctx = { now: 1_000, rng: createRng(1) };
 function game(roles: MafiaRole[], rules: Partial<auto.AppRules> = {}): auto.AppState {
   const players = roles.map((_, i) => ({ id: `p${i}`, name: `P${i}` }));
   const counts = Object.fromEntries(SPECIAL_ROLES.map((r) => [r, roles.filter((x) => x === r).length])) as RoleCounts;
-  const r = setupAuto(players, counts, { ...auto.DEFAULT_RULES, ...rules }, createRng(7));
+  const r = auto.setup({ players, counts, rules: { ...auto.DEFAULT_RULES, ...rules }, rng: createRng(7) });
   if (!r.ok) throw new Error(r.error);
   return { ...r.state, roles: Object.fromEntries(roles.map((role, i) => [`p${i}`, role])) };
 }
 
 function act(s: auto.AppState, actor: string, action: string, payload?: unknown, host = false): auto.AppState {
-  const next = actAuto(s, actor, host, action, payload, ctx);
+  const next = auto.act({ state: s, actorId: actor, isHost: host, action, payload, ...(ctx) });
   if (!next) throw new Error(`rejected: ${actor} ${action} ${JSON.stringify(payload)}`);
   return next;
 }
 const refused = (s: auto.AppState, actor: string, action: string, payload?: unknown) =>
-  expect(actAuto(s, actor, false, action, payload, ctx)).toBeNull();
+  expect(auto.act({ state: s, actorId: actor, isHost: false, action, payload, ...(ctx) })).toBeNull();
 const host = (s: auto.AppState) => act(s, "tv", "advance", undefined, true);
 
 // Confirm the given night choices; anyone else does nothing and the host stops waiting.
@@ -47,14 +44,14 @@ describe("setup", () => {
   it("deals a role to every player and starts at night (no narrator seat)", () => {
     const players = Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
     const counts: RoleCounts = { mafia: 2, secretMafia: 0, mafiaJack: 0, sheikh: 1, queen: 1, sniper: 0, citizenJack: 0 };
-    const r = setupAuto(players, counts, auto.DEFAULT_RULES, createRng(3));
+    const r = auto.setup({ players, counts, rules: auto.DEFAULT_RULES, rng: createRng(3) });
     expect(r.ok && Object.keys(r.state.roles)).toHaveLength(8);
     expect(r.ok && r.state.phase).toBe("night");
   });
   it("refuses a setup where the Mafia would already have won", () => {
     const players = Array.from({ length: 4 }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
     const counts: RoleCounts = { mafia: 2, secretMafia: 0, mafiaJack: 0, sheikh: 0, queen: 0, sniper: 0, citizenJack: 0 };
-    expect(setupAuto(players, counts, auto.DEFAULT_RULES, createRng(1))).toEqual({ ok: false, error: "too_many_mafia" });
+    expect(auto.setup({ players, counts, rules: auto.DEFAULT_RULES, rng: createRng(1) })).toEqual({ ok: false, error: "too_many_mafia" });
   });
   it("reads the host's rules safely", () => {
     const r = auto.parseRules({ discussionMinutes: 999, voteRule: "hack", silencedCanVote: "yes", queenSelfSave: "always" });
@@ -84,7 +81,7 @@ describe("night", () => {
   });
   it("a player with a night action cannot confirm without choosing; citizens just confirm", () => {
     refused(game(five), "p0", "night", { confirm: true });
-    expect(actAuto(game(five), "p1", false, "night", { confirm: true }, ctx)?.night.p1.confirmed).toBe(true);
+    expect(auto.act({ state: game(five), actorId: "p1", isHost: false, action: "night", payload: { confirm: true }, ...(ctx) })?.night.p1.confirmed).toBe(true);
   });
   it("the Queen (البنت) blocks the kill", () => {
     const s = night(game(["mafia", "queen", "citizen", "citizen", "citizen"]), { p0: { target: "p2" }, p1: { target: "p2" } });
@@ -99,24 +96,24 @@ describe("night", () => {
   it("Queen self-save: alternate means any night except right after she protected herself", () => {
     expect(auto.parseRules({ queenSelfSave: "alternate" }).queenSelfSave).toBe("alternate");
     let s = game(["mafia", "queen", "citizen", "citizen", "citizen"], { queenSelfSave: "alternate", queenSameTargetTwice: true });
-    expect(actAuto(s, "p1", false, "night", { target: "p1" }, ctx)).not.toBeNull();
+    expect(auto.act({ state: s, actorId: "p1", isHost: false, action: "night", payload: { target: "p1" }, ...(ctx) })).not.toBeNull();
     s = skipDay(night(s, { p1: { target: "p1" } }));
     refused(s, "p1", "night", { target: "p1" });
     s = skipDay(night(s, { p1: { target: "p2" } }));
-    expect(actAuto(s, "p1", false, "night", { target: "p1" }, ctx)).not.toBeNull();
+    expect(auto.act({ state: s, actorId: "p1", isHost: false, action: "night", payload: { target: "p1" }, ...(ctx) })).not.toBeNull();
   });
   it("Queen self-save: never / always", () => {
     refused(game(["mafia", "queen", "citizen", "citizen", "citizen"], { queenSelfSave: "never" }), "p1", "night", { target: "p1" });
     let s = game(["mafia", "queen", "citizen", "citizen", "citizen"], { queenSelfSave: "always", queenSameTargetTwice: true });
     s = skipDay(night(s, { p1: { target: "p1" } }));
-    expect(actAuto(s, "p1", false, "night", { target: "p1" }, ctx)).not.toBeNull();
+    expect(auto.act({ state: s, actorId: "p1", isHost: false, action: "night", payload: { target: "p1" }, ...(ctx) })).not.toBeNull();
   });
   it("the Queen cannot protect the same player two nights in a row unless allowed", () => {
     const roles: MafiaRole[] = ["mafia", "queen", "citizen", "citizen", "citizen"];
     const s = skipDay(night(game(roles), { p1: { target: "p2" } }));
     refused(s, "p1", "night", { target: "p2" });
     const allowed = skipDay(night(game(roles, { queenSameTargetTwice: true }), { p1: { target: "p2" } }));
-    expect(actAuto(allowed, "p1", false, "night", { target: "p2" }, ctx)).not.toBeNull();
+    expect(auto.act({ state: allowed, actorId: "p1", isHost: false, action: "night", payload: { target: "p2" }, ...(ctx) })).not.toBeNull();
   });
   it("Sheikh: the Secret Mafia (شيخ المافيا) shows as Not Mafia; Mafia and Mafia Jack show as Mafia", () => {
     let s = game(["sheikh", "secretMafia", "mafia", "mafiaJack", "citizen", "citizen", "citizen", "citizen", "citizen"]);
@@ -174,7 +171,7 @@ describe("Mafia Jack (ولد المافيا) silence", () => {
     s = host(s);
     s = act(act(s, "p3", "nominate", { target: "p0" }), "p4", "nominate", { target: "p0" });
     s = host(host(s));
-    expect(actAuto(s, "p1", false, "vote", { target: "p0" }, ctx)).not.toBeNull();
+    expect(auto.act({ state: s, actorId: "p1", isHost: false, action: "vote", payload: { target: "p0" }, ...(ctx) })).not.toBeNull();
   });
   it("cannot silence the same player two nights in a row by default", () => {
     const s = skipDay(night(game(six), { p0: { silence: "p1", target: "p2" } }));

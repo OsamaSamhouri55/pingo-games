@@ -1,20 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act as actImpl, hostView, parseConfig, playerView, scoreOf, setup as setupImpl, type AuctionState } from "./index";
-// Local wrappers (ARCH-018): the tests keep their positional calls; the package takes one object.
-type SetupArgs = Parameters<typeof setupImpl>[0];
-const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"], now: SetupArgs["now"]) => setupImpl({ players, config, rng, now });
-type ActArgs = Parameters<typeof actImpl>[0];
-const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload: ActArgs["payload"], ctx: Omit<ActArgs, "state" | "actorId" | "isHost" | "action" | "payload">) => actImpl({ state, actorId: actor, isHost, action, payload, ...ctx });
+import { act, hostView, parseConfig, playerView, scoreOf, setup, type AuctionState } from "./index";
 
 const PLAYERS = [1, 2, 3].map((i) => ({ id: `p${i}`, name: `P${i}` }));
 const start = (rounds = 2, coins = 100): AuctionState => {
-  const r = setup(PLAYERS, parseConfig({ rounds, coins, bidSeconds: 20 }), createRng(7), 0);
+  const r = setup({ players: PLAYERS, config: parseConfig({ rounds, coins, bidSeconds: 20 }), rng: createRng(7), now: 0 });
   if (!r.ok) throw new Error(r.error);
   return r.state;
 };
 const go = (s: AuctionState, actor: string, action: string, payload: unknown = {}, now = 0, isHost = false) => {
-  const n = act(s, actor, isHost, action, payload, { now });
+  const n = act({ state: s, actorId: actor, isHost, action, payload, now });
   if (!n) throw new Error(`${actor} ${action} refused`);
   return n;
 };
@@ -26,15 +21,15 @@ describe("auction", () => {
   });
 
   it("needs at least two players", () => {
-    expect(setup(PLAYERS.slice(0, 1), parseConfig({}), createRng(1), 0).ok).toBe(false);
+    expect(setup({ players: PLAYERS.slice(0, 1), config: parseConfig({}), rng: createRng(1), now: 0 }).ok).toBe(false);
   });
 
   it("each bid must beat the top bid and fit the bidder's coins", () => {
     let s = start(1, 50);
     s = go(s, "p1", "bid", { amount: 10 });
-    expect(act(s, "p2", false, "bid", { amount: 10 }, { now: 0 })).toBeNull();   // not higher
-    expect(act(s, "p2", false, "bid", { amount: 60 }, { now: 0 })).toBeNull();   // more than their coins
-    expect(act(s, "p1", false, "bid", { amount: 20 }, { now: 0 })).toBeNull();   // already the top bid
+    expect(act({ state: s, actorId: "p2", isHost: false, action: "bid", payload: { amount: 10 }, now: 0 })).toBeNull();   // not higher
+    expect(act({ state: s, actorId: "p2", isHost: false, action: "bid", payload: { amount: 60 }, now: 0 })).toBeNull();   // more than their coins
+    expect(act({ state: s, actorId: "p1", isHost: false, action: "bid", payload: { amount: 20 }, now: 0 })).toBeNull();   // already the top bid
     s = go(s, "p2", "bid", { amount: 25 });
     expect(s.topBid).toEqual({ playerId: "p2", amount: 25 });
   });
@@ -42,7 +37,7 @@ describe("auction", () => {
   it("when time is up the top bidder pays and wins the card", () => {
     let s = start(1, 100);
     s = go(s, "p1", "bid", { amount: 30 });
-    expect(act(s, "tv", true, "close", {}, { now: 5000 })).toBeNull();          // time not up yet
+    expect(act({ state: s, actorId: "tv", isHost: true, action: "close", payload: {}, now: 5000 })).toBeNull();          // time not up yet
     s = go(s, "tv", "close", {}, s.endsAt, true);
     expect(s.stage).toBe("sold");
     expect(s.coins.p1).toBe(70);
