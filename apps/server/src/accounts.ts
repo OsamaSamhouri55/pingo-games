@@ -1,3 +1,4 @@
+import { jsonError } from "./errors";
 import { MAX_NAME } from "@pingo/shared";
 import { ADMIN_PIN_GLOBAL_LIMIT, ADMIN_PIN_LIMIT, clearFailures, isLocked, lockSince, reserveAttempt, resetLock, SIGN_IN, SIGN_IN_USERNAME, SIGN_UP_PER_ADDRESS } from "./login-limiter";
 import { clearCookie, hashPassword, hashToken, newSessionToken, normaliseUsername, sessionCookie, SESSION_DAYS, tokenFromCookie, validPassword, validUsername, verifyPassword } from "./auth";
@@ -53,7 +54,7 @@ export async function currentUser(env: AccountEnv, request: Request): Promise<{ 
 export async function handleAccount(request: Request, env: AccountEnv, url: URL): Promise<Response | null> {
   if (url.pathname === "/api/account/games" && request.method === "GET") {
     const user = await currentUser(env, request);
-    if (!user) return json({ error: "not_logged_in" }, 401);
+    if (!user) return jsonError("not_logged_in", 401);
     // Pages of 10, newest first. `before` is the end time of the last game shown; the next page is older games (BIZ-011, OPS-016).
     const before = Number(url.searchParams.get("before"));
     const cursor = Number.isFinite(before) && before > 0 ? before : Number.MAX_SAFE_INTEGER;
@@ -67,12 +68,12 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   // Removes one saved game from the caller's history only: their entry is unlinked, and the other players keep theirs.
   if (url.pathname === "/api/account/games/remove" && request.method === "POST") {
     const user = await currentUser(env, request);
-    if (!user) return json({ error: "not_logged_in" }, 401);
+    if (!user) return jsonError("not_logged_in", 401);
     const body = (await request.json().catch(() => null)) as { id?: string } | null;
-    if (!body || typeof body.id !== "string") return json({ error: "bad_request" }, 400);
+    if (!body || typeof body.id !== "string") return jsonError("bad_request", 400);
     const mine = await env.DB.prepare("SELECT 1 AS yes FROM saved_game_players WHERE saved_game_id = ? AND user_id = ?")
       .bind(body.id, user.id).first<{ yes: number }>();
-    if (!mine) return json({ error: "not_found" }, 404);
+    if (!mine) return jsonError("not_found", 404);
     const row = await env.DB.prepare("SELECT players_json AS players FROM saved_games WHERE id = ?").bind(body.id).first<{ players: string }>();
     const players = row ? (JSON.parse(row.players) as { name: string; userId: string | null }[]) : [];
     const next = players.map((p) => (p.userId === user.id ? { ...p, userId: null } : p));
@@ -84,31 +85,31 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   }
   if (url.pathname === "/api/account/delete" && request.method === "POST") {
     const user = await currentUser(env, request);
-    if (!user) return json({ error: "not_logged_in" }, 401);
+    if (!user) return jsonError("not_logged_in", 401);
     const body = (await request.json().catch(() => null)) as { confirm?: string } | null;
-    if (body?.confirm !== "DELETE") return json({ error: "confirm_required" }, 400);
+    if (body?.confirm !== "DELETE") return jsonError("confirm_required", 400);
     await deleteAccount(env, user.id, user.username);
     return json({ ok: true }, 200, { "set-cookie": clearCookie() });
   }
   // Owner unlock (BIZ-002): clears the sign-in lock on a username. Needs the admin PIN (the ADMIN_PIN Worker secret).
   // Wrong PINs count against the caller's IP with the same limit as sign-ins, so the PIN cannot be guessed.
   if (url.pathname === "/api/admin/unlock" && request.method === "POST") {
-    if (!env.ADMIN_PIN) return json({ error: "admin_not_configured" }, 503);
+    if (!env.ADMIN_PIN) return jsonError("admin_not_configured", 503);
     // SEC-021: a short PIN can be guessed across addresses, so unlock stays off until the secret has at least 10 characters.
-    if (env.ADMIN_PIN.length < ADMIN_PIN_MIN_LENGTH) return json({ error: "admin_pin_too_short" }, 503);
+    if (env.ADMIN_PIN.length < ADMIN_PIN_MIN_LENGTH) return jsonError("admin_pin_too_short", 503);
     const adminKeys = [`adm:ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`];
     // BIZ-020 (PLAN section 4): 5 wrong PINs from one address lock it for 10 minutes. A correct PIN is never counted.
     // SEC-021: the same wrong PINs also count across all addresses, with a higher limit.
     if (await isLocked(env, adminKeys, ADMIN_PIN_LIMIT) || (await isLocked(env, [ADMIN_ALL_KEY], ADMIN_PIN_GLOBAL_LIMIT))) {
-      return json({ error: "too_many_attempts" }, 429);
+      return jsonError("too_many_attempts", 429);
     }
     const body = (await request.json().catch(() => null)) as { username?: string; pin?: string } | null;
     if (!body?.pin || !sameText(body.pin, env.ADMIN_PIN)) {
       // Both counters are updated even when one is over its limit, so neither drifts from the real count.
       const addressOk = await reserveAttempt(env, adminKeys, ADMIN_PIN_LIMIT);
       const allOk = await reserveAttempt(env, [ADMIN_ALL_KEY], ADMIN_PIN_GLOBAL_LIMIT);
-      if (!addressOk || !allOk) return json({ error: "too_many_attempts" }, 429);
-      return json({ error: "wrong_pin" }, 403);
+      if (!addressOk || !allOk) return jsonError("too_many_attempts", 429);
+      return jsonError("wrong_pin", 403);
     }
     const username = (body.username ?? "").trim().toLowerCase();
     await resetLock(env, username);
@@ -123,14 +124,14 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     // 50 new accounts an hour per address by default (QA-007). The browser suite runs from one address, so its server raises it.
     const signUps = { ...SIGN_UP_PER_ADDRESS, max: Number(env.SIGNUP_PER_ADDRESS_PER_HOUR) || SIGN_UP_PER_ADDRESS.max };
     if (!(await reserveAttempt(env, [`reg:ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`], signUps))) {
-      return json({ error: "too_many_attempts" }, 429);
+      return jsonError("too_many_attempts", 429);
     }
     const body = (await request.json().catch(() => null)) as { username?: string; password?: string; displayName?: string } | null;
     const username = body?.username?.trim() ?? "";
     const password = body?.password ?? "";
     const displayName = truncateName(body?.displayName?.trim() || username);
-    if (!validUsername(username)) return json({ error: "bad_username" }, 400);
-    if (!validPassword(password)) return json({ error: "bad_password" }, 400);
+    if (!validUsername(username)) return jsonError("bad_username", 400);
+    if (!validPassword(password)) return jsonError("bad_password", 400);
     const { hash, salt } = await hashPassword(password);
     const id = crypto.randomUUID();
     try {
@@ -138,8 +139,8 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
         .bind(id, username, displayName, hash, salt).run();
     } catch (e) {
       // only a clash on the username is "taken"; any other database fault is a server error
-      if (String(e).includes("UNIQUE")) return json({ error: "username_taken" }, 409);
-      return json({ error: "server_error" }, 500);
+      if (String(e).includes("UNIQUE")) return jsonError("username_taken", 409);
+      return jsonError("server_error", 500);
     }
     const token = await startSession(env, id);
     return json({ id, username, displayName }, 201, { "set-cookie": sessionCookie(token) });
@@ -156,17 +157,17 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     const since = await lockSince(env, username);
     const pairAllowed = await reserveAttempt(env, keys, SIGN_IN, since);
     const usernameAllowed = await reserveAttempt(env, [`un:${username}`], SIGN_IN_USERNAME, since);
-    if (!pairAllowed || !usernameAllowed) return json({ error: "too_many_attempts" }, 429);
+    if (!pairAllowed || !usernameAllowed) return jsonError("too_many_attempts", 429);
     const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE username = ? COLLATE NOCASE")
       .bind(username).first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null }>();
     // same answer whether the username or the password is wrong
     if (!user || !user.hash || !user.salt) {
       // QA-005: an unknown username spends the same hashing time as a wrong password, so the reply cannot reveal which it was.
       await hashPassword(body?.password ?? "", DUMMY_SALT);
-      return json({ error: "wrong_credentials" }, 401);
+      return jsonError("wrong_credentials", 401);
     }
     if (!(await verifyPassword(body?.password ?? "", user.hash, user.salt))) {
-      return json({ error: "wrong_credentials" }, 401);
+      return jsonError("wrong_credentials", 401);
     }
     await clearFailures(env, keys);
     const token = await startSession(env, user.id);
@@ -190,13 +191,13 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
 
   if (path === "/api/auth/me" && request.method === "GET") {
     const user = await currentUser(env, request);
-    return user ? json(user) : json({ error: "not_logged_in" }, 401);
+    return user ? json(user) : jsonError("not_logged_in", 401);
   }
 
   // Google sign-in. Needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (set as secrets once the owner creates them).
   if (path === "/api/auth/google" && request.method === "GET") {
     // Both values are needed: with only the ID, the user would be sent to Google and then fail at the callback (OPS-011).
-    if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return json({ error: "google_not_configured" }, 503);
+    if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return jsonError("google_not_configured", 503);
     const state = newSessionToken();
     const redirect = `${env.PUBLIC_ORIGIN ?? url.origin}/api/auth/google/callback`;
     const params = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: redirect, response_type: "code", scope: "openid profile", state });
@@ -204,22 +205,22 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
   }
 
   if (path === "/api/auth/google/callback" && request.method === "GET") {
-    if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return json({ error: "google_not_configured" }, 503);
+    if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return jsonError("google_not_configured", 503);
     const code = url.searchParams.get("code");
     const state = url.searchParams.get("state");
     const cookieState = request.headers.get("cookie")?.match(/pingo_oauth=([0-9a-f]{64})/)?.[1];
-    if (!code || !state || state !== cookieState) return json({ error: "bad_state" }, 400);
+    if (!code || !state || state !== cookieState) return jsonError("bad_state", 400);
     const redirect = `${env.PUBLIC_ORIGIN ?? url.origin}/api/auth/google/callback`;
     const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: redirect, grant_type: "authorization_code" }),
     });
-    if (!tokenRes.ok) return json({ error: "google_exchange_failed" }, 502);
+    if (!tokenRes.ok) return jsonError("google_exchange_failed", 502);
     const { access_token } = (await tokenRes.json()) as { access_token: string };
     const infoRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { authorization: `Bearer ${access_token}` } });
     const info = (await infoRes.json().catch(() => null)) as { sub?: string; name?: string } | null;
     // no Google id means no account: never create one with an empty id (QA-004)
-    if (!infoRes.ok || !info?.sub) return json({ error: "google_userinfo_failed" }, 502);
+    if (!infoRes.ok || !info?.sub) return jsonError("google_userinfo_failed", 502);
     let user = await env.DB.prepare("SELECT id FROM users WHERE google_sub = ?").bind(info.sub).first<{ id: string }>();
     if (!user) {
       const id = crypto.randomUUID();
@@ -234,7 +235,7 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     return new Response(null, { status: 302, headers });
   }
 
-  return json({ error: "not_found" }, 404);
+  return jsonError("not_found", 404);
 }
 
 // A fixed salt for hashing an unknown user's password, so the sign-in time does not reveal whether the username exists (QA-005).

@@ -3,6 +3,7 @@ export { Room } from "./room";
 export { LoginLimiter } from "./login-limiter";
 import { currentUser, handleAccount, pruneExpiredSessions } from "./accounts";
 import { reserveAttempt } from "./login-limiter";
+import { jsonError } from "./errors";
 
 export interface Env {
   ROOM: DurableObjectNamespace;
@@ -57,12 +58,12 @@ async function route(request: Request, env: Env): Promise<Response> {
   const exists = url.pathname.match(/^\/api\/rooms\/([A-Za-z0-9]{4})$/);
   if (exists && request.method === "GET") {
     const code = RoomCode.safeParse(exists[1].toUpperCase());
-    if (!code.success) return Response.json({ error: "bad_room_code" }, { status: 400 });
+    if (!code.success) return jsonError("bad_room_code", 400);
     const me = await currentUser(env, request);
     // SEC-007: a code check is limited to 30 a minute, per account when signed in and per address when signed out (QA-015).
     // A guest socket can already be opened with a code, so this answer reveals nothing new; the limit slows guessing.
     const limitKey = me ? `roomcheck:${me.id}` : `roomcheck-ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`;
-    if (!(await reserveAttempt(env, [limitKey], { max: 30, windowMs: 60_000 }))) return Response.json({ error: "too_many_attempts" }, { status: 429 });
+    if (!(await reserveAttempt(env, [limitKey], { max: 30, windowMs: 60_000 }))) return jsonError("too_many_attempts", 429);
     return env.ROOM.get(env.ROOM.idFromName(code.data)).fetch(new Request("https://room/exists"));
   }
   const match = url.pathname.match(/^\/ws\/([A-Za-z0-9]{4})$/);
@@ -70,13 +71,13 @@ async function route(request: Request, env: Env): Promise<Response> {
     // The protocol version travels to the room, which refuses a client newer than itself (OPS-005).
     const v = url.searchParams.get("v");
     const code = RoomCode.safeParse(match[1].toUpperCase());
-    if (!code.success) return Response.json({ error: "bad_room_code" }, { status: 400 });
+    if (!code.success) return jsonError("bad_room_code", 400);
     // Only this site may open a room socket. A browser always sends Origin on a WebSocket; a request without one is not a browser (SEC-011).
     // The check applies to the live site (an https origin). Local development goes through the Vite proxy, which rewrites Origin,
     // so a plain http origin is not checked there.
     const origin = request.headers.get("origin");
     const live = !env.PUBLIC_ORIGIN || env.PUBLIC_ORIGIN.startsWith("https://");
-    if (live && origin && origin !== env.PUBLIC_ORIGIN) return Response.json({ error: "forbidden_origin" }, { status: 403 });
+    if (live && origin && origin !== env.PUBLIC_ORIGIN) return jsonError("forbidden_origin", 403);
     // Guests can play (PLAN section 2): without a session the room gets no account id, and their guest token is their seat.
     // Any x-user-id the client sent is dropped first, so only the Worker's own session check can set it (BIZ-001, SEC-012).
     const user = await currentUser(env, request);
@@ -90,7 +91,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
 
   // Unknown API paths answer in JSON like every other API error (OPS-014).
-  if (url.pathname.startsWith("/api/")) return Response.json({ error: "not_found" }, { status: 404 });
+  if (url.pathname.startsWith("/api/")) return jsonError("not_found", 404);
   return new Response("Not found", { status: 404 });
 }
 
@@ -110,7 +111,7 @@ export default {
         path: new URL(request.url).pathname.replace(/\/(ws|rooms|join|host)\/[A-Za-z0-9]{4}(?=\/|$)/g, "/$1/[code]"),
         error: err instanceof Error ? err.name : "unknown",
       }));
-      return Response.json({ error: "server_error" }, { status: 500 });
+      return jsonError("server_error", 500);
     }
   },
 
