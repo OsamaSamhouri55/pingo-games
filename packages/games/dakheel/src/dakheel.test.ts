@@ -1,15 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act as actImpl, CATEGORIES, hostView, playerView, setup as setupImpl } from "./index";
-// Local wrappers (ARCH-018): the tests keep their positional calls; the package takes one object.
-type SetupArgs = Parameters<typeof setupImpl>[0];
-const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"], now: SetupArgs["now"], avoid?: SetupArgs["avoid"]) => setupImpl({ players, config, rng, now, avoid });
-type ActArgs = Parameters<typeof actImpl>[0];
-const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload?: ActArgs["payload"]) => actImpl({ state, actorId: actor, isHost, action, payload });
+import { act, CATEGORIES, hostView, playerView, setup } from "./index";
 
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `Player ${i}` }));
 function start(n: number, opts: { spies?: number; categoryId?: string } = {}, seed = 5) {
-  const r = setup(players(n), opts, createRng(seed), 1_000);
+  const r = setup({ players: players(n), config: opts, rng: createRng(seed), now: 1_000 });
   if (!r.ok) throw new Error(r.error);
   return r.state;
 }
@@ -39,7 +34,7 @@ describe("Al-Dakheel rules", () => {
   });
   it("uses the category the host picked", () => {
     for (const c of CATEGORIES) expect(start(5, { categoryId: c.id }).categoryId).toBe(c.id);
-    expect(setup(players(5), { categoryId: "nope" }, createRng(1), 0)).toEqual({ ok: false, error: "bad_category" });
+    expect(setup({ players: players(5), config: { categoryId: "nope" }, rng: createRng(1), now: 0 })).toEqual({ ok: false, error: "bad_category" });
   });
   it("everyone except the spy gets the same word", () => {
     const s = start(7);
@@ -65,20 +60,20 @@ describe("Al-Dakheel rules", () => {
     expect(before.category.en).toBe("Places");
     expect(before.spies).toBeUndefined();
     expect(before.word).toBeUndefined();
-    expect(act(s, "p1", false, "reveal")).toBeNull();
-    const after = hostView(act(s, "tv", true, "reveal")!);
+    expect(act({ state: s, actorId: "p1", isHost: false, action: "reveal" })).toBeNull();
+    const after = hostView(act({ state: s, actorId: "tv", isHost: true, action: "reveal" })!);
     expect(after.spies).toHaveLength(1);
     expect(after.word).toEqual(CATEGORIES[0].items[s.itemIndex]);
   });
   it("rejects fewer than 3 players", () => {
-    expect(setup(players(2), {}, createRng(1), 0)).toEqual({ ok: false, error: "too_few_players" });
+    expect(setup({ players: players(2), config: {}, rng: createRng(1), now: 0 })).toEqual({ ok: false, error: "too_few_players" });
   });
 });
 
 describe("discussion time (design: setups, Al-Dakheel)", () => {
   const five = [1, 2, 3, 4, 5].map((i) => ({ id: `p${i}`, name: `P${i}` }));
-  const endsAfter = (config: Parameters<typeof setup>[1]) => {
-    const r = setup(five, config, createRng(3), 1000);
+  const endsAfter = (config: Parameters<typeof setup>[0]["config"]) => {
+    const r = setup({ players: five, config, rng: createRng(3), now: 1000 });
     if (!r.ok) throw new Error(r.error);
     return r.state.endsAt - 1000;
   };
@@ -96,39 +91,39 @@ describe("discussion time (design: setups, Al-Dakheel)", () => {
 describe("speaker and secret vote (design: dakheel)", () => {
   const five = [1, 2, 3, 4, 5].map((i) => ({ id: `p${i}`, name: `P${i}` }));
   const start = () => {
-    const r = setup(five, { categoryId: "food", spies: 1 }, createRng(8), 0);
+    const r = setup({ players: five, config: { categoryId: "food", spies: 1 }, rng: createRng(8), now: 0 });
     if (!r.ok) throw new Error(r.error);
     return r.state;
   };
   it("the host passes the turn to speak around the table", () => {
     let s = start();
     const first = hostView(s).speaker;
-    s = act(s, "tv", true, "nextSpeaker")!;
+    s = act({ state: s, actorId: "tv", isHost: true, action: "nextSpeaker" })!;
     expect(hostView(s).speaker).not.toBe(first);
-    expect(act(s, "p1", false, "nextSpeaker")).toBeNull();
+    expect(act({ state: s, actorId: "p1", isHost: false, action: "nextSpeaker" })).toBeNull();
   });
   it("catching the spy by majority means the citizens win", () => {
-    let s = act(start(), "tv", true, "startVote")!;
+    let s = act({ state: start(), actorId: "tv", isHost: true, action: "startVote" })!;
     const spy = s.spyIds[0];
-    for (const p of five) if (p.id !== spy) s = act(s, p.id, false, "vote", { target: spy })!;
-    s = act(s, "tv", true, "reveal")!;
+    for (const p of five) if (p.id !== spy) s = act({ state: s, actorId: p.id, isHost: false, action: "vote", payload: { target: spy } })!;
+    s = act({ state: s, actorId: "tv", isHost: true, action: "reveal" })!;
     expect(s.accusedId).toBe(spy);
     expect(s.winner).toBe("citizens");
   });
   it("no majority, or the wrong player, means the spies win", () => {
-    let s = act(start(), "tv", true, "startVote")!;
+    let s = act({ state: start(), actorId: "tv", isHost: true, action: "startVote" })!;
     const spy = s.spyIds[0];
     const citizens = five.filter((p) => p.id !== spy).map((p) => p.id);
-    s = act(s, citizens[0], false, "vote", { target: citizens[1] })!;
-    s = act(s, citizens[1], false, "vote", { target: citizens[0] })!;
-    s = act(s, "tv", true, "reveal")!;
+    s = act({ state: s, actorId: citizens[0], isHost: false, action: "vote", payload: { target: citizens[1] } })!;
+    s = act({ state: s, actorId: citizens[1], isHost: false, action: "vote", payload: { target: citizens[0] } })!;
+    s = act({ state: s, actorId: "tv", isHost: true, action: "reveal" })!;
     expect(s.accusedId).toBeNull();
     expect(s.winner).toBe("spies");
   });
   it("a player cannot vote for themselves, and votes stay secret until the reveal", () => {
-    let s = act(start(), "tv", true, "startVote")!;
-    expect(act(s, "p1", false, "vote", { target: "p1" })).toBeNull();
-    s = act(s, "p1", false, "vote", { target: "p2" })!;
+    let s = act({ state: start(), actorId: "tv", isHost: true, action: "startVote" })!;
+    expect(act({ state: s, actorId: "p1", isHost: false, action: "vote", payload: { target: "p1" } })).toBeNull();
+    s = act({ state: s, actorId: "p1", isHost: false, action: "vote", payload: { target: "p2" } })!;
     const tv = hostView(s);
     expect(tv.votedCount).toBe(1);
     expect(tv.counts).toBeUndefined();
