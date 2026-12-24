@@ -113,7 +113,10 @@ export interface AppState {
 
 export type SetupResult = { ok: true; state: AppState } | { ok: false; error: DealError };
 
-export function setup(players: AppPlayer[], counts: RoleCounts, rules: AppRules, rng: Rng): SetupResult {
+// Object input (ARCH-018): the same argument shape for every game.
+export interface AutoSetupInput { players: AppPlayer[]; counts: RoleCounts; rules: AppRules; rng: Rng }
+
+export function setup({ players, counts, rules, rng }: AutoSetupInput): SetupResult {
   const dealt = dealRoles(players.map((p) => p.id), counts, rng);
   if (!dealt.ok) return dealt;
   return {
@@ -444,7 +447,9 @@ function advance(s: AppState, rng: Rng, now: number): boolean {
 
 export interface Ctx { now: number; rng: Rng }
 
-export function act(state: AppState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): AppState | null {
+export interface AutoActInput extends Ctx { state: AppState; actorId: string; isHost: boolean; action: string; payload: unknown }
+
+export function act({ state, actorId: actor, isHost, action, payload, ...ctx }: AutoActInput): AppState | null {
   if (state.phase === "ended") return null;
   const s = JSON.parse(JSON.stringify(state)) as AppState;
   let ok = false;

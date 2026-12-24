@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { act, setup, type DrawState } from "./index";
+import { act as actImpl, setup as setupImpl, type DrawState } from "./index";
 import { drawingFrame } from "./delta";
 import { createRng } from "@pingo/engine";
+// Local wrappers (ARCH-018): the tests keep their positional calls; the package takes one object.
+type SetupArgs = Parameters<typeof setupImpl>[0];
+const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"], now: SetupArgs["now"], avoid?: SetupArgs["avoid"]) => setupImpl({ players, config, rng, now, avoid });
+type ActArgs = Parameters<typeof actImpl>[0];
+const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload: ActArgs["payload"], ctx: Omit<ActArgs, "state" | "actorId" | "isHost" | "action" | "payload">) => actImpl({ state, actorId: actor, isHost, action, payload, ...ctx });
 
 // PERF-004: a stroke should reach phones as the new stroke, not the whole drawing again.
 const players = [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }];

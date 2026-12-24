@@ -44,7 +44,8 @@ export const usedItemKey = (s: DakheelState): string | null => {
 
 export type SetupResult = { ok: true; state: DakheelState } | { ok: false; error: "too_few_players" | "too_many_players" | "bad_category" };
 
-export function setup(players: DakheelPlayer[], config: DakheelConfig, rng: Rng, now: number, avoid: ReadonlySet<string> = new Set()): SetupResult {
+export interface DakheelSetupInput { players: DakheelPlayer[]; config: DakheelConfig; rng: Rng; now: number; avoid?: ReadonlySet<string> }
+export function setup({ players, config, rng, now, avoid = new Set() }: DakheelSetupInput): SetupResult {
   if (players.length < MIN_PLAYERS) return { ok: false, error: "too_few_players" };
   if (players.length > MAX_PLAYERS) return { ok: false, error: "too_many_players" };
   const category = CATEGORIES.find((c) => c.id === (config.categoryId ?? CATEGORIES[0].id));
@@ -76,7 +77,8 @@ function tally(s: DakheelState): { accusedId: string | null; counts: Record<stri
   return { accusedId: top && top[1] * 2 > cast ? top[0] : null, counts };
 }
 
-export function act(state: DakheelState, actor: string, isHost: boolean, action: string, payload?: unknown): DakheelState | null {
+export interface DakheelActInput { state: DakheelState; actorId: string; isHost: boolean; action: string; payload?: unknown }
+export function act({ state, actorId: actor, isHost, action, payload }: DakheelActInput): DakheelState | null {
   const s: DakheelState = JSON.parse(JSON.stringify(state));
   const stage: Stage = s.revealed ? "revealed" : s.stage ?? "talking";
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;

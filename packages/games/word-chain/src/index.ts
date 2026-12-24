@@ -33,7 +33,8 @@ export interface WordChainState {
 
 export type SetupResult = { ok: true; state: WordChainState } | { ok: false; error: "too_few_players" };
 
-export function setup(players: { id: string; name: string }[], config: WCConfig = DEFAULT_CONFIG, now = 0): SetupResult {
+export interface WordChainSetupInput { players: { id: string; name: string }[]; config?: WCConfig; now?: number }
+export function setup({ players, config = DEFAULT_CONFIG, now = 0 }: WordChainSetupInput): SetupResult {
   if (players.length < 2) return { ok: false, error: "too_few_players" };
   return {
     ok: true,
@@ -92,7 +93,8 @@ function advance(s: WordChainState, now: number) {
 
 export interface Ctx { now: number }
 
-export function act(state: WordChainState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): WordChainState | null {
+export interface WordChainActInput extends Ctx { state: WordChainState; actorId: string; isHost: boolean; action: string; payload: unknown }
+export function act({ state, actorId: actor, isHost, action, payload, ...ctx }: WordChainActInput): WordChainState | null {
   if (state.done) return null;
   const s = JSON.parse(JSON.stringify(state)) as WordChainState;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;

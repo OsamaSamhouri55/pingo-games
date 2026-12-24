@@ -51,7 +51,8 @@ export interface ScaleState {
 
 export type SetupResult = { ok: true; state: ScaleState } | { ok: false; error: "too_few_players" | "too_many_rounds" };
 
-export function setup(players: { id: string; name: string }[], config: ScaleConfig, rng: Rng): SetupResult {
+export interface ScaleSetupInput { players: { id: string; name: string }[]; config: ScaleConfig; rng: Rng }
+export function setup({ players, config, rng }: ScaleSetupInput): SetupResult {
   if (players.length < MIN_PLAYERS) return { ok: false, error: "too_few_players" };
   if (config.rounds > SPECTRA.length) return { ok: false, error: "too_many_rounds" };
   // teams: two teams, or (0) each player alone, named after the player
@@ -93,7 +94,8 @@ function reveal(s: ScaleState, r: ScaleRound) {
 // The third of the line the target is in: the hint for everyone guessing.
 export const thirdOf = (target: number): "left" | "middle" | "right" => (target < 34 ? "left" : target < 67 ? "middle" : "right");
 
-export function act(state: ScaleState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): ScaleState | null {
+export interface ScaleActInput extends Ctx { state: ScaleState; actorId: string; isHost: boolean; action: string; payload: unknown }
+export function act({ state, actorId: actor, isHost, action, payload, ...ctx }: ScaleActInput): ScaleState | null {
   if (state.done) return null;
   const s = JSON.parse(JSON.stringify(state)) as ScaleState;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;

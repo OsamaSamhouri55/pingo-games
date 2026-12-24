@@ -95,7 +95,8 @@ export type SetupResult = { ok: true; state: SJState } | { ok: false; error: "to
 
 // `avoid`: question ids this game must not use (questions a logged-in player has already seen).
 // If the bank runs out, the exclusion is dropped for this game so the game can still start.
-export function setup(players: { id: string; name: string }[], config: SJConfig, rng: Rng, now: number, avoid: ReadonlySet<string> = new Set()): SetupResult {
+export interface SeenJeemSetupInput { players: { id: string; name: string }[]; config: SJConfig; rng: Rng; now: number; avoid?: ReadonlySet<string> }
+export function setup({ players, config, rng, now, avoid = new Set() }: SeenJeemSetupInput): SetupResult {
   const contestants = players.filter((p) => p.id !== config.judgeId);
   if (contestants.length < 2) return { ok: false, error: "too_few_players" };
   if (!config.quick && !config.board && !config.final) return { ok: false, error: "no_rounds" };
@@ -203,7 +204,8 @@ function resolve(s: SJState, correct: boolean) {
 
 export interface Ctx { now: number; rng: Rng }
 
-export function act(state: SJState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): SJState | null {
+export interface SeenJeemActInput extends Ctx { state: SJState; actorId: string; isHost: boolean; action: string; payload: unknown }
+export function act({ state, actorId: actor, isHost, action, payload, ...ctx }: SeenJeemActInput): SJState | null {
   if (state.round === "done") return null;
   const s = JSON.parse(JSON.stringify(state)) as SJState;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;

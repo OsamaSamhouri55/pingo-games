@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act, checkClue, hostView, parseConfig, playerView, setup, SIZE, wordKey, WORDS, WORDS_EN, type CipherState, type Key } from "./index";
+import { act as actImpl, checkClue, hostView, parseConfig, playerView, setup as setupImpl, SIZE, wordKey, WORDS, WORDS_EN, type CipherState, type Key } from "./index";
+// Local wrappers (ARCH-018): the tests keep their positional calls; the package takes one object.
+type SetupArgs = Parameters<typeof setupImpl>[0];
+const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"], now?: SetupArgs["now"], avoid?: SetupArgs["avoid"]) => setupImpl({ players, config, rng, now, avoid });
+type ActArgs = Parameters<typeof actImpl>[0];
+const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload: ActArgs["payload"], ctx?: Omit<ActArgs, "state" | "actorId" | "isHost" | "action" | "payload">) => actImpl({ state, actorId: actor, isHost, action, payload, ...ctx });
 
 const players = ["a", "b", "c", "d", "e", "f"].map((id) => ({ id, name: id.toUpperCase() }));
 function start(seed = 5, config = parseConfig({})): CipherState {

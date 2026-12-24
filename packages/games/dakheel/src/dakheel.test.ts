@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act, CATEGORIES, hostView, playerView, setup } from "./index";
+import { act as actImpl, CATEGORIES, hostView, playerView, setup as setupImpl } from "./index";
+// Local wrappers (ARCH-018): the tests keep their positional calls; the package takes one object.
+type SetupArgs = Parameters<typeof setupImpl>[0];
+const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"], now: SetupArgs["now"], avoid?: SetupArgs["avoid"]) => setupImpl({ players, config, rng, now, avoid });
+type ActArgs = Parameters<typeof actImpl>[0];
+const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload?: ActArgs["payload"]) => actImpl({ state, actorId: actor, isHost, action, payload });
 
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `Player ${i}` }));
 function start(n: number, opts: { spies?: number; categoryId?: string } = {}, seed = 5) {

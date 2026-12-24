@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act, CENTER, hostView, playerView, setup, type LettersState } from "./index";
+import { act as actImpl, CENTER, hostView, playerView, setup as setupImpl, type LettersState } from "./index";
 import { dictionaryOf } from "./dictionary";
 
 const ctx = { dictionary: dictionaryOf("") }; // the starter list only
+// Local wrappers: the tests keep their positional calls, and the package takes the object input.
+const act = (state: LettersState, actorId: string, action: string, payload: unknown, extra: { dictionary: { has(word: string): boolean }; now?: number; isHost?: boolean; rng?: ReturnType<typeof createRng> }) =>
+  actImpl({ state, actorId, action, payload, ...extra });
+const setup = (players: { id: string; name: string }[], rng: ReturnType<typeof createRng>, config?: Parameters<typeof setupImpl>[0]["config"], now?: number) =>
+  setupImpl({ players, rng, config, now });
 const players = [{ id: "a", name: "A" }, { id: "b", name: "B" }];
 function start(): LettersState {
   const r = setup(players, createRng(11));

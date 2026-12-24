@@ -48,7 +48,8 @@ export interface HintState {
 
 export type SetupResult = { ok: true; state: HintState } | { ok: false; error: "too_few_players" | "too_many_rounds" };
 
-export function setup(players: { id: string; name: string }[], config: HintConfig, rng: Rng, avoid: ReadonlySet<string> = new Set()): SetupResult {
+export interface OneHintSetupInput { players: { id: string; name: string }[]; config: HintConfig; rng: Rng; avoid?: ReadonlySet<string> }
+export function setup({ players, config, rng, avoid = new Set() }: OneHintSetupInput): SetupResult {
   if (players.length < MIN_PLAYERS) return { ok: false, error: "too_few_players" };
   if (config.rounds > WORDS.length) return { ok: false, error: "too_many_rounds" };
   const words = unseenFirst(WORDS, wordKey, seenWordKeys(avoid), rng).slice(0, config.rounds);
@@ -90,7 +91,8 @@ const oneWord = (t: string) => {
   return clean.length >= 1 && clean.length <= 20 && !/\s/.test(clean);
 };
 
-export function act(state: HintState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): HintState | null {
+export interface OneHintActInput extends Ctx { state: HintState; actorId: string; isHost: boolean; action: string; payload: unknown }
+export function act({ state, actorId: actor, isHost, action, payload, ...ctx }: OneHintActInput): HintState | null {
   if (state.done) return null;
   const s = JSON.parse(JSON.stringify(state)) as HintState;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;

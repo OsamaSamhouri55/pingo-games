@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act, DEFAULT_CONFIG, hostView, LISTS, parseConfig, playerView, setup, type FLConfig, type FLPlayerView, type FLState } from "./index";
+import { act as actImpl, DEFAULT_CONFIG, hostView, LISTS, parseConfig, playerView, setup as setupImpl, type FLConfig, type FLPlayerView, type FLState } from "./index";
+// Local wrappers (ARCH-018): the tests keep their positional calls; the package takes one object.
+type SetupArgs = Parameters<typeof setupImpl>[0];
+const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"], now: SetupArgs["now"], avoid?: SetupArgs["avoid"]) => setupImpl({ players, config, rng, now, avoid });
+type ActArgs = Parameters<typeof actImpl>[0];
+const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload: ActArgs["payload"], ctx: Omit<ActArgs, "state" | "actorId" | "isHost" | "action" | "payload">) => actImpl({ state, actorId: actor, isHost, action, payload, ...ctx });
 
 const ctx = { now: 1_000, rng: createRng(1) };
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));

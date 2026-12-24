@@ -56,7 +56,8 @@ export interface CipherState {
 export const wordKey = (w: string) => "cipher:" + w;
 export type SetupResult = { ok: true; state: CipherState } | { ok: false; error: "too_few_players" | "too_many_players" };
 
-export function setup(players: { id: string; name: string }[], config: CipherConfig, rng: Rng, now = 0, avoid: ReadonlySet<string> = new Set()): SetupResult {
+export interface CipherSetupInput { players: { id: string; name: string }[]; config: CipherConfig; rng: Rng; now?: number; avoid?: ReadonlySet<string> }
+export function setup({ players, config, rng, now = 0, avoid = new Set() }: CipherSetupInput): SetupResult {
   if (players.length < MIN_PLAYERS) return { ok: false, error: "too_few_players" };
   if (players.length > MAX_PLAYERS) return { ok: false, error: "too_many_players" };
   const ids = players.map((p) => p.id);
@@ -123,7 +124,8 @@ function win(s: CipherState, t: Team, reason: "words" | "assassin") {
 
 export interface Ctx { now?: number }
 
-export function act(state: CipherState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx = {}): CipherState | null {
+export interface CipherActInput extends Ctx { state: CipherState; actorId: string; isHost: boolean; action: string; payload: unknown }
+export function act({ state, actorId: actor, isHost, action, payload, ...ctx }: CipherActInput): CipherState | null {
   if (state.done) return null;
   const s = JSON.parse(JSON.stringify(state)) as CipherState;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;

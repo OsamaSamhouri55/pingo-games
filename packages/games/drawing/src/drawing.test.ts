@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act, hostView, MAX_POINTS_PER_ROUND, parseConfig, playerView, setup, type DrawState } from "./index";
+import { act as actImpl, hostView, MAX_POINTS_PER_ROUND, parseConfig, playerView, setup as setupImpl, type DrawState } from "./index";
+// Local wrappers (ARCH-018): the tests keep their positional calls; the package takes one object.
+type SetupArgs = Parameters<typeof setupImpl>[0];
+const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"], now: SetupArgs["now"], avoid?: SetupArgs["avoid"]) => setupImpl({ players, config, rng, now, avoid });
+type ActArgs = Parameters<typeof actImpl>[0];
+const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload: ActArgs["payload"], ctx: Omit<ActArgs, "state" | "actorId" | "isHost" | "action" | "payload">) => actImpl({ state, actorId: actor, isHost, action, payload, ...ctx });
 
 const ctx = { now: 1000 };
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
@@ -73,7 +78,8 @@ describe("drawing", () => {
 
 describe("category (design: setups, Drawing)", () => {
   it("reads the category safely, and draws the chosen category's words first", async () => {
-    const { parseConfig, setup: start } = await import("./index");
+    const { parseConfig } = await import("./index");
+    const start = setup;
     expect(parseConfig({}).category).toBe("all");
     expect(parseConfig({ category: "food" }).category).toBe("food");
     expect(parseConfig({ category: "space" }).category).toBe("all");
@@ -87,7 +93,9 @@ describe("category (design: setups, Drawing)", () => {
 
 describe("pen colours and undo (design: drawing)", () => {
   it("keeps a chosen colour, falls back to ink for anything else, and only the drawer can undo", async () => {
-    const { parseConfig, setup: start, act: move } = await import("./index");
+    const { parseConfig } = await import("./index");
+    const start = setup;
+    const move = act;
     const four = [1, 2, 3, 4].map((i) => ({ id: `p${i}`, name: `P${i}` }));
     const r = start(four, parseConfig({}), createRng(4), 0);
     if (!r.ok) throw new Error(r.error);

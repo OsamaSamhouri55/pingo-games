@@ -58,7 +58,8 @@ function deckFor(config: DrawConfig, avoid: ReadonlySet<string>, rng: Rng): Word
   return [...unseenFirst(inCat, wordKey, avoid, rng), ...unseenFirst(WORDS.filter((w) => w.category !== c), wordKey, avoid, rng)];
 }
 
-export function setup(players: { id: string; name: string }[], config: DrawConfig, rng: Rng, now: number, avoid: ReadonlySet<string> = new Set()): SetupResult {
+export interface DrawingSetupInput { players: { id: string; name: string }[]; config: DrawConfig; rng: Rng; now: number; avoid?: ReadonlySet<string> }
+export function setup({ players, config, rng, now, avoid = new Set() }: DrawingSetupInput): SetupResult {
   if (players.length < 2) return { ok: false, error: "too_few_players" };
   const order: string[] = [];
   for (let r = 0; r < config.rounds; r++) order.push(...rng.shuffle(players.map((p) => p.id)));
@@ -91,7 +92,8 @@ function nextTurn(s: DrawState, now: number) {
 
 export interface Ctx { now: number }
 
-export function act(state: DrawState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): DrawState | null {
+export interface DrawingActInput extends Ctx { state: DrawState; actorId: string; isHost: boolean; action: string; payload: unknown }
+export function act({ state, actorId: actor, isHost, action, payload, ...ctx }: DrawingActInput): DrawState | null {
   if (state.done) return null;
   const s = JSON.parse(JSON.stringify(state)) as DrawState;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;

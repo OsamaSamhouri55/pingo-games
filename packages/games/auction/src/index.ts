@@ -35,7 +35,8 @@ export interface AuctionState {
 
 export type SetupResult = { ok: true; state: AuctionState } | { ok: false; error: "too_few_players" };
 
-export function setup(players: { id: string; name: string }[], config: AuctionConfig, rng: Rng, now: number): SetupResult {
+export interface AuctionSetupInput { players: { id: string; name: string }[]; config: AuctionConfig; rng: Rng; now: number }
+export function setup({ players, config, rng, now }: AuctionSetupInput): SetupResult {
   if (players.length < MIN_PLAYERS) return { ok: false, error: "too_few_players" };
   const names = rng.shuffle(PRIZE_NAMES);
   const prizes = Array.from({ length: config.rounds }, (_, i) => ({ name: names[i % names.length], value: PRIZE_VALUES[rng.int(PRIZE_VALUES.length)] }));
@@ -71,7 +72,8 @@ function close(s: AuctionState) {
   s.stage = "sold";
 }
 
-export function act(state: AuctionState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): AuctionState | null {
+export interface AuctionActInput extends Ctx { state: AuctionState; actorId: string; isHost: boolean; action: string; payload: unknown }
+export function act({ state, actorId: actor, isHost, action, payload, ...ctx }: AuctionActInput): AuctionState | null {
   if (state.stage === "done") return null;
   const s = JSON.parse(JSON.stringify(state)) as AuctionState;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;

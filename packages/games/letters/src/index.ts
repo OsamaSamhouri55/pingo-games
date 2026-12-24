@@ -47,7 +47,10 @@ function freshBag(rng: Rng): string[] {
   return rng.shuffle(TILES.flatMap((t) => Array.from({ length: t.count }, () => t.ch)));
 }
 
-export function setup(players: { id: string; name: string }[], rng: Rng, config: LettersConfig = DEFAULT_CONFIG, now = 0): SetupResult {
+// Object input (ARCH-018): the same argument shape for every game.
+export interface LettersSetupInput { players: { id: string; name: string }[]; rng: Rng; config?: LettersConfig; now?: number }
+
+export function setup({ players, rng, config = DEFAULT_CONFIG, now = 0 }: LettersSetupInput): SetupResult {
   if (players.length < 2) return { ok: false, error: "too_few_players" };
   if (players.length > MAX_PLAYERS) return { ok: false, error: "too_many_players" };
   const bag = freshBag(rng);
@@ -99,7 +102,9 @@ function passTurn(s: LettersState, now: number) {
   if (s.passes >= s.players.length * 2) s.done = true;
 }
 
-export function act(state: LettersState, actor: string, action: string, payload: unknown, ctx: Ctx): LettersState | null {
+export interface LettersActInput extends Ctx { state: LettersState; actorId: string; action: string; payload: unknown }
+
+export function act({ state, actorId: actor, action, payload, ...ctx }: LettersActInput): LettersState | null {
   if (state.done) return null;
   const s = JSON.parse(JSON.stringify(state)) as LettersState;
   const now = ctx.now ?? 0;

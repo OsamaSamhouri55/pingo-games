@@ -56,7 +56,8 @@ export const listKey = (id: string) => "list:" + id;
 
 export type SetupResult = { ok: true; state: FLState } | { ok: false; error: "too_few_players" };
 
-export function setup(players: { id: string; name: string }[], config: FLConfig, rng: Rng, now: number, avoid: ReadonlySet<string> = new Set()): SetupResult {
+export interface FillTheListSetupInput { players: { id: string; name: string }[]; config: FLConfig; rng: Rng; now: number; avoid?: ReadonlySet<string> }
+export function setup({ players, config, rng, now, avoid = new Set() }: FillTheListSetupInput): SetupResult {
   if (players.length < 2) return { ok: false, error: "too_few_players" };
   const teams = makeTeams(players.map((p) => p.id), config.teams, rng).map((t) => ({ ...t, score: 0 }));
   if (teams.length < 2) return { ok: false, error: "too_few_players" };
@@ -127,7 +128,8 @@ function guess(s: FLState, actor: string, raw: unknown, now: number): boolean {
 
 export interface Ctx { now: number; rng: Rng }
 
-export function act(state: FLState, actor: string, isHost: boolean, action: string, payload: unknown, ctx: Ctx): FLState | null {
+export interface FillTheListActInput extends Ctx { state: FLState; actorId: string; isHost: boolean; action: string; payload: unknown }
+export function act({ state, actorId: actor, isHost, action, payload, ...ctx }: FillTheListActInput): FLState | null {
   if (state.stage === "done") return null;
   const s = JSON.parse(JSON.stringify(state)) as FLState;
   const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;

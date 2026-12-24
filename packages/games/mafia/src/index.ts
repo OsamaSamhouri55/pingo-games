@@ -31,7 +31,10 @@ export interface MafiaState {
 
 export type SetupResult = { ok: true; state: MafiaState } | { ok: false; error: DealError | "bad_narrator" };
 
-export function setup(lobbyPlayers: MafiaPlayer[], config: MafiaConfig, rng: Rng): SetupResult {
+// Object input (ARCH-018): the same argument shape for every game.
+export interface MafiaSetupInput { players: MafiaPlayer[]; config: MafiaConfig; rng: Rng }
+
+export function setup({ players: lobbyPlayers, config, rng }: MafiaSetupInput): SetupResult {
   const narrator = lobbyPlayers.find((p) => p.id === config.narratorId);
   if (!narrator) return { ok: false, error: "bad_narrator" };
   const players = lobbyPlayers.filter((p) => p.id !== config.narratorId);
@@ -50,7 +53,9 @@ export type MafiaAction =
   | { action: "setPhase"; payload: { phase: "night" | "day" } }
   | { action: "end" };
 
-export function act(state: MafiaState, actorId: string, action: string, payload: unknown): MafiaState | null {
+export interface MafiaActInput { state: MafiaState; actorId: string; action: string; payload: unknown }
+
+export function act({ state, actorId, action, payload }: MafiaActInput): MafiaState | null {
   if (actorId !== state.narratorId || state.ended) return null;
   const p = (payload ?? {}) as Record<string, unknown>;
   if (action === "toggleAlive" && typeof p.playerId === "string" && p.playerId in state.alive) {
