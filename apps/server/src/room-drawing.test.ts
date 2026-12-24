@@ -1,11 +1,6 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act as actImpl, setup as setupImpl, type DrawState } from "@pingo/game-drawing";
-// Local wrappers (ARCH-018): this test keeps its positional calls; the package takes one object.
-type SetupArgs = Parameters<typeof setupImpl>[0];
-const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"], now: SetupArgs["now"]) => setupImpl({ players, config, rng, now });
-type ActArgs = Parameters<typeof actImpl>[0];
-const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload: ActArgs["payload"], ctx: Omit<ActArgs, "state" | "actorId" | "isHost" | "action" | "payload">) => actImpl({ state, actorId: actor, isHost, action, payload, ...ctx });
+import { act, setup, type DrawState } from "@pingo/game-drawing";
 import { Room } from "./room";
 import { readdirSync } from "node:fs";
 import { openDb, d1 } from "./security/sqlite-d1";
@@ -58,7 +53,7 @@ describe("drawing frames from the room (PERF-004)", () => {
     };
     room.roomCode = "ABCD";
     (await (room as unknown as { load: () => Promise<{ hostId: string | null }> }).load()).hostId = "tv";
-    const r = setup(players, { rounds: 1, seconds: 60, hint: true }, createRng(7), 0);
+    const r = setup({ players, config: { rounds: 1, seconds: 60, hint: true }, rng: createRng(7), now: 0 });
     if (!r.ok) throw new Error("setup");
     let s: DrawState = r.state;
     const drawer = s.order[s.turnIndex];
@@ -70,7 +65,7 @@ describe("drawing frames from the room (PERF-004)", () => {
     expect(first.view.strokes).toEqual([]);
 
     frames.length = 0;
-    s = act(s, drawer, false, "stroke", { points: [[0.1, 0.1], [0.2, 0.2]], color: "ink" }, { now: 1000 })!;
+    s = act({ state: s, actorId: drawer, isHost: false, action: "stroke", payload: { points: [[0.1, 0.1], [0.2, 0.2]], color: "ink" }, now: 1000 })!;
     await room.saveGame({ id: "drawing", state: s });
     await room.broadcast();
     const delta = frames.filter((f: any) => f.type === "game").pop() as { view: { strokes: unknown[] }; strokeDelta: { strokes: unknown[] } };
@@ -78,7 +73,7 @@ describe("drawing frames from the room (PERF-004)", () => {
     expect(delta.view.strokes).toEqual([]);
 
     frames.length = 0;
-    s = act(s, drawer, false, "undo", {}, { now: 1000 })!;
+    s = act({ state: s, actorId: drawer, isHost: false, action: "undo", payload: {}, now: 1000 })!;
     await room.saveGame({ id: "drawing", state: s });
     await room.broadcast();
     const afterUndo = frames.filter((f: any) => f.type === "game").pop() as { view: { strokes: unknown[] }; strokeDelta?: unknown };
