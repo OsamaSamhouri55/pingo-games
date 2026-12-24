@@ -11,7 +11,7 @@ const COPY: Record<PrivacyLang, Copy> = {
   ar: {
     title: "الخصوصية",
     lead: "ما الذي تحفظه بينجو، ولماذا، ومن يعالجه، وكيف تحذفه.",
-    updated: "آخر تحديث: ٥ ديسمبر ٢٠٢٦",
+    updated: "آخر تحديث: ٢٥ ديسمبر ٢٠٢٦",
     home: "الرئيسية",
     switchLabel: "English",
     logo: "بينجو",
@@ -28,6 +28,7 @@ const COPY: Record<PrivacyLang, Copy> = {
           "على جهازك: لغتك، والاسم الذي استخدمته في الغرفة، واختيارك للقياسات.",
           "محاولات الدخول الفاشلة: عدّاد لكل اسم مستخدم وعنوان، يُحذف خلال ١٥ دقيقة.",
           "سجلات الخادم: عند كل طلب تسجل Cloudflare عنوان IP للجهاز والموقع التقريبي (الدولة والمدينة والمنطقة). تُحفظ حتى ٧ أيام.",
+          "أحداث الاستخدام: عدّادات وأسباب بلا أسماء، مثل بدء الانضمام ونجاحه أو فشله مع رمز الخطأ، وبدء اللعبة وانتهاؤها. نحفظ رمز الغرفة وعدد اللاعبين، ومعرّفاً مُشفّراً لمقعدك، لا المعرّف نفسه. لا نحفظ الأسماء ولا عناوين IP. تُسجَّل داخل التطبيق نفسه، ولا يوقفها رفض القياسات.",
           "القياسات، فقط إذا وافقت: مشاهدات الصفحات، وسرعة الصفحة، وطلبات الشبكة (العنوان والحالة والوقت)، والنقرات على الأزرار والروابط (نص ما نقرت عليه فقط)، ومعرّف حسابك واسمك المعروض بعد تسجيل الدخول. لا نسجل ما تكتبه.",
         ],
       },
@@ -37,6 +38,7 @@ const COPY: Record<PrivacyLang, Copy> = {
         list: [
           "الحساب: لتسجيل دخولك وحفظ ألعابك.",
           "الألعاب: لتشغيل اللعبة للجميع في الغرفة، وحفظ السجل.",
+          "أحداث الاستخدام: لمعرفة هل ينضم الناس من المحاولة الأولى، وأي الألعاب يلعبونها.",
           "القياسات: لمعرفة الصفحات البطيئة والخطوات المتعثرة في التطبيق. لا تُرسل إلا إذا وافقت.",
         ],
       },
@@ -58,6 +60,7 @@ const COPY: Record<PrivacyLang, Copy> = {
           "سجلات الخادم: حتى ٧ أيام.",
           "النسخ الاحتياطية: يمكننا إعادة قاعدة البيانات إلى نقطة سابقة لمدة تصل إلى ٧ أيام، وقد تتضمن النسخة المستعادة بيانات حذفتها لفترة قصيرة.",
           "نسخة التصدير الأسبوعية: تُحفظ لمدة ٧ أيام في مكان خاص للاستعادة عند الحاجة.",
+          "أحداث الاستخدام: بلا حذف تلقائي.",
           "القياسات: تُحفظ في Amplitude حتى نحذفها. لم نضبط بعد مدة حذف تلقائية.",
         ],
       },
@@ -65,6 +68,7 @@ const COPY: Record<PrivacyLang, Copy> = {
         title: "حقوقك وخياراتك",
         body: [
           "لحذف بياناتك: من الصفحة الرئيسية اضغط «حذف بياناتي» واكتب DELETE للتأكيد. يُحذف حسابك وجلسات الدخول وقائمة الأسئلة التي رأيتها، وتغادر أي غرفة انضممت إليها، وتنتهي أي لعبة تشارك فيها. تبقى أسماء اللاعبين في الألعاب المنتهية التي شاركت فيها. ولا يحذف حذف بياناتك الألعاب التي لعبها معك الآخرون.",
+          "أحداث الاستخدام لا تُحذف عند حذف حسابك. ليس فيها اسمك ولا بريدك ولا معرّف حسابك، ومعرّف المقعد فيها مُشفّر.",
           "للقياسات: عند ظهور شريط الموافقة، يمكنك أن تقبل أو ترفض. الرفض لا يُرسل أي قياس.",
           "للأسئلة حول بياناتك: osama@pingoapp.me",
         ],
@@ -74,7 +78,7 @@ const COPY: Record<PrivacyLang, Copy> = {
   en: {
     title: "Privacy",
     lead: "What Pingo keeps, why, who processes it, and how to delete it.",
-    updated: "Last updated: 5 December 2026",
+    updated: "Last updated: 25 December 2026",
     home: "Home",
     switchLabel: "عربي",
     logo: "Pingo",
@@ -91,6 +95,7 @@ const COPY: Record<PrivacyLang, Copy> = {
           "On your device: your language, the name you used in a room, and your choice about measurements.",
           "Failed sign-in attempts: a counter per username and address, removed within 15 minutes.",
           "Server logs: for each request, Cloudflare records the device's IP address and approximate location (country, city and region). Kept for up to 7 days.",
+          "Usage events: counts and reasons, with no names: a join started, succeeded or failed (with the error code), and a game started or finished. We keep the room code, the number of players, and a salted hash of your seat ID, not the ID itself. We do not keep names or IP addresses. These are recorded inside the app itself, so declining measurements does not stop them.",
           "Measurements, only if you accept: page views, page speed, network requests (address, status and timing), clicks on buttons and links (only the text of what you click), and your account ID and display name once you sign in. We do not record what you type.",
         ],
       },
@@ -100,6 +105,7 @@ const COPY: Record<PrivacyLang, Copy> = {
         list: [
           "Your account: so you can sign in and keep your games.",
           "Games: to run the game for everyone in the room and to save the history.",
+          "Usage events: to see whether people join on the first try, and which games they play.",
           "Measurements: to find slow pages and steps that break. Sent only if you accept.",
         ],
       },
@@ -121,6 +127,7 @@ const COPY: Record<PrivacyLang, Copy> = {
           "Server logs: up to 7 days.",
           "Backups: we can restore the database to an earlier point for up to 7 days. A restored copy may briefly include data you deleted.",
           "Weekly export copy: kept for 7 days in a private store, for recovery if needed.",
+          "Usage events: no automatic deletion.",
           "Measurements: kept in Amplitude until we delete them. We have not yet set an automatic deletion period.",
         ],
       },
@@ -128,6 +135,7 @@ const COPY: Record<PrivacyLang, Copy> = {
         title: "Your choices",
         body: [
           "To delete your data: on the home screen, press “Delete my data” and type DELETE to confirm. This removes your account, your sign-in sessions and the list of questions you have seen. You leave any room you joined, and any game you are in ends. Your name stays on finished games you played in. Deleting your data does not delete games other people played with you.",
+          "Usage events are not deleted when you delete your account. They hold no name, email address or account ID, and the seat ID in them is hashed.",
           "For measurements: when the notice appears, you can accept or decline. Declining sends no measurements.",
           "Questions about your data: osama@pingoapp.me",
         ],
