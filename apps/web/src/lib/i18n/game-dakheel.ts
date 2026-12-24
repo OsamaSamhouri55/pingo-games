@@ -13,7 +13,7 @@ export const DAKHEEL_STRINGS = {
     dkVoteTitle: "من الدخيل؟ الأغلبية تُخرجه",
     dkVoted: "صوّت {n} من {total}",
     dkVoteTitlePhone: "من الدخيل؟",
-    dkVoteHint: "اختار واحد. الأغلبية بتطلّعه.",
+    dkVoteHint: "اختر واحداً. الأغلبية بتطلّعه.",
     dkVote: "صوّت",
     dkYouVoted: "صوّتت على {name}",
     dkChangeVote: "يمكنك تغيير صوتك قبل الكشف.",

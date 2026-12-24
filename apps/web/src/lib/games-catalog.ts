@@ -15,7 +15,7 @@ const DETAILS: Record<GameId, { cover: string; name: { ar: string; en: string } 
   fillList: { cover: "fill-list", name: { ar: "عبّي القائمة", en: "Fill the List" } },
   charades: { cover: "charades", name: { ar: "مثّل", en: "Charades" } },
   whoAmI: { cover: "who-am-i", name: { ar: "أنا مين", en: "Who am I" } },
-  drawing: { cover: "drawing", name: { ar: "ارسم وخمّن", en: "Draw & guess" } },
+  drawing: { cover: "drawing", name: { ar: "ارسموا وخمّن", en: "Draw & guess" } },
   wordChain: { cover: "word-chain", name: { ar: "سلسلة الكلمات", en: "Word chain" } },
   fiveRight: { cover: "five-right", name: { ar: "خمسة صح", en: "Five right" } },
   letters: { cover: "letters", name: { ar: "حروف", en: "Letters" } },

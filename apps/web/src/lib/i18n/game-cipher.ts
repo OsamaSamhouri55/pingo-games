@@ -9,7 +9,7 @@ export const CIPHER_STRINGS = {
     cpGuessSeconds: "وقت التخمين (بالثواني)",
     cpBankNote: "كلمات من بنك شفرة · ١٥٠ كلمة · بدون تكرار",
     cpTooMany: "شفرة من ٤ إلى ١٠ لاعبين",
-    cpPickSpies: "اختر رئيس لكل فريق",
+    cpPickSpies: "اختر رئيسًا لكل فريق",
     cpRed: "الأحمر",
     cpGreen: "الأخضر",
     cpNeutralName: "محايد",

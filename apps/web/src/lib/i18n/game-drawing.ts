@@ -1,8 +1,8 @@
 // Strings for Draw and guess, Arabic and English. Split from games.ts by game (ARCH-009).
 export const DRAWING_STRINGS = {
   ar: {
-    drawing: "ارسم وخمّن",
-    drChipTv: "ارسم · {name} برسم",
+    drawing: "ارسموا وخمّن",
+    drChipTv: "ارسموا · {name} برسم",
     drChipDraw: "ارسم · دورك",
     drChipGuess: "خمّن",
     drStart: "ابدأ الرسم",

@@ -12,7 +12,7 @@ export const CORE_STRINGS = {
     teamDefault: "الفريق {n}",
     newRoom: "ابدأ غرفة جديدة",
     roomCode: "رمز الغرفة",
-    joinHint: "افتح الرابط أو اكتب الرمز على جوالك",
+    joinHint: "افتحوا الرابط أو اكتبوا الرمز على جوالك",
     players: "اللاعبين",
     you: "أنت",
     host: "المضيف",
