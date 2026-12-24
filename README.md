@@ -50,6 +50,13 @@ Socket scripts: see [tests/e2e/README.md](tests/e2e/README.md).
 4. Check: `https://pingoapp.me/api/health` returns `{"ok":true,...}`.
    If something goes wrong, see [docs/runbook.md](docs/runbook.md) for the rollback and backup steps.
 
+## Usage events
+
+- The Room records counts and reasons for joins and games in `usage_events` (migration `0017`). No names, raw player ids or IP addresses.
+- The seat id in each event is an HMAC-SHA256 hash keyed with the Worker secret `USAGE_SALT`: `npx wrangler secret put USAGE_SALT`. Without the secret the hash is stored as NULL and counts still work.
+- Do not change `USAGE_SALT` once events exist: a new salt makes the old hashes impossible to match.
+- Rows are kept with no automatic deletion (owner decision, 25 Dec 2026).
+
 ## Migrations (OPS-005)
 - Migrations are forward-only. There are no "down" files, and D1 has no automatic rollback. Where a migration can be undone by hand, its header says how.
 - Use expand, migrate, contract:

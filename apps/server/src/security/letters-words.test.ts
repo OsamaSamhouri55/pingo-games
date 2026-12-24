@@ -19,7 +19,7 @@ function roomWithLetters() {
   sockets.push(ws);
   const state = {
     storage: { get: async (k: string) => store.get(k), put: async (o: Record<string, unknown> | string, v?: unknown) => { if (typeof o === "string") store.set(o, v); else for (const [k, val] of Object.entries(o)) store.set(k, val); }, delete: async (k: string) => store.delete(k), deleteAll: async () => store.clear(), setAlarm: async () => {}, deleteAlarm: async () => {} },
-    getWebSockets: () => sockets as never[], acceptWebSocket: () => {}, setWebSocketAutoResponse: () => {},
+    waitUntil: () => {}, getWebSockets: () => sockets as never[], acceptWebSocket: () => {}, setWebSocketAutoResponse: () => {},
   };
   const room = new Room(state as never, { DB: { prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }), first: async () => null, run: async () => ({}) }), all: async () => ({ results: [] }), run: async () => ({}) }), batch: async () => [] } as never, PUBLIC_ORIGIN: "https://example.test" } as never);
   (room as unknown as { roomCode: string }).roomCode = "ABCD";

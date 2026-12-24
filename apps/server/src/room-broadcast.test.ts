@@ -27,7 +27,7 @@ function setup(sockets: number, proto?: number) {
       delete: async (k: string) => data.delete(k),
       deleteAll: async () => data.clear(),
     },
-    getWebSockets: () => wss,
+    waitUntil: () => {}, getWebSockets: () => wss,
     setWebSocketAutoResponse: () => {},
   };
   const room = new Room(state as never, { DB: {} as D1Database }) as unknown as { broadcast: () => Promise<void>; roomCode: string };

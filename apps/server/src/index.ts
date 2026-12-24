@@ -14,6 +14,8 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   PUBLIC_ORIGIN?: string;
+  // Salts the hash of a seat id in the usage events (usage-events.ts). Set with `wrangler secret put USAGE_SALT`.
+  USAGE_SALT?: string;
   // The commit this Worker was deployed from (set by the deploy workflow, OPS-012).
   RELEASE?: string;
 }

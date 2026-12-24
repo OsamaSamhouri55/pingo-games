@@ -24,7 +24,7 @@ function roomWith(game: unknown, lobbyPlayers = players) {
       setAlarm: async (t: number) => { alarms.push(t); },
       deleteAlarm: async () => { deleted++; },
     },
-    getWebSockets: () => [],
+    waitUntil: () => {}, getWebSockets: () => [],
     acceptWebSocket: () => {},
     setWebSocketAutoResponse: () => {},
   };

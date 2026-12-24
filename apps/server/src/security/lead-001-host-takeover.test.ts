@@ -28,7 +28,7 @@ function makeRoom() {
       setAlarm: async () => {},
       deleteAlarm: async () => {},
     },
-    getWebSockets: () => sockets.filter((s) => s.readyState === 1),
+    waitUntil: () => {}, getWebSockets: () => sockets.filter((s) => s.readyState === 1),
     acceptWebSocket: () => {},
     setWebSocketAutoResponse: () => {},
   };

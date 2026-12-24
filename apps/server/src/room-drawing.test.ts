@@ -45,7 +45,7 @@ describe("drawing frames from the room (PERF-004)", () => {
         setAlarm: async () => {},
         getAlarm: async () => null,
       },
-      getWebSockets: () => [screen],
+      waitUntil: () => {}, getWebSockets: () => [screen],
       setWebSocketAutoResponse: () => {},
     };
     const room = new Room(state as never, { DB }) as unknown as {
