@@ -326,9 +326,9 @@ export const REGISTRY: { [I in GameId]: GameAdapter<I> } = {
   letters: {
     usesSeen: false,
     needs: "dictionary",
-    setup: ({ players, config, rng, now }) => fromResult("letters", lt.setup(players, rng, lt.parseConfig(config), now)),
+    setup: ({ players, config, rng, now }) => fromResult("letters", lt.setup({ players, rng, config: lt.parseConfig(config), now })),
     act: (g, { actorId, isHost, action, payload, now, rng, dictionary }) => {
-      const next = lt.act(g.state, actorId, action, payload, { dictionary, now, isHost, rng: rng() });
+      const next = lt.act({ state: g.state, actorId, action, payload, dictionary, now, isHost, rng: rng() });
       return next ? { id: "letters", state: next } : null;
     },
     playerView: (g, id) => lt.playerView(g.state, id),
