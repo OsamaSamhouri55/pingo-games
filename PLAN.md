@@ -199,7 +199,7 @@ lists            (id, pack_id, title_ar, title_en, answers_json)   -- for Fill t
 locations        (id, pack_id, name_ar, name_en, roles_json)         -- for Al-Dakheel
 presets          (id, game, name, config_json, created_at)
 custom_games     (id, name_ar, name_en, template, definition_json, created_at, updated_at)
-game_history     (id, game, room_code, players_json, winners_json, started_at, ended_at)
+game_history     (id, game, room_code, players_json, winners_json, started_at, ended_at)  -- reserved, never written; finished games go to saved_games (BIZ-014)
 admin_attempts   (ip_hash, count, locked_until)
 ```
 - Live game state lives in the Durable Object, **not** in D1. D1 only stores content and finished-game history.
@@ -427,10 +427,10 @@ Online mode with strangers, user accounts, payments, voice/video inside the app,
 | **Versioned definitions** | Game modules and custom-game JSON carry a `version`; saved presets/custom games are migrated when a version changes. | Games evolve without breaking saved content. |
 | **Content ownership** | Every pack/custom game has `ownerId` and `visibility` (`private` / `shared` / `public`) columns, even if only the admin creates content in V1. | Later, players can create and share their own packs. |
 | **Rate limiting and input limits** | Limit messages per connection, name length, text length; sanitise all player text. | Required before strangers can join. |
-| **Analytics-light** | Record finished games in `game_history` (game, player count, duration, winners). No personal data. | Shows which games people actually play when deciding what to build next. |
+| **Analytics-light** | Record finished games in `saved_games` (game, player count, duration, winners). No personal data. | Shows which games people actually play when deciding what to build next. |
 | **Scale-out shape** | One Durable Object per room (already the plan); no global state in a single object. | It scales to many rooms without redesign. |
 
-D1 changes from section 4: add `owner_id` and `visibility` to `packs`, `presets` and `custom_games`; add a `version` to `custom_games`; store `playerId`s in `game_history.players_json`; add a `features` table.
+D1 changes from section 4: add `owner_id` and `visibility` to `packs`, `presets` and `custom_games`; add a `version` to `custom_games`; store `playerId`s in `saved_games.players_json`; add a `features` table.
 
 ### 9.2 Later phases (not now; for future planning)
 
