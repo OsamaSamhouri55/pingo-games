@@ -1,15 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@pingo/engine";
-import { act as actImpl, checkClue, hostView, parseConfig, playerView, setup as setupImpl, SIZE, wordKey, WORDS, WORDS_EN, type CipherState, type Key } from "./index";
-// Local wrappers (ARCH-018): the tests keep their positional calls; the package takes one object.
-type SetupArgs = Parameters<typeof setupImpl>[0];
-const setup = (players: SetupArgs["players"], config: SetupArgs["config"], rng: SetupArgs["rng"], now?: SetupArgs["now"], avoid?: SetupArgs["avoid"]) => setupImpl({ players, config, rng, now, avoid });
-type ActArgs = Parameters<typeof actImpl>[0];
-const act = (state: ActArgs["state"], actor: ActArgs["actorId"], isHost: ActArgs["isHost"], action: ActArgs["action"], payload: ActArgs["payload"], ctx?: Omit<ActArgs, "state" | "actorId" | "isHost" | "action" | "payload">) => actImpl({ state, actorId: actor, isHost, action, payload, ...ctx });
+import { act, checkClue, hostView, parseConfig, playerView, setup, SIZE, wordKey, WORDS, WORDS_EN, type CipherState, type Key } from "./index";
 
 const players = ["a", "b", "c", "d", "e", "f"].map((id) => ({ id, name: id.toUpperCase() }));
 function start(seed = 5, config = parseConfig({})): CipherState {
-  const r = setup(players, config, createRng(seed), 1000);
+  const r = setup({ players, config, rng: createRng(seed), now: 1000 });
   if (!r.ok) throw new Error(r.error);
   return r.state;
 }
@@ -17,7 +12,7 @@ const spy = (s: CipherState, t: 0 | 1) => s.teams[t].spymaster;
 const operative = (s: CipherState, t: 0 | 1) => s.teams[t].members.find((m) => m !== s.teams[t].spymaster)!;
 const cellsOf = (s: CipherState, k: Key) => s.key.map((x, i) => (x === k ? i : -1)).filter((i) => i >= 0);
 // gives a clue that is surely not on the board
-const clue = (s: CipherState, n: number) => act(s, spy(s, s.turn), false, "clue", { word: "zzqx", n }, { now: 2000 })!;
+const clue = (s: CipherState, n: number) => act({ state: s, actorId: spy(s, s.turn), isHost: false, action: "clue", payload: { word: "zzqx", n }, now: 2000 })!;
 
 describe("setup", () => {
   it("deals 25 different words and a key of 9 / 8 / 7 neutral / 1 assassin, the starting team has 9", () => {
@@ -44,12 +39,12 @@ describe("setup", () => {
     expect(s.teams[1].spymaster).toBe("b");
   });
   it("takes 4 to 10 players", () => {
-    expect(setup(players.slice(0, 3), parseConfig({}), createRng(1)).ok).toBe(false);
-    expect(setup(Array.from({ length: 11 }, (_, i) => ({ id: `p${i}`, name: `P${i}` })), parseConfig({}), createRng(1)).ok).toBe(false);
+    expect(setup({ players: players.slice(0, 3), config: parseConfig({}), rng: createRng(1) }).ok).toBe(false);
+    expect(setup({ players: Array.from({ length: 11 }, (_, i) => ({ id: `p${i}`, name: `P${i}` })), config: parseConfig({}), rng: createRng(1) }).ok).toBe(false);
   });
   it("prefers words not seen before", () => {
     const avoid = new Set(WORDS.slice(0, 120).map(wordKey));
-    const r = setup(players, parseConfig({}), createRng(9), 0, avoid);
+    const r = setup({ players, config: parseConfig({}), rng: createRng(9), now: 0, avoid });
     if (!r.ok) throw new Error();
     expect(r.state.words.every((w) => !avoid.has(wordKey(w)))).toBe(true);
   });
@@ -71,7 +66,7 @@ describe("clues", () => {
   });
   it("a refused clue keeps the turn, and only that spymaster is told", () => {
     const s = start();
-    const r = act(s, spy(s, s.turn), false, "clue", { word: s.words[0], n: 2 })!;
+    const r = act({ state: s, actorId: spy(s, s.turn), isHost: false, action: "clue", payload: { word: s.words[0], n: 2 } })!;
     expect(r.stage).toBe("clue");
     expect(r.turn).toBe(s.turn);
     expect((playerView(r, spy(s, s.turn)) as { rejected: string | null }).rejected).toBe("on_board");
@@ -80,9 +75,9 @@ describe("clues", () => {
   it("only the spymaster on turn gives a clue, with a number from 0 to 9", () => {
     const s = start();
     const other = s.turn === 0 ? 1 : 0;
-    expect(act(s, operative(s, s.turn), false, "clue", { word: "zzqx", n: 1 })).toBeNull();
-    expect(act(s, spy(s, other), false, "clue", { word: "zzqx", n: 1 })).toBeNull();
-    expect(act(s, spy(s, s.turn), false, "clue", { word: "zzqx", n: 10 })).toBeNull();
+    expect(act({ state: s, actorId: operative(s, s.turn), isHost: false, action: "clue", payload: { word: "zzqx", n: 1 } })).toBeNull();
+    expect(act({ state: s, actorId: spy(s, other), isHost: false, action: "clue", payload: { word: "zzqx", n: 1 } })).toBeNull();
+    expect(act({ state: s, actorId: spy(s, s.turn), isHost: false, action: "clue", payload: { word: "zzqx", n: 10 } })).toBeNull();
     expect(clue(s, 2).stage).toBe("guess");
   });
 });
@@ -92,28 +87,28 @@ describe("guessing", () => {
     let s = clue(start(), 1);
     const t = s.turn;
     const own = cellsOf(s, `t${t}`);
-    s = act(s, operative(s, t), false, "guess", { cell: own[0] })!;
+    s = act({ state: s, actorId: operative(s, t), isHost: false, action: "guess", payload: { cell: own[0] } })!;
     expect(s.turn).toBe(t);
-    s = act(s, operative(s, t), false, "guess", { cell: own[1] })!;
+    s = act({ state: s, actorId: operative(s, t), isHost: false, action: "guess", payload: { cell: own[1] } })!;
     expect(s.turn).not.toBe(t);   // 2 = N + 1 guesses used
     expect(s.stage).toBe("clue");
   });
   it("a neutral word or the other team's word ends the turn; the other team's word scores for them", () => {
     let s = clue(start(), 3);
     const t = s.turn;
-    s = act(s, operative(s, t), false, "guess", { cell: cellsOf(s, "n")[0] })!;
+    s = act({ state: s, actorId: operative(s, t), isHost: false, action: "guess", payload: { cell: cellsOf(s, "n")[0] } })!;
     expect(s.turn).not.toBe(t);
     s = clue(s, 3);
     const u = s.turn;
     const theirs = cellsOf(s, `t${t}`)[0];
-    s = act(s, operative(s, u), false, "guess", { cell: theirs })!;
+    s = act({ state: s, actorId: operative(s, u), isHost: false, action: "guess", payload: { cell: theirs } })!;
     expect(s.turn).toBe(t);
     expect(hostView(s).revealed[theirs]).toBe(`t${t}`);
   });
   it("the assassin ends the game: the team that found it loses", () => {
     let s = clue(start(), 2);
     const t = s.turn;
-    s = act(s, operative(s, t), false, "guess", { cell: cellsOf(s, "x")[0] })!;
+    s = act({ state: s, actorId: operative(s, t), isHost: false, action: "guess", payload: { cell: cellsOf(s, "x")[0] } })!;
     expect(s.done).toBe(true);
     expect(s.winner).toBe(t === 0 ? 1 : 0);
     expect(s.winReason).toBe("assassin");
@@ -121,7 +116,7 @@ describe("guessing", () => {
   it("the first team to reveal all its words wins", () => {
     let s = clue(start(), 0);   // 0 = no limit
     const t = s.turn;
-    for (const c of cellsOf(s, `t${t}`)) s = act(s, operative(s, t), false, "guess", { cell: c })!;
+    for (const c of cellsOf(s, `t${t}`)) s = act({ state: s, actorId: operative(s, t), isHost: false, action: "guess", payload: { cell: c } })!;
     expect(s.winner).toBe(t);
     expect(s.winReason).toBe("words");
   });
@@ -129,22 +124,22 @@ describe("guessing", () => {
     const s = clue(start(), 2);
     const t = s.turn;
     const other = t === 0 ? 1 : 0;
-    expect(act(s, spy(s, t), false, "guess", { cell: 0 })).toBeNull();
-    expect(act(s, operative(s, other), false, "guess", { cell: 0 })).toBeNull();
-    expect(act(s, operative(s, t), false, "endTurn", {})!.turn).toBe(other);
+    expect(act({ state: s, actorId: spy(s, t), isHost: false, action: "guess", payload: { cell: 0 } })).toBeNull();
+    expect(act({ state: s, actorId: operative(s, other), isHost: false, action: "guess", payload: { cell: 0 } })).toBeNull();
+    expect(act({ state: s, actorId: operative(s, t), isHost: false, action: "endTurn", payload: {} })!.turn).toBe(other);
   });
   it("with the timer on, the TV's timeout passes the turn only after the time is up", () => {
     const s = start(5, parseConfig({ clueSeconds: 60 }));
-    expect(act(s, "tv", true, "timeout", {}, { now: 1000 + 30_000 })).toBeNull();
-    expect(act(s, "tv", true, "timeout", {}, { now: 1000 + 60_000 })!.turn).not.toBe(s.turn);
-    expect(act(s, operative(s, s.turn), false, "timeout", {}, { now: 1000 + 60_000 })).toBeNull();
+    expect(act({ state: s, actorId: "tv", isHost: true, action: "timeout", payload: {}, now: 1000 + 30_000 })).toBeNull();
+    expect(act({ state: s, actorId: "tv", isHost: true, action: "timeout", payload: {}, now: 1000 + 60_000 })!.turn).not.toBe(s.turn);
+    expect(act({ state: s, actorId: operative(s, s.turn), isHost: false, action: "timeout", payload: {}, now: 1000 + 60_000 })).toBeNull();
   });
 });
 
 describe("hidden information (leak test)", () => {
   it("the key goes only to the two spymasters; the TV and operatives see revealed words only", () => {
     let s = clue(start(), 2);
-    s = act(s, operative(s, s.turn), false, "guess", { cell: cellsOf(s, "n")[0] })!;
+    s = act({ state: s, actorId: operative(s, s.turn), isHost: false, action: "guess", payload: { cell: cellsOf(s, "n")[0] } })!;
     const fullKey = JSON.stringify(s.key);
     const tv = hostView(s);
     expect(tv.key).toBeNull();
@@ -163,7 +158,7 @@ describe("hidden information (leak test)", () => {
   });
   it("everyone sees the key once the game is over", () => {
     let s = clue(start(), 2);
-    s = act(s, operative(s, s.turn), false, "guess", { cell: cellsOf(s, "x")[0] })!;
+    s = act({ state: s, actorId: operative(s, s.turn), isHost: false, action: "guess", payload: { cell: cellsOf(s, "x")[0] } })!;
     expect(hostView(s).key).toEqual(s.key);
   });
 });
@@ -179,7 +174,7 @@ describe("English words (A11Y-031)", () => {
   });
   it("a clue that is an English board word is refused", () => {
     const s = start(4);
-    const r = act(s, spy(s, s.turn), false, "clue", { word: s.wordsEn[0], n: 1 }, { now: 2000 })!;
+    const r = act({ state: s, actorId: spy(s, s.turn), isHost: false, action: "clue", payload: { word: s.wordsEn[0], n: 1 }, now: 2000 })!;
     expect(r.rejected).toEqual({ team: s.turn, error: "on_board" });
   });
   it("the English words reach both views; the key stays hidden from operatives", () => {
