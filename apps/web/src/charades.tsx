@@ -29,7 +29,7 @@ export function CharadesTable({ view: v, t, lang, send }: { view: CharadesHostVi
       <div className="scoreboard">
         {v.teams.map((tm) => (
           <div key={tm.id} className={`score-chip ${tm.id === v.turn ? "active" : ""}`}>
-            <span className="score-name">{tm.name}</span>
+            <span className="score-name">{showTeam(tm.name, t)}</span>
             <span className="score-value">{num(tm.score, t)}</span>
           </div>
         ))}
@@ -39,7 +39,7 @@ export function CharadesTable({ view: v, t, lang, send }: { view: CharadesHostVi
       ) : v.actor ? (
         <div className="phase day stack">
           <p className="big" style={{ margin: 0 }}>{fmt(t.chActing, { name: v.actor })}</p>
-          <p className="muted" style={{ margin: 0 }}>{t.chGuessing}: {turnTeam?.name}</p>
+          <p className="muted" style={{ margin: 0 }}>{t.chGuessing}: {showTeam(turnTeam?.name, t)}</p>
           {v.guessMode === "typed" && <GuessLog v={v} />}
           <div className="row-gap">
             <button className="primary" onClick={() => act("correct")}>{t.chCorrect}</button>
@@ -49,7 +49,7 @@ export function CharadesTable({ view: v, t, lang, send }: { view: CharadesHostVi
       ) : (
         <div className="phase day stack">
           {v.lastGot && <p className="big" style={{ margin: 0 }}>{fmt(t.chGotIt, { name: v.lastGot.by, word: v.lastGot.word[lang] })}</p>}
-          <p className="big" style={{ margin: 0 }}>{turnTeam?.name} · {v.turnsLeft}</p>
+          <p className="big" style={{ margin: 0 }}>{showTeam(turnTeam?.name, t)} · {num(v.turnsLeft, t)}</p>
           <button className="primary" onClick={() => act("start")}>{t.startGame}</button>
         </div>
       )}
