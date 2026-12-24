@@ -60,3 +60,14 @@ describe("the lockfile does not pin the vulnerable vite (SCAN-036)", () => {
     expect(repo("pnpm-lock.yaml")).not.toMatch(/\bvite@5\.4\.21\b/);
   });
 });
+
+describe("no vite inside the vulnerable range (SCAN-078, GHSA-587h-7wmj-h5pm)", () => {
+  // Vulnerable: vite <= 6.4.3. Patched from 6.4.4. The scanner reported this as "1242658", which is its internal advisory number.
+  it("every vite version in the lockfile is 6.4.4 or later", () => {
+    const versions = [...repo("pnpm-lock.yaml").matchAll(/\bvite@(\d+)\.(\d+)\.(\d+)/g)].map((m) => [Number(m[1]), Number(m[2]), Number(m[3])]);
+    expect(versions.length).toBeGreaterThan(0);
+    for (const [major, minor, patch] of versions) {
+      expect(major > 6 || (major === 6 && (minor > 4 || (minor === 4 && patch >= 4)))).toBe(true);
+    }
+  });
+});
