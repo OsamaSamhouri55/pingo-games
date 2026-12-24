@@ -21,15 +21,16 @@ export function validPassword(p: string): boolean {
   return p.length >= 8 && p.length <= 128 && /\d/.test(p);
 }
 
-export async function hashPassword(password: string, saltHex?: string): Promise<{ hash: string; salt: string }> {
+// The count is stored with each account (password_iterations), so an old hash is checked at the count it was made with.
+export async function hashPassword(password: string, saltHex?: string, iterations = PBKDF2_ITERATIONS): Promise<{ hash: string; salt: string; iterations: number }> {
   const salt = saltHex ? fromHex(saltHex) : crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" }, key, 256);
-  return { hash: hex(bits), salt: hex(salt.buffer) };
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, key, 256);
+  return { hash: hex(bits), salt: hex(salt.buffer), iterations };
 }
 
-export async function verifyPassword(password: string, hash: string, saltHex: string): Promise<boolean> {
-  const { hash: got } = await hashPassword(password, saltHex);
+export async function verifyPassword(password: string, hash: string, saltHex: string, iterations = PBKDF2_ITERATIONS): Promise<boolean> {
+  const { hash: got } = await hashPassword(password, saltHex, iterations);
   // constant-time comparison
   if (got.length !== hash.length) return false;
   let diff = 0;

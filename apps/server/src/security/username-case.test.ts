@@ -11,7 +11,7 @@ import { handleAccount } from "../accounts";
 
 const MIG = fileURLToPath(new URL("../../migrations", import.meta.url));
 const ALL = ["0001_init.sql", "0002_accounts.sql", "0003_login_attempts.sql", "0004_saved_standings.sql", "0006_room_members.sql",
-  "0007_saved_game_players.sql", "0008_seen_games.sql", "0009_drop_unused_tables.sql", "0010_username_nocase.sql"];
+  "0007_saved_game_players.sql", "0008_seen_games.sql", "0009_drop_unused_tables.sql", "0010_username_nocase.sql", "0016_password_iterations.sql"];
 
 let db: Db;
 let env: { DB: D1Database; LIMITER: DurableObjectNamespace };
@@ -19,6 +19,7 @@ let counters: ReturnType<typeof fakeLimiter>["counters"];
 beforeEach(() => {
   db = openDb(ALL.slice(0, 8));
   db.exec(readFileSync(join(MIG, "0010_username_nocase.sql"), "utf8"));
+  db.exec(readFileSync(join(MIG, "0016_password_iterations.sql"), "utf8"));
   const lim = fakeLimiter();
   counters = lim.counters;
   env = { DB: d1(db), LIMITER: lim.LIMITER };

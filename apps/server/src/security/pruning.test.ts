@@ -17,7 +17,7 @@ let env: { DB: D1Database; LIMITER: DurableObjectNamespace };
 const now = Math.floor(Date.now() / 1000);
 beforeEach(() => {
   db = openDb(["0001_init.sql", "0002_accounts.sql", "0003_login_attempts.sql", "0004_saved_standings.sql", "0006_room_members.sql",
-    "0007_saved_game_players.sql", "0008_seen_games.sql", "0009_drop_unused_tables.sql", "0010_username_nocase.sql"]);
+    "0007_saved_game_players.sql", "0008_seen_games.sql", "0009_drop_unused_tables.sql", "0010_username_nocase.sql", "0016_password_iterations.sql"]);
   db.exec(migrate("0011_session_prune_index.sql"));
   db.exec(`INSERT INTO users (id, username, display_name) VALUES ('u1', 'ali_01', 'Ali')`);
   db.exec(`INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ('old', 'u1', ${now - 60}), ('live', 'u1', ${now + 3600})`);

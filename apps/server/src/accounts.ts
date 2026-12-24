@@ -1,7 +1,7 @@
 import { jsonError } from "./errors";
 import { MAX_NAME } from "@pingo/shared";
 import { ADMIN_PIN_GLOBAL_LIMIT, ADMIN_PIN_LIMIT, clearFailures, isLocked, lockSince, reserveAttempt, resetLock, SIGN_IN, SIGN_IN_USERNAME, SIGN_UP_PER_ADDRESS } from "./login-limiter";
-import { clearCookie, hashPassword, hashToken, newSessionToken, normaliseUsername, sessionCookie, SESSION_DAYS, tokenFromCookie, validPassword, validUsername, verifyPassword } from "./auth";
+import { PBKDF2_ITERATIONS, clearCookie, hashPassword, hashToken, newSessionToken, normaliseUsername, sessionCookie, SESSION_DAYS, tokenFromCookie, validPassword, validUsername, verifyPassword } from "./auth";
 
 // Account routes: /api/auth/*. Passwords are hashed; sessions are HTTP-only cookies whose tokens are stored hashed.
 
@@ -132,11 +132,11 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     const displayName = truncateName(body?.displayName?.trim() || username);
     if (!validUsername(username)) return jsonError("bad_username", 400);
     if (!validPassword(password)) return jsonError("bad_password", 400);
-    const { hash, salt } = await hashPassword(password);
+    const { hash, salt, iterations } = await hashPassword(password);
     const id = crypto.randomUUID();
     try {
-      await env.DB.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt) VALUES (?, ?, ?, ?, ?)")
-        .bind(id, username, displayName, hash, salt).run();
+      await env.DB.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt, password_iterations) VALUES (?, ?, ?, ?, ?, ?)")
+        .bind(id, username, displayName, hash, salt, iterations).run();
     } catch (e) {
       // only a clash on the username is "taken"; any other database fault is a server error
       if (String(e).includes("UNIQUE")) return jsonError("username_taken", 409);
@@ -158,16 +158,22 @@ export async function handleAccount(request: Request, env: AccountEnv, url: URL)
     const pairAllowed = await reserveAttempt(env, keys, SIGN_IN, since);
     const usernameAllowed = await reserveAttempt(env, [`un:${username}`], SIGN_IN_USERNAME, since);
     if (!pairAllowed || !usernameAllowed) return jsonError("too_many_attempts", 429);
-    const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt FROM users WHERE username = ? COLLATE NOCASE")
-      .bind(username).first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null }>();
+    const user = await env.DB.prepare("SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt, password_iterations AS iterations FROM users WHERE username = ? COLLATE NOCASE")
+      .bind(username).first<{ id: string; username: string; displayName: string; hash: string | null; salt: string | null; iterations: number | null }>();
     // same answer whether the username or the password is wrong
     if (!user || !user.hash || !user.salt) {
       // QA-005: an unknown username spends the same hashing time as a wrong password, so the reply cannot reveal which it was.
       await hashPassword(body?.password ?? "", DUMMY_SALT);
       return jsonError("wrong_credentials", 401);
     }
-    if (!(await verifyPassword(body?.password ?? "", user.hash, user.salt))) {
+    if (!(await verifyPassword(body?.password ?? "", user.hash, user.salt, user.iterations ?? PBKDF2_ITERATIONS))) {
       return jsonError("wrong_credentials", 401);
+    }
+    // SEC-014: a hash made at a lower count is replaced with one at the current count, on a sign-in that proves the password.
+    if ((user.iterations ?? PBKDF2_ITERATIONS) < PBKDF2_ITERATIONS) {
+      const next = await hashPassword(body?.password ?? "");
+      await env.DB.prepare("UPDATE users SET password_hash = ?, password_salt = ?, password_iterations = ? WHERE id = ?")
+        .bind(next.hash, next.salt, next.iterations, user.id).run();
     }
     await clearFailures(env, keys);
     const token = await startSession(env, user.id);
