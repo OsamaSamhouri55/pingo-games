@@ -13,6 +13,7 @@ import "../styles/join.css";
 import { LobbyMsg, SessionContext, Strings, TopBar, go } from "./chrome";
 import { COLOURS } from "./host";
 import { joinViaFrom, markJoinOpened, sinceJoinOpened } from "../join-timing";
+import { avatarStyle } from "../lib/avatar-style";
 
 // ---------- phone join ----------
 export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang: Lang; toggle: () => void }) {
@@ -141,7 +142,7 @@ export function PhoneLobby({ lobby, t, code, meId, send }: { lobby: LobbyMsg | n
                 onClick={() => setPicked(p.playerId)} />
             )}
             <span className="seat-num">{num(p.seat + 1, t)}</span>
-            <span className="avatar" style={{ background: COLOURS[p.seat % COLOURS.length] }}>{[...p.name][0]}</span>
+            <span className="avatar" style={avatarStyle(COLOURS[p.seat % COLOURS.length])}>{[...p.name][0]}</span>
             <span className="name">{p.playerId === meId ? t.you : p.name}</span>
             {p.playerId === lobby?.hostId && <span className="tag">{t.hostBadge}</span>}
             {!p.connected && <span className="tag">{t.offline}</span>}
