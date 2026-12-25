@@ -215,3 +215,8 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
 - **Also on 25 Dec 2026:** #252 dropped the unused Flutter and Figma token exports. #253 pins pnpm 10.34.9 in `package.json`
   (`packageManager`), the version CI uses; a newer pnpm switches to it by itself. On a machine whose `node_modules` was built by
   pnpm 12, the first install rebuilds it once; without a terminal, run `pnpm install --config.confirm-modules-purge=false`.
+- **Housekeeping (25 Dec 2026):** the untracked `floor-plan/` folder (two SVG floor plans, never in git) moved out of the repo to
+  `~/Documents/floor-plan`. The 36 untracked " 2" copies that a file-sync tool had made (for example `design-tokens 2.json` and
+  `tests/browser/*.spec 2.mjs`) were deleted. Each was identical to its original, an empty folder, an older version already in git,
+  or stale output. They may come back if a sync tool covers this folder. The merged PR branches (#247 to #254) were deleted on
+  GitHub, and the scratch worktrees were removed.
