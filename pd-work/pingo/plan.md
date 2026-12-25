@@ -24,7 +24,7 @@ Approved values: `pd-work/pingo/tokens.json`. Component notes: `pd-work/pingo/co
 | F8 | Text under 14 px (caption minimum) | `.tag` 13 px and others (inventory needed) | raise to 14 px; inventory every font-size under 14 | yes |
 | F9 | Missing semantic roles (warning, info, secondary, containers, outline) | not in code | add tokens; no screen needs them yet | yes |
 | F10 | Card padding 20 px and button padding 22 px off the 4-pt grid | `.card`, `button` | 24 px | proposed in components.md; confirm |
-| F11 | Dark hard shadow invisible on dark surfaces | `--shadow-hard` | dark-mode edge token | **ask the owner** (not in the approved list) |
+| F11 | Dark hard shadow invisible on dark surfaces | `--shadow-hard` | dark-mode edge token | yes: `#4A4A4A`, the dark border grey (decided 25 Dec 2026) |
 
 ## 2. Phase A: token source (one commit)
 1. Add the approved values to `design-tokens.json`, keeping its current camelCase keys so nothing breaks:
@@ -81,7 +81,7 @@ Acceptance: `break-ui` pass on Arabic names with long words (see section 6).
 - Republish the design system artifact (https://claude.ai/artifact/GWLcnUaP9MxgREFemYNPTy) from the approved `tokens.json`. Read the index first: a concurrent save was replaced earlier, so re-read before every publish.
 
 ## 9. Decisions the owner must make
-1. **F11, dark hard shadow:** keep it invisible (current look) or add a dark edge? Not in the approved list, so it is not done until you choose.
+1. **F11, dark hard shadow:** decided 25 Dec 2026. Dark mode gets its own edge, `0 4px 0 #4A4A4A` (`shadow.hardDark`), the dark theme's border grey. It reads 1.92:1 on the dark page and 1.62:1 on a dark card: visible, but quieter than the labels. Black (1.23:1) still vanished, and border-strong (6.32:1) glowed.
 2. **F3, team colours:** approved; merged in #247 and live since 25 Dec 2026.
 3. **F4, default button border:** approved (the 2 px edge); merged in #247 and live since 25 Dec 2026.
 4. **Flutter and Figma exports:** dropped (25 Dec 2026). The React app does not use them.

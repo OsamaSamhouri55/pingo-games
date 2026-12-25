@@ -49,4 +49,13 @@ describe("dark theme text and control colours (A11Y-002, A11Y-015)", () => {
     expect(ratio(dark["color-control-border"], dark["color-surface"])).toBeGreaterThanOrEqual(3);
     expect(ratio(dark["color-control-border"], dark["color-bg"])).toBeGreaterThanOrEqual(3);
   });
+  // F11: the hard shadow under buttons is decoration, so it has no WCAG minimum, but it must not vanish into the dark page.
+  it("the hard shadow shows on the dark page and the dark surface", () => {
+    const start = css.search(/:root\[data-theme="dark"\]\s*\{/);
+    const body = css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start));
+    const shadow = /--shadow-hard:[^;]*?(#[0-9A-Fa-f]{6})/.exec(body)?.[1];
+    expect(shadow, "dark theme sets --shadow-hard").toBeDefined();
+    expect(ratio(shadow!, dark["color-bg"])).toBeGreaterThanOrEqual(1.5);
+    expect(ratio(shadow!, dark["color-surface"])).toBeGreaterThanOrEqual(1.5);
+  });
 });
