@@ -203,5 +203,7 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
   such as 👩‍💻 showed half a picture (now `lib/initial.ts`). A name in the other script lost its order when it ended in punctuation
   ("Jo :)" in an Arabic sentence showed as "): Jo"); `fmt()` now isolates such names. An Arabic name in an English sentence with
   no punctuation at its edges was always fine.
-- **Found on main, not fixed:** several games colour team names with the fill colour instead of `--color-team-N-text`, so teams
-  2 to 7 stay below 4.5:1 as text on white.
+- **Fixed in the follow-up branch `fix/team-name-text-colour`:** six games (Seen Jeem, Board quiz, The Scale, Five right, Fill the
+  list, and the shared score chip) coloured team names with the team fill, which was 3.01 to 4.42:1 on the page for seven teams in
+  light mode. Text now uses `--color-team-N-text` through `lib/team-colour.ts` (4.52:1 or more for all ten). Fill the list's claimed
+  slots use the per-team ink on their fill. Dark mode does not change.

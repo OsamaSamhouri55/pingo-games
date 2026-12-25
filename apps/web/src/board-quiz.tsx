@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { fmt, useCountdown, showTeam, num } from "./ui";
 import { CategoryBoard, CategoryPicker, Lifelines } from "./quiz-board";
 import { TeamScoreChip } from "./game-ui";
+import { teamText } from "./lib/team-colour";
 
 // جاوب بالرقم: a 6 × 6 board (two each of 200 / 400 / 600) and two teams. The host reveals the answer and picks who answered.
 
@@ -46,7 +47,7 @@ function Question({ v, t, lang }: { v: View; t: Strings; lang: Lang }) {
       {c.answer && <p className="big bq-answer">{t.answerWas}: <strong>{tx(c.answer, lang)}</strong></p>}
       <p className="sj-status">
         {c.stage === "revealed"
-          ? (winner ? <span style={{ color: COLOURS[winner.colour] }}>{fmt(t.gotIt, { team: showTeam(winner.name, t), points: c.value })}</span> : <span>{t.nobodyGotIt}</span>)
+          ? (winner ? <span style={{ color: teamText(COLOURS[winner.colour]) }}>{fmt(t.gotIt, { team: showTeam(winner.name, t), points: c.value })}</span> : <span>{t.nobodyGotIt}</span>)
           : null}
       </p>
     </div>
@@ -96,7 +97,7 @@ export function BoardQuizTable({ view: v, t, lang, send }: { view: BQHostView; t
         </>
       ) : (
         <>
-          <p className="big" style={{ margin: 0, color: COLOURS[v.teams.findIndex((x) => x.id === v.turn)] }}>{fmt(t.bqTurnPick, { team: showTeam(v.teams.find((x) => x.id === v.turn)!.name, t) })}</p>
+          <p className="big" style={{ margin: 0, color: teamText(COLOURS[v.teams.findIndex((x) => x.id === v.turn)]) }}>{fmt(t.bqTurnPick, { team: showTeam(v.teams.find((x) => x.id === v.turn)!.name, t) })}</p>
           <Lifelines only={["double"]} ll={v.lifelines[v.turn]} t={t} onUse={(k) => act("lifeline", { kind: k })} />
           {v.armedDouble && <p className="muted" style={{ margin: 0 }}>{t.lfArmed}</p>}
           <Grid v={v} lang={lang} onPick={(ci, ri) => act("pick", { category: ci, row: ri })} />
@@ -143,7 +144,7 @@ export function BoardQuizPhone({ view: v, t, lang, send }: { view: BQPlayerView;
   }
   return (
     <div className="stack">
-      {mine && <p className="big" style={{ margin: 0, color: COLOURS[mine.colour] }}>{mine.name} · {num(mine.score, t)}</p>}
+      {mine && <p className="big" style={{ margin: 0, color: teamText(COLOURS[mine.colour]) }}>{mine.name} · {num(mine.score, t)}</p>}
       {body}
       <Scoreboard v={v} t={t} />
     </div>

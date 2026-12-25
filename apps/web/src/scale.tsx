@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { ScaleHostView, ScalePlayerView } from "@pingo/game-scale";
 import type { STRINGS } from "./lib/i18n";
 import { fmt, useCountdown, showTeam, num, countOf } from "./ui";
+import { teamText } from "./lib/team-colour";
 
 // المقياس (The Scale): a secret target on a line between two words. The giver says a clue; both teams place a marker.
 
@@ -46,7 +47,7 @@ export function ScaleTable({ view: v, t, lang, send }: { view: ScaleHostView; t:
       <div className="scoreboard">
         {v.teams.map((tm) => (
           <div key={tm.id} className="score-chip" style={{ borderColor: COLOURS[tm.colour] }}>
-            <span className="score-name" style={{ color: COLOURS[tm.colour] }}>{tm.name}</span>
+            <span className="score-name" style={{ color: teamText(COLOURS[tm.colour]) }}>{tm.name}</span>
             <span className="score-value">{num(tm.score, t)}</span>
           </div>
         ))}
@@ -73,7 +74,7 @@ export function ScaleTable({ view: v, t, lang, send }: { view: ScaleHostView; t:
             <div className="stack">
               <p className="muted" style={{ margin: 0 }}>{t.scMarks}</p>
               {v.reveal.marks.map((m) => (
-                <p key={m.teamId} className="big" style={{ margin: 0, color: colourOf(m.teamId) }}>
+                <p key={m.teamId} className="big" style={{ margin: 0, color: teamText(colourOf(m.teamId)) }}>
                   {teamName(m.teamId)}: {fmt(t.scPoints, { pts: countOf(t.plural.point, m.points) })}
                 </p>
               ))}
@@ -103,7 +104,7 @@ export function ScalePhone({ view: v, t, lang, send }: { view: ScalePlayerView; 
   const canGuess = v.stage === "guess" && !!me && !v.me.isGiver;
   return (
     <div className="stack">
-      {me && <p className="big" style={{ margin: 0, color: COLOURS[me.colour] }}>{me.name} · {num(me.score, t)}</p>}
+      {me && <p className="big" style={{ margin: 0, color: teamText(COLOURS[me.colour]) }}>{me.name} · {num(me.score, t)}</p>}
       {v.spectrum && <ScaleLine left={words[0]} right={words[1]} marks={[
         ...(v.me.target !== null ? [{ at: v.me.target, colour: "var(--color-paper)", label: t.scTarget }] : []),
         ...(reveal ? reveal.marks.map((m) => ({ at: m.position, colour: COLOURS[v.teams.find((x) => x.id === m.teamId)?.colour ?? 0], label: v.teams.find((x) => x.id === m.teamId)?.name ?? "" })) : []),

@@ -4,6 +4,7 @@ import type { Lang, STRINGS } from "./lib/i18n";
 import { fmt, useCountdown, num } from "./ui";
 import { CategoryBoard, Lifelines } from "./quiz-board";
 import { TeamScoreChip } from "./game-ui";
+import { teamText } from "./lib/team-colour";
 
 // جاوب صح (Answer right), as on the show: no answer options. Teams buzz, answer out loud, the host judges.
 
@@ -53,14 +54,14 @@ function QuestionCard({ v, t, lang }: { v: View; t: Strings; lang: Lang }) {
   if (c.stage === "buzz") status = <span>{c.locked.length ? t.stealOpen : t.buzzOpen}</span>;
   if (c.stage === "answer" && c.answering) {
     status = (
-      <span style={{ color: colour(c.answering.teamId) }}>
+      <span style={{ color: teamText(colour(c.answering.teamId)) }}>
         {c.answering.playerId ? fmt(t.buzzed, { name: player(c.answering.playerId) }) : fmt(t.answeringNow, { team: team(c.answering.teamId) })} · <Countdown endsAt={c.endsAt} t={t} />
       </span>
     );
   }
   if (c.stage === "revealed") {
     status = c.winner
-      ? <span style={{ color: colour(c.winner) }}>{fmt(t.gotIt, { team: team(c.winner), points: c.value })}</span>
+      ? <span style={{ color: teamText(colour(c.winner)) }}>{fmt(t.gotIt, { team: team(c.winner), points: c.value })}</span>
       : <span>{t.nobodyGotIt}</span>;
   }
   const q = c.question;
@@ -86,7 +87,7 @@ function Board({ v, t, lang, send }: { v: SJHostView; t: Strings; lang: Lang; se
   const { team, colour } = useNames(v, t);
   return (
     <div className="stack">
-      <p className="big" style={{ color: colour(b.turn), margin: 0 }}>{fmt(t.boardTurn, { team: team(b.turn) })}</p>
+      <p className="big" style={{ color: teamText(colour(b.turn)), margin: 0 }}>{fmt(t.boardTurn, { team: team(b.turn) })}</p>
       {send && <Lifelines only={["double"]} ll={v.lifelines[b.turn]} t={t} onUse={(k) => send({ type: "action", action: "lifeline", payload: { kind: k } })} />}
       {v.armedDouble && <p className="muted" style={{ margin: 0 }}>{t.lfArmed}</p>}
       <CategoryBoard
@@ -125,7 +126,7 @@ function FinalTable({ v, t, lang, send }: { v: SJHostView; t: Strings; lang: Lan
           {f.answer && <p className="big">{t.answerWas}: <strong>{tx(f.answer.text, lang)}</strong></p>}
           {f.results.map((r) => (
             <div key={r.teamId} className="row-between sj-result">
-              <span style={{ color: colour(r.teamId) }}><strong>{team(r.teamId)}</strong> ({r.wager})</span>
+              <span style={{ color: teamText(colour(r.teamId)) }}><strong>{team(r.teamId)}</strong> ({r.wager})</span>
               {r.correct === null ? (
                 <span className="row-gap">
                   <button className="primary" aria-label={fmt(t.judgeCorrectFor, { name: team(r.teamId) })} onClick={() => send({ type: "action", action: "finalJudge", payload: { teamId: r.teamId, correct: true } })}>✅</button>
@@ -147,7 +148,7 @@ function Winners({ v, t }: { v: View; t: Strings }) {
     <div className="sj-card stack">
       <p className="phase-title">🏆 {v.winners.map((w) => team(w)).join(" · ")}</p>
       {[...v.teams].sort((a, b) => b.score - a.score).map((tm) => (
-        <p key={tm.id} className="big row-between" style={{ margin: 0 }}><span style={{ color: colour(tm.id) }}>{team(tm.id)}</span><span>{num(tm.score, t)}</span></p>
+        <p key={tm.id} className="big row-between" style={{ margin: 0 }}><span style={{ color: teamText(colour(tm.id)) }}>{team(tm.id)}</span><span>{num(tm.score, t)}</span></p>
       ))}
     </div>
   );
@@ -229,7 +230,7 @@ export function SeenJeemPhone({ view: v, t, lang, send }: { view: SJPlayerView; 
       body = <button className="buzz" onClick={() => act("buzz")}>{t.buzz}</button>;
     } else if (c.stage === "answer" && c.answering) {
       body = (
-        <p className="card big" style={{ color: colour(c.answering.teamId) }}>
+        <p className="card big" style={{ color: teamText(colour(c.answering.teamId)) }}>
           {c.answering.teamId === mine && c.answering.playerId
             ? fmt(t.teammateAnswering, { name: player(c.answering.playerId) })
             : c.answering.playerId ? fmt(t.buzzed, { name: player(c.answering.playerId) }) : fmt(t.answeringNow, { team: team(c.answering.teamId) })}
@@ -241,12 +242,12 @@ export function SeenJeemPhone({ view: v, t, lang, send }: { view: SJPlayerView; 
       body = <p className="card big">{c.winner ? fmt(t.gotIt, { team: team(c.winner), points: c.value }) : t.nobodyGotIt}</p>;
     }
   } else if (v.board) {
-    body = <p className="card big" style={{ color: colour(v.board.turn) }}>{v.board.turn === mine ? t.yourTurnPick : fmt(t.boardTurn, { team: team(v.board.turn) })}</p>;
+    body = <p className="card big" style={{ color: teamText(colour(v.board.turn)) }}>{v.board.turn === mine ? t.yourTurnPick : fmt(t.boardTurn, { team: team(v.board.turn) })}</p>;
   }
 
   return (
     <div className="stack">
-      {mine && <p className="big" style={{ margin: 0, color: colour(mine) }}>{team(mine)} · {v.teams.find((x) => x.id === mine)?.score ?? 0}</p>}
+      {mine && <p className="big" style={{ margin: 0, color: teamText(colour(mine)) }}>{team(mine)} · {v.teams.find((x) => x.id === mine)?.score ?? 0}</p>}
       {body}
       <Scoreboard v={v} t={t} />
     </div>
