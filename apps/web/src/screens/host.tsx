@@ -98,8 +98,8 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
   const seenFinished = useRef(false);
 
   // Error correction H: the Pingo mark in the centre still leaves the code scannable.
-  // margin 4: the quiet zone a scanner needs around the code.
-  useEffect(() => { QRCode.toDataURL(joinUrl, { margin: 4, width: 640, errorCorrectionLevel: "H" }).then(setQr); }, [joinUrl]);
+  // margin 4: the quiet zone a scanner needs around the code. The ?via=qr marker tells the server the phone came from the QR (usage events).
+  useEffect(() => { QRCode.toDataURL(`${joinUrl}?via=qr`, { margin: 4, width: 640, errorCorrectionLevel: "H" }).then(setQr); }, [joinUrl]);
   // Pingo: cheer on the results, once per game.
   useEffect(() => {
     if (finished && !seenFinished.current) { seenFinished.current = true; pingo.hold("cheer"); }

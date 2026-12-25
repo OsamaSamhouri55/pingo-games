@@ -47,14 +47,20 @@ describe("recordEvent (usage events)", () => {
     const { db, calls } = fakeDb();
     await recordEvent(db, { event: "join_failed", roomCode: "ABCD", roomSize: 3, playerHash: "h", detail: "name_invalid" });
     expect(calls).toHaveLength(1);
-    expect(calls[0].sql).toMatch(/INSERT INTO usage_events \(event, room_code, room_size, player_hash, detail\)/);
-    expect(calls[0].args).toEqual(["join_failed", "ABCD", 3, "h", "name_invalid"]);
+    expect(calls[0].sql).toMatch(/INSERT INTO usage_events \(event, room_code, room_size, player_hash, detail, method, since_open_ms\)/);
+    expect(calls[0].args).toEqual(["join_failed", "ABCD", 3, "h", "name_invalid", null, null]);
   });
 
   it("fills missing fields with null", async () => {
     const { db, calls } = fakeDb();
     await recordEvent(db, { event: "room_created" });
-    expect(calls[0].args).toEqual(["room_created", null, null, null, null]);
+    expect(calls[0].args).toEqual(["room_created", null, null, null, null, null, null]);
+  });
+
+  it("stores the join method and the time since the page first opened", async () => {
+    const { db, calls } = fakeDb();
+    await recordEvent(db, { event: "join_seated", roomCode: "ABCD", roomSize: 2, playerHash: "h", method: "qr", sinceOpenMs: 4200 });
+    expect(calls[0].args).toEqual(["join_seated", "ABCD", 2, "h", null, "qr", 4200]);
   });
 
   it("drops a failed write without throwing, so the game goes on", async () => {

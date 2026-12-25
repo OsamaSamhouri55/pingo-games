@@ -26,14 +26,17 @@ export interface UsageRecord {
   roomSize?: number | null;
   playerHash?: string | null;
   detail?: string | null;
+  // The join method the phone reported (qr, link or code), and the time its join page was open first (ms).
+  method?: string | null;
+  sinceOpenMs?: number | null;
 }
 
 // Counting must never break a game or a join, so a failed write is dropped.
 export async function recordEvent(db: D1Database, rec: UsageRecord): Promise<void> {
   try {
     await db
-      .prepare("INSERT INTO usage_events (event, room_code, room_size, player_hash, detail) VALUES (?, ?, ?, ?, ?)")
-      .bind(rec.event, rec.roomCode ?? null, rec.roomSize ?? null, rec.playerHash ?? null, rec.detail ?? null)
+      .prepare("INSERT INTO usage_events (event, room_code, room_size, player_hash, detail, method, since_open_ms) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .bind(rec.event, rec.roomCode ?? null, rec.roomSize ?? null, rec.playerHash ?? null, rec.detail ?? null, rec.method ?? null, rec.sinceOpenMs ?? null)
       .run();
   } catch {
     /* the usage table may not be migrated yet, or D1 is down: the game goes on */

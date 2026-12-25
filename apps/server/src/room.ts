@@ -290,14 +290,15 @@ export class Room {
       const guest = att.userId ? null : await this.seats.guestSeat(msg.token, await this.load());
       const playerId = att.userId ? await this.seats.seatFor(att.userId) : guest!.seat;
       const hash = await playerHash(this.env.USAGE_SALT, playerId);
-      this.state.waitUntil(recordEvent(this.env.DB, { event: "join_started", roomCode: this.roomCode, playerHash: hash }));
+      this.state.waitUntil(recordEvent(this.env.DB, { event: "join_started", roomCode: this.roomCode, playerHash: hash, method: msg.method ?? null }));
       const r = joinLobby(await this.load(), playerId, msg.name);
       if (!r.ok) {
-        this.state.waitUntil(recordEvent(this.env.DB, { event: "join_failed", roomCode: this.roomCode, playerHash: hash, detail: r.error }));
+        this.state.waitUntil(recordEvent(this.env.DB, { event: "join_failed", roomCode: this.roomCode, playerHash: hash, detail: r.error, method: msg.method ?? null }));
         return this.send(ws, { type: "error", message: r.error });
       }
       this.state.waitUntil(recordEvent(this.env.DB, {
         event: r.rejoined ? "seat_reclaimed" : "join_seated", roomCode: this.roomCode, roomSize: r.lobby.players.length, playerHash: hash,
+        method: msg.method ?? null, sinceOpenMs: msg.sinceOpenMs ?? null,
       }));
       if (guest?.persist) await guest.persist();
       // SEC-017: a removed player who joins again may play the running game again (owner decision, 9 Dec 2026).
