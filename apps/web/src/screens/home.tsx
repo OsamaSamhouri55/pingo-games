@@ -92,7 +92,7 @@ export function Home({ t, lang, toggle }: { t: Strings; lang: "ar" | "en"; toggl
             value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
             style={{ letterSpacing: "0.3em", textAlign: "center", fontSize: 28 }}
           />
-          <button className="ghost" disabled={!valid} onClick={() => go(`/join/${code.toUpperCase()}`)}>{t.goJoin}</button>
+          <button className="ghost" disabled={!valid} onClick={() => go(`/join/${code.toUpperCase()}?via=code`)}>{t.goJoin}</button>
         </div>
         <div className="card stack">
           <p className="section-title">{t.savedGames}</p>

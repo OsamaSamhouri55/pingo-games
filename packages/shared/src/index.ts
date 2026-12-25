@@ -16,7 +16,11 @@ export const RoomCode = z
 
 // Client -> server messages (PLAN.md section 3).
 export const ClientMessage = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("join"), name: z.string().min(1).max(MAX_NAME), token: z.uuid().optional() }),
+  // method and sinceOpenMs are usage detail only (usage events): how the phone reached the join page, and how long it was open first.
+  z.object({
+    type: z.literal("join"), name: z.string().min(1).max(MAX_NAME), token: z.uuid().optional(),
+    method: z.enum(["qr", "link", "code"]).optional(), sinceOpenMs: z.number().int().min(0).max(86_400_000).optional(),
+  }),
   z.object({ type: z.literal("action"), action: z.string().max(64), payload: z.unknown().optional() }),
   z.object({ type: z.literal("host"), command: z.enum(["kick", "move", "makeHost"]), playerId: z.uuid(), toSeat: z.number().int().min(0).optional() }),
   // The TV/laptop screen: watches the room without a seat; the creator's screen claims host.

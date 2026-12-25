@@ -12,6 +12,7 @@ import { PingoHost } from "../pingo-host";
 import "../styles/join.css";
 import { LobbyMsg, SessionContext, Strings, TopBar, go } from "./chrome";
 import { COLOURS } from "./host";
+import { joinViaFrom, markJoinOpened, sinceJoinOpened } from "../join-timing";
 
 // ---------- phone join ----------
 export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings; lang: Lang; toggle: () => void }) {
@@ -27,6 +28,8 @@ export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings
   const [kicked, setKicked] = useState(false);
   const [game, setGame] = useState<GameView | null>(null);
   const conn = useRef<RoomConnection | null>(null);
+  // Usage detail: the first time this page opened for this room (kept for this tab, see join-timing.ts).
+  useEffect(() => { markJoinOpened(sessionStorage, code, Date.now()); }, [code]);
   const joinedRef = useRef(joined);
   joinedRef.current = joined;
   const tRef = useRef(t);
@@ -59,7 +62,8 @@ export function JoinScreen({ code, t, lang, toggle }: { code: string; t: Strings
     if ([...clean].length < 2 || [...clean].length > MAX_NAME) return setError(t.invalidName);
     localStorage.setItem(nameKey, clean);
     joinedRef.current = true;
-    conn.current?.send({ type: "join", name: clean, token: getResumeToken() });
+    const sinceOpenMs = sinceJoinOpened(sessionStorage, code, Date.now());
+    conn.current?.send({ type: "join", name: clean, token: getResumeToken(), method: joinViaFrom(location.search), sinceOpenMs });
   };
 
   if (kicked) {
@@ -173,7 +177,7 @@ export function JoinCode({ t, toggle }: { t: Strings; toggle: () => void }) {
     const res = await fetch(`/api/rooms/${code}`, { credentials: "same-origin" }).catch(() => null);
     const body = res && res.ok ? ((await res.json()) as { exists?: boolean }) : null;
     setChecking(false);
-    if (body?.exists) go(`/join/${code}`);
+    if (body?.exists) go(`/join/${code}?via=code`);
     else setBad(true);
   };
   // Design: "Room no longer exists" (states): a full screen with Pingo, the reason and a way to try another code.

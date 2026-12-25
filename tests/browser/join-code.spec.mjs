@@ -25,7 +25,8 @@ test("join with code: wrong code, then a real room", async ({ browser }) => {
   await phone.page.getByRole("button", { name: "Try again" }).click();
   await phone.page.getByLabel("Enter the room code").fill(code);
   await phone.page.getByRole("button", { name: "Join" }).click();
-  await expect(phone.page).toHaveURL(new RegExp(`/join/${code}$`));
+  // The typed code adds ?via=code (usage events), so the path is checked without the query.
+  await expect(phone.page).toHaveURL(new RegExp(`/join/${code}(\\?via=code)?$`));
   await expect(phone.page.getByLabel("Your name")).toBeVisible();
 
   for (const c of [host, phone]) await c.context.close();

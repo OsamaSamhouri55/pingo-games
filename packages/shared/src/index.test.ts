@@ -27,6 +27,11 @@ describe("room codes", () => {
 describe("client messages", () => {
   it("accepts a valid join", () => {
     expect(ClientMessage.safeParse({ type: "join", name: "Osama" }).success).toBe(true);
+    // Usage detail (usage events): how the phone reached the join page, and how long it was open first. Both optional.
+    expect(ClientMessage.safeParse({ type: "join", name: "Osama", method: "qr", sinceOpenMs: 4200 }).success).toBe(true);
+    expect(ClientMessage.safeParse({ type: "join", name: "Osama", method: "pigeon" }).success).toBe(false);
+    expect(ClientMessage.safeParse({ type: "join", name: "Osama", sinceOpenMs: -1 }).success).toBe(false);
+    expect(ClientMessage.safeParse({ type: "join", name: "Osama", sinceOpenMs: 86_400_001 }).success).toBe(false);
   });
   // OPS-015: the same limit everywhere. A name a player can register with (up to 20) can always join.
   it("accepts a 20-character name, the same limit as registration", () => {
