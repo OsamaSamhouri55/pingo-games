@@ -11,7 +11,7 @@ const COPY: Record<PrivacyLang, Copy> = {
   ar: {
     title: "الخصوصية",
     lead: "ما الذي تحفظه بينجو، ولماذا، ومن يعالجه، وكيف تحذفه.",
-    updated: "آخر تحديث: ٢٥ ديسمبر ٢٠٢٦",
+    updated: "آخر تحديث: ٢٦ ديسمبر ٢٠٢٦",
     home: "الرئيسية",
     switchLabel: "English",
     logo: "بينجو",
@@ -78,7 +78,7 @@ const COPY: Record<PrivacyLang, Copy> = {
   en: {
     title: "Privacy",
     lead: "What Pingo keeps, why, who processes it, and how to delete it.",
-    updated: "Last updated: 25 December 2026",
+    updated: "Last updated: 26 December 2026",
     home: "Home",
     switchLabel: "عربي",
     logo: "Pingo",
