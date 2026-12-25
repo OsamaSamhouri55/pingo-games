@@ -21,9 +21,54 @@ export function analyticsConsent(): Consent {
   return v === "yes" || v === "no" ? v : null;
 }
 
+// Where the player arrived from: the campaign tags in the address they landed on and the referring site. It is read
+// once at startup and kept in memory only. Nothing is stored, and nothing is sent without consent.
+const TAGS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"] as const;
+type Arrival = Partial<Record<(typeof TAGS)[number] | "referring_domain", string>>;
+export type Landing = { search: string; referrer: string; host: string };
+let arrival: Arrival = {};
+
+const siteOf = (host: string) => host.toLowerCase().replace(/^www\./, "");
+
+// Tag values are trimmed and capped at 200 characters.
+function tagsIn(search: string): Arrival {
+  const out: Arrival = {};
+  const params = new URLSearchParams(search);
+  for (const tag of TAGS) {
+    const value = params.get(tag)?.trim();
+    if (value) out[tag] = value.slice(0, 200);
+  }
+  return out;
+}
+
+// Another site's referrer is cut to its domain, because a full referrer can hold a room code (OPS-030). Both landing
+// buttons load a new page, so on the page after the landing the tags are in this site's referrer; only the tags are
+// read from it, never its path.
+export function arrivalFrom({ search, referrer, host }: Landing): Arrival {
+  let ref: URL | null = null;
+  try {
+    ref = referrer ? new URL(referrer) : null;
+  } catch {
+    // Not an address: no referring site.
+  }
+  const here = siteOf(host);
+  const from = ref ? siteOf(ref.hostname) : "";
+  const thisSite = !!from && (from === here || from.endsWith(`.${here}`));
+  const out = tagsIn(search);
+  if (!Object.keys(out).length && thisSite && ref) Object.assign(out, tagsIn(ref.search));
+  if (from && !thisSite) out.referring_domain = from;
+  return out;
+}
+
+function currentLanding(): Landing {
+  if (typeof location === "undefined") return { search: "", referrer: "", host: "" };
+  return { search: location.search, referrer: typeof document === "undefined" ? "" : document.referrer, host: location.hostname };
+}
+
 // Called once at startup. A player who accepted before gets the SDK on their first interaction (PERF-020).
-export function setupAnalytics(projectKey: string | undefined): void {
+export function setupAnalytics(projectKey: string | undefined, landing: Landing = currentLanding()): void {
   key = projectKey;
+  arrival = arrivalFrom(landing);
   if (!key) console.error("[amplitude] VITE_AMPLITUDE_API_KEY is not set — no events will be sent");
   if (analyticsConsent() === "yes") start(false);
 }
@@ -77,6 +122,15 @@ export function withoutRoomCodes<E extends { event_properties?: object }>(event:
   return { ...event, event_properties: scrub(event.event_properties, code) } as E;
 }
 
+// The SDK's page-view plugin adds the full referring address to every page view, whatever the attribution setting.
+// Only its domain (referring_domain) is kept, as the privacy page says.
+export function withoutFullReferrer<E extends { event_properties?: object }>(event: E): E {
+  if (!event.event_properties || !("referrer" in event.event_properties)) return event;
+  const props: Record<string, unknown> = { ...event.event_properties };
+  delete props.referrer;
+  return { ...event, event_properties: props } as E;
+}
+
 // `now` is true when the player has just accepted, which is itself an interaction.
 function start(now: boolean): void {
   if (!key || started) return;
@@ -87,7 +141,7 @@ function start(now: boolean): void {
       add({
         name: "pingo-room-code-filter",
         type: "enrichment",
-        execute: async (event) => withoutRoomCodes(event, typeof location !== "undefined" ? location.pathname : ""),
+        execute: async (event) => withoutFullReferrer(withoutRoomCodes(event, typeof location !== "undefined" ? location.pathname : "")),
       });
       // SEC-013: no session replay. Automatic capture: page views, URLs, performance and network requests (URL, status and
       // timing only), and clicks on buttons and links (the text of the element clicked, never what is typed).
@@ -107,6 +161,10 @@ function start(now: boolean): void {
           elementInteractions: true,
           fileDownloads: false,
           frustrationInteractions: false,
+          // The SDK reads campaign tags from the address when it starts, after consent and the first tap. By then the
+          // player may be on another page, and the SDK would record their first visit as having no campaign. Its
+          // attribution is off, and the arrival read at startup is sent below instead.
+          attribution: false,
         },
       });
       send = (name, props) => track(name, props);
@@ -118,6 +176,17 @@ function start(now: boolean): void {
         setUserProperties(who);
       };
       if (identity) applyIdentity(identity);
+      // The arrival, once per page load. Present values are set, and set once as initial_*. Absent ones are unset, so
+      // an older campaign's tags do not linger. A direct visit sends nothing.
+      if (Object.keys(arrival).length) {
+        const campaign = new Identify();
+        for (const name of [...TAGS, "referring_domain"] as const) {
+          const value = arrival[name];
+          if (value) campaign.set(name, value).setOnce(`initial_${name}`, value);
+          else campaign.unset(name);
+        }
+        setUserProperties(campaign);
+      }
       for (const [name, props] of queue.splice(0)) send(name, props);
     });
   if (now) void load();
