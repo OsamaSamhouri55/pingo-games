@@ -19,7 +19,7 @@ Last updated: 25 Dec 2026 (design token fixes, deployed; see the last section)
 - Milestone 1 (platform): partly done. Done: TV host screen with code and QR, phone join, seats kept on reconnect, reconnect and heartbeat,
   kick, Arabic and English, rooms expire after 12 hours idle, accounts and sign-in, saved games per player, signed-in user shown in the top bar.
   Not done: phones-only and pass-and-play modes, saved setups, remote-friends TV view.
-- Playwright browser suite: 32 tests, all pass (run `pnpm test:browser`; local only).
+- Playwright browser suite: 41 tests, all pass on 25 Dec 2026 (run `pnpm test:browser`; local only).
 
 ## Design plan (M0–M8, from the Pingo App Game Assets folder)
 - M0–M4 done. M5 (game screens): Mafia, Al-Dakheel, Fill the list, Charades, Who am I, Drawing, Word chain, Five right, Letters and
@@ -73,6 +73,8 @@ Last updated: 25 Dec 2026 (design token fixes, deployed; see the last section)
   map outlines for 18 countries.
 
 ## Tests
+- 25 Dec 2026, main `766aa26`, run locally: server 68 files and 364 tests, web 30 files and 190 tests, Playwright 41 of 41
+  (Chromium). All pass. CI passed on every PR merged that day.
 - All packages pass: engine 22, shared 6, games (mafia 50, board quiz 13, secret Hitler 22, seen Jeem 22, Scale 7, One Hint 7, and the rest), server 9.
 - End-to-end socket scripts in `tests/e2e` (7 scripts) pass against a local server, with each simulated player signed in as its own test account. They run locally only; live checks need Playwright.
 
@@ -93,7 +95,7 @@ Last updated: 25 Dec 2026 (design token fixes, deployed; see the last section)
 - Repeat rules are "seen by any logged-in player in the room" (stricter than per-phone tracking).
 
 ## Next
-- Playwright (`pnpm test:browser`, local only): 32 tests pass. Add more games as they are built.
+- Playwright (`pnpm test:browser`, local only): 41 tests pass. Add more games as they are built.
 - Phone join bug (since sign-in): phones could not see themselves in the lobby. Fixed and deployed 28 Nov.
 - Owner playtests on real phones (The Scale, One Hint, no-repeat rules, Letters, board quiz, Answer Right).
 - Owner review of flagged facts; Secret Hitler and board game rule notes; flags licence; logo approach.
@@ -210,3 +212,6 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
   list, and the shared score chip) coloured team names with the team fill, which was 3.01 to 4.42:1 on the page for seven teams in
   light mode. Text now uses `--color-team-N-text` through `lib/team-colour.ts` (4.52:1 or more for all ten). Fill the list's claimed
   slots use the per-team ink on their fill. Dark mode does not change.
+- **Also on 25 Dec 2026:** #252 dropped the unused Flutter and Figma token exports. #253 pins pnpm 10.34.9 in `package.json`
+  (`packageManager`), the version CI uses; a newer pnpm switches to it by itself. On a machine whose `node_modules` was built by
+  pnpm 12, the first install rebuilds it once; without a terminal, run `pnpm install --config.confirm-modules-purge=false`.
