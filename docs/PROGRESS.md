@@ -1,6 +1,6 @@
 # Pingo progress
 
-Last updated: 25 Dec 2026 (design token fixes and the dark-mode shadow edge, deployed; see the last section)
+Last updated: 26 Dec 2026 (card padding merged, not yet deployed; design token fixes and the dark-mode shadow edge are live; see the last section)
 
 ## Live (pingoapp.me)
 - Live now (25 Dec 2026): release `7a7ce95` from main, deployed by a manual run of the deploy workflow (run 51841356988).
@@ -199,8 +199,8 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
   (`--color-on-team-N`, set through `lib/avatar-style.ts`); `.hint` and `.role` text use `--color-accent-text`; default buttons get a
   2px border-strong edge (a `:where()` rule, so component borders and selected states still win); the reveal card's dashed border is
   visible; the danger button is 48px; tags, chips, field labels, hints and errors are 14px.
-- **Already on main:** the Arabic line heights (F7). **Not applied:** the new semantic roles (F9, no screen uses them) and padding 24 (F10),
-  which still needs an owner decision. The dark-mode shadow edge (F11) was decided later the same day (see below).
+- **Already on main:** the Arabic line heights (F7). **Not applied:** the new semantic roles (F9, no screen uses them).
+  The dark-mode shadow edge (F11) and the card padding (F10) were decided later (see below).
 - **Checks:** design check, web type check, web unit tests (190 after all three PRs), browser suite (41 of 41), CI on each PR.
   Before and after screenshots of the TV lobby and phone lobby with ten worst-case names, light and dark. Every avatar ink reaches
   4.5:1 on its fill, in both modes. The owner approved the new look by merging.
@@ -225,3 +225,8 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
   (`shadow.hardDark`, the dark border grey): 1.92:1 on the page and 1.62:1 on a card. Light mode is unchanged. A contrast test
   keeps it at 1.5:1 or more. Checks: web unit tests 191, browser suite 41 of 41, CI. The live stylesheet
   has the light value once and the dark value in both dark blocks.
+- **Card padding (F10), merged 26 Dec 2026, not yet deployed:** #259 (`069767e`). Cards and default buttons take their padding
+  from `--space-5` (24px; cards were 20px and buttons 22px). The seat sheet keeps 16px (`--space-4`): at 24px its Kick button
+  wrapped for 20-character names on 320 and 360px phones. Measured in English and Arabic, no seat-sheet label wraps more than
+  before. `spacing.test.ts` checks the three rules. Checks: web unit tests 195, browser suite 41 of 41, CI. No design decisions
+  are left in `pd-work/pingo/plan.md`. To ship it, run the deploy workflow by hand.
