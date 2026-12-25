@@ -41,8 +41,9 @@ export function GameSetup({ t, lang, players, send, error }: { t: Strings; lang:
 
    // 4 players with roles (+1 narrator in human mode)
 
+  // The host screen puts this inside its own "Games" card (host.tsx), so it is not a card itself.
   return (
-    <section className="card stack setup">
+    <section className="stack setup">
       {game === null ? (
         <div className="picker-grid">
           {PICKER.map(({ id, cover }) => (
