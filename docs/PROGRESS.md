@@ -1,6 +1,6 @@
 # Pingo progress
 
-Last updated: 25 Dec 2026 (design token fixes, deployed; see the last section)
+Last updated: 25 Dec 2026 (design token fixes deployed; dark-mode shadow edge merged, not yet deployed; see the last section)
 
 ## Live (pingoapp.me)
 - Live now (25 Dec 2026): release `9eba502` from main, deployed by a manual run of the deploy workflow. `/api/health` reports
@@ -199,8 +199,8 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
   (`--color-on-team-N`, set through `lib/avatar-style.ts`); `.hint` and `.role` text use `--color-accent-text`; default buttons get a
   2px border-strong edge (a `:where()` rule, so component borders and selected states still win); the reveal card's dashed border is
   visible; the danger button is 48px; tags, chips, field labels, hints and errors are 14px.
-- **Already on main:** the Arabic line heights (F7). **Not applied:** the new semantic roles (F9, no screen uses them), padding 24 (F10)
-  and the dark-mode shadow edge (F11). Both still need an owner decision.
+- **Already on main:** the Arabic line heights (F7). **Not applied:** the new semantic roles (F9, no screen uses them) and padding 24 (F10),
+  which still needs an owner decision. The dark-mode shadow edge (F11) was decided later the same day (see below).
 - **Checks:** design check, web type check, web unit tests (190 after all three PRs), browser suite (41 of 41), CI on each PR.
   Before and after screenshots of the TV lobby and phone lobby with ten worst-case names, light and dark. Every avatar ink reaches
   4.5:1 on its fill, in both modes. The owner approved the new look by merging.
@@ -220,3 +220,7 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
   `tests/browser/*.spec 2.mjs`) were deleted. Each was identical to its original, an empty folder, an older version already in git,
   or stale output. They may come back if a sync tool covers this folder. The merged PR branches (#247 to #254) were deleted on
   GitHub, and the scratch worktrees were removed.
+- **Dark-mode shadow edge (F11), merged 25 Dec 2026, not yet deployed:** #256 (`8eb4f28`). The hard shadow under buttons used the
+  dark page colour, so in dark mode it disappeared. Dark mode now sets its own `--shadow-hard`, `0 4px 0 #4A4A4A`
+  (`shadow.hardDark`, the dark border grey): 1.92:1 on the page and 1.62:1 on a card. Light mode is unchanged. A contrast test
+  keeps it at 1.5:1 or more. Checks: web unit tests 191, browser suite 41 of 41, CI. To ship it, run the deploy workflow by hand.
