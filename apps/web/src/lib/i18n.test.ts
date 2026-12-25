@@ -91,3 +91,19 @@ describe("landing strings", () => {
     expect(shape(LANDING_STRINGS.en)).toEqual(shape(LANDING_STRINGS.ar));
   });
 });
+
+// The Arabic text for "sign-in sessions" is جلسات الدخول, as on the privacy page. A rewrite on 8 Dec turned it into
+// "جليس بعدت الدخول" in the delete-data hint and the landing FAQ, which does not read as Arabic.
+describe("Arabic: sign-in sessions", () => {
+  it("every Arabic string says جلسات الدخول, never the broken جليس بعدت", () => {
+    const all: string[] = [];
+    const walk = (o: unknown) => {
+      if (typeof o === "string") all.push(o);
+      else if (o && typeof o === "object") Object.values(o).forEach(walk);
+    };
+    walk(STRINGS.ar);
+    walk(LANDING_STRINGS.ar);
+    expect(all.filter((s) => s.includes("جليس بعدت"))).toEqual([]);
+    expect(STRINGS.ar.deleteDataHint).toContain("جلسات الدخول");
+  });
+});
