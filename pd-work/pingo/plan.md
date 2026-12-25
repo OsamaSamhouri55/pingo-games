@@ -77,14 +77,14 @@ Acceptance: `break-ui` pass on Arabic names with long words (see section 6).
 - Rollback: revert the PR commit. `tokens.css` is generated, so reverting `design-tokens.json` and regenerating restores the old values.
 
 ## 8. Artifact and pd-work sync
-- After Phase A is merged, re-export: `tokens.py … --css/--tailwind/--shadcn/--flutter/--figma/--board` in `pd-work/pingo/tokens/`.
+- After Phase A is merged, re-export: `tokens.py … --css/--tailwind/--shadcn/--board` in `pd-work/pingo/tokens/`.
 - Republish the design system artifact (https://claude.ai/artifact/GWLcnUaP9MxgREFemYNPTy) from the approved `tokens.json`. Read the index first: a concurrent save was replaced earlier, so re-read before every publish.
 
 ## 9. Decisions the owner must make
 1. **F11, dark hard shadow:** keep it invisible (current look) or add a dark edge? Not in the approved list, so it is not done until you choose.
-2. **F3, team colours:** the light steps for teams 1, 8 and 10 change how those teams look. Approve the new values after seeing the screenshots.
-3. **F4, default button border:** approve the 2 px edge after the screenshot review, or choose a lighter tint.
-4. **Flutter and Figma exports:** not used by the React app. Keep them in `pd-work` only, or drop them?
+2. **F3, team colours:** approved; merged in #247 and live since 25 Dec 2026.
+3. **F4, default button border:** approved (the 2 px edge); merged in #247 and live since 25 Dec 2026.
+4. **Flutter and Figma exports:** dropped (25 Dec 2026). The React app does not use them.
 
 ## 10. Order and effort (rough)
 | Phase | What | Blocks |
