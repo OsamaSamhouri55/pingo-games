@@ -1,6 +1,6 @@
 # Pingo progress
 
-Last updated: 26 Dec 2026 (design token fixes, the dark-mode shadow edge and the card padding, deployed; see the last section)
+Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO changes in open PRs; see the last section)
 
 ## Live (pingoapp.me)
 - Live now (26 Dec 2026): release `2e6be6f` from main, deployed by a manual run of the deploy workflow (run 51860906156).
@@ -8,7 +8,6 @@ Last updated: 26 Dec 2026 (design token fixes, the dark-mode shadow edge and the
 - Web: Cloudflare Pages project `pingo-web`, production branch `production`.
 - Server: Worker `pingo-server` with the `Room` Durable Object and D1 `pingo-db`. Routes `pingoapp.me/api/*` and `/ws/*` go to the Worker.
 - Google sign-in is configured (client ID and secret set as Worker secrets; `PUBLIC_ORIGIN` = https://pingoapp.me).
-- Live versions (1 Dec): Worker `9aaaffd0` (from main `b8847e7`); Pages `aa1361be` (from main `ad8bb08`; the web code is unchanged since).
 - D1 migration `0007_saved_game_players` is applied to the remote database (the saved-game players table).
 - Login rate limit is live (5 failed attempts per username or IP in 15 minutes, counted before the password is checked).
   The owner can unlock a locked username with the admin PIN (`POST /api/admin/unlock`; the `ADMIN_PIN` Worker secret is set).
@@ -19,7 +18,7 @@ Last updated: 26 Dec 2026 (design token fixes, the dark-mode shadow edge and the
 - Milestone 1 (platform): partly done. Done: TV host screen with code and QR, phone join, seats kept on reconnect, reconnect and heartbeat,
   kick, Arabic and English, rooms expire after 12 hours idle, accounts and sign-in, saved games per player, signed-in user shown in the top bar.
   Not done: phones-only and pass-and-play modes, saved setups, remote-friends TV view.
-- Playwright browser suite: 41 tests, all pass on 25 Dec 2026 (run `pnpm test:browser`; local only).
+- Playwright browser suite: 41 tests, all pass on 26 Dec 2026 (run `pnpm test:browser`; local only).
 
 ## Design plan (M0–M8, from the Pingo App Game Assets folder)
 - M0–M4 done. M5 (game screens): Mafia, Al-Dakheel, Fill the list, Charades, Who am I, Drawing, Word chain, Five right, Letters and
@@ -49,13 +48,19 @@ Last updated: 26 Dec 2026 (design token fixes, the dark-mode shadow edge and the
 - Also fixed and deployed (later on 1 Dec): the SEC-003 login race (attempts are counted before the password is checked);
   a socket that has not joined gets no game view (ARCH-004); saved-game players are in their own table, not searched as JSON
   (ARCH-006). The owner's unlock counts PIN attempts the same way.
-- Fixed on `main`, not yet deployed: none.
-- Partly done: account ids still appear in the lobby and in game views; a game in progress keeps a deleted player's id until it
-  ends; the landing copy about deleting data needs updating; the entry bundle is 253 KB gzipped against a 170 KB target.
-- Open: seen-question keys that use display text (ARCH-007); the seen-history growth (ARCH-008, to measure); the web screen split
-  (ARCH-009); several hygiene items (ARCH-010 to ARCH-014). A player who joins a game after it started can still get that game's
-  own host-view fallback (Al-Dakheel does this). The CI workflow is added but has not run (the repository has no git remote).
-- Operations still missing: a staging environment, a rollback drill, backups and restore, and monitoring and alerts.
+- Re-checked on 26 Dec 2026 against `main` (`5adff43`) and the run of 8 Dec (`.assurance/20261208-2338`, local only): 187 findings
+  fixed, 39 false positives, 22 accepted, none open. The items this section used to list as partly done or open are closed:
+  - Account ids no longer reach the lobby or game views (ARCH-017, QA-014; `seat-ids.test.ts` passes).
+  - Deleting an account during a game removes the player from it (OPS-008; `forget-user.test.ts` passes).
+  - The landing FAQ already explains what deleting your data removes.
+  - Entry bundle: `/` and `/start` load one script of 128.6 KB gzipped, under the 170 KB budget (measured with `vite preview`).
+  - ARCH-007, 008, 009 and 011 to 014 are fixed. ARCH-010 (unused tables from migration 0001) is accepted.
+  - A player who joins after the start gets no host view in any of the 16 games. PR #262 adds the tests that prove it.
+  - Operations: staging and the rollback notes (OPS-002), backups and the restore drill (OPS-001, OPS-004), and server logs
+    (OPS-011) are done. Alerting beyond the uptime check (OPS-029) and a migration gate (OPS-025) are accepted.
+- Reopened on 26 Dec 2026: OPS-030 was only partly fixed. With consent, Amplitude still got room codes from page views, page
+  titles and the room check request. PR #265 removes them from every event.
+- CI runs on every PR. The ruleset on `main` blocks deletion and force pushes and requires the `ci` and `secrets` checks.
 
 ## Games
 - Answer Right (جاوب صح), board quiz (جاوب بالرقم), Letters (حروف), Five right, Fill the list, Al-Dakheel, Charades, Who am I, Drawing,
@@ -73,6 +78,9 @@ Last updated: 26 Dec 2026 (design token fixes, the dark-mode shadow edge and the
   map outlines for 18 countries.
 
 ## Tests
+- 26 Dec 2026, on the open PR branches (each from main `5adff43`): server 69 files and 384 tests (#262), web 32 files and 206
+  tests (#267; #266 also has 206), Playwright 41 of 41 (#267). All pass. Main itself has 68 server files and 364 tests, and 195
+  web tests.
 - 25 Dec 2026, main `766aa26`, run locally: server 68 files and 364 tests, web 30 files and 190 tests, Playwright 41 of 41
   (Chromium). All pass. CI passed on every PR merged that day.
 - All packages pass: engine 22, shared 6, games (mafia 50, board quiz 13, secret Hitler 22, seen Jeem 22, Scale 7, One Hint 7, and the rest), server 9.
@@ -83,16 +91,26 @@ Last updated: 26 Dec 2026 (design token fixes, the dark-mode shadow edge and the
   TV text at 20 px, named icon buttons and inputs, keyboard drawing route, live status, seat menu focus, skip link, page
   titles, landing list at 16 games, Arabic-Indic numerals, singular Arabic address in the table.
 - Accepted exception: A11Y-007 (Letters squares stay 26 px, named, scroll sideways; not the 48 px target; owner decision 8 Dec)
-- Open: , A11Y-025 (numerals audit partial), A11Y-026
-  (dialect and MSA still mixed). Owner review: Scale and One Hint landing descriptions are new copy.
-- Install: a trust exception for undici@5.29.0 is committed with its sign-off (pnpm-workspace.yaml). Amplitude packages
-  clear the 7-day release-age rule on 9 Dec 2026, 19:46 UTC; the browser suite runs after that.
-- Not verified: screen readers on real devices; Letters board at 390 px in RTL (need a device).
+- A11Y-025 (numerals) is fixed in the 8 Dec run. A11Y-026 (register) is marked fixed there, but the Letters strings still mix
+  the two: dialect in `ltRule`, `ltRuleFree` and `ltDictionary` ("حط الحروف… لازم تكون"), Modern Standard Arabic in `ltTapHint`
+  and `ltExchangePick` ("اختر حرفاً… اضغط"). The owner picks one register; then the five strings change together.
+- A11Y-026 side effect, found 26 Dec: replacing "لسا" with "ليس بعد" inside words broke "وجلسات الدخول" into "وجليس بعدت الدخول"
+  in two strings. PR #263 fixes them and adds a test that no Arabic word contains "ليس بعد".
+- Owner review: Scale and One Hint landing descriptions are new copy.
+- Install: a trust exception for undici@5.29.0 is committed with its sign-off (pnpm-workspace.yaml). `pnpm install
+  --frozen-lockfile` passes on main.
+- Letters board at 390 px in RTL, checked in Chromium's phone emulation on 26 Dec: the page is 390 px wide, and the board shows
+  350 px of its 408 px, so about two columns sit behind a sideways scroll with no sign that it scrolls. Squares are 26 px with
+  Arabic names ("صف ١، عمود ١: فارغة"), and placing a tile works.
+- Not verified on real devices: screen readers, the Letters board, and the game-state cards during a game.
 - Browser suite: passed in CI on PR #135 (run 48133551322 and its re-run).
 
 ## Known issues
 - The top bar may crowd on narrow phones (name, sign-out, status, language toggle).
 - Repeat rules are "seen by any logged-in player in the room" (stricter than per-phone tracking).
+- The Letters board on a 390 px phone hides about two columns behind a sideways scroll, with nothing to show it scrolls.
+- Events already in Amplitude may hold room codes (until PR #265 is live), and players who arrived through a campaign link may
+  have "EMPTY" as their first campaign (until PR #266 is live; set-once values can't be corrected).
 
 ## Next
 - Playwright (`pnpm test:browser`, local only): 41 tests pass. Add more games as they are built.
@@ -100,18 +118,18 @@ Last updated: 26 Dec 2026 (design token fixes, the dark-mode shadow edge and the
 - Owner playtests on real phones (The Scale, One Hint, no-repeat rules, Letters, board quiz, Answer Right).
 - Owner review of flagged facts; Secret Hitler and board game rule notes; flags licence; logo approach.
 - Remaining games (auction, Codenames-style, Telestrations-style, Jackbox-style), admin PIN, phones-only and pass-and-play modes, saved setups,
-  www redirect.
-- Security and architecture follow-ups (see the section above), starting with the hidden-information routing and the account ids.
-- Source code is on GitHub (private repo `pingo-games`, `main` pushed 4 Dec). Other branches stay local. Branch protection on `main`
-  (block force pushes and deletion) is not set yet.
-- UTM tracking: record where a user opened the app (utm_source, utm_medium, utm_campaign and the referrer), and send these to Amplitude
-  as user or event properties.
-- Metabase: connect it to a read replica of the database so the data can be analysed without touching the live database.
-- Analytics choice: decide between Google Analytics and Firebase (Amplitude is already in use for product events).
-- SEO: page titles and descriptions for each public page (Arabic and English), a sitemap, robots.txt, canonical links, and Open Graph
-  and Twitter card images for link previews.
-- AEO and GEO (answer and generative engine optimisation): clear, factual copy on the landing page and a short FAQ, so AI assistants and
-  answer engines can quote Pingo accurately. Structured data (JSON-LD for the site and the games) and a note on what AI crawlers may read.
+  www redirect (a redirect rule in the Cloudflare dashboard).
+- Security and architecture: nothing open after the 26 Dec re-check. The analytics half of OPS-030 is in PR #265.
+- Source code is on GitHub (public repo `OsamaSamhouri55/pingo-games`). The ruleset on `main` is set (see the security section).
+- UTM tracking: in PR #266 (built on #265). The tags in the link a player opened and the referring site's domain go to Amplitude as
+  user properties, with `initial_*` set once.
+- Metabase: blocked by the free-tier rule. Metabase needs its own server, which Cloudflare's free features can't host, and D1 has
+  no read replica or direct database connection. Owner decision: drop it, or name a free way to run it.
+- Analytics choice: decide between Google Analytics and Firebase (Amplitude is already in use for product events). Owner decision.
+- SEO: PR #267 gives each public page its own title, description, canonical address, hreflang links and Open Graph tags. The
+  sitemap and robots.txt were already there. Left for the owner: an Open Graph image, which needs artwork.
+- AEO and GEO: the landing copy and FAQ exist, and PR #267 adds JSON-LD for the app and the FAQ. Left: structured data per game,
+  and the owner's decision on what AI crawlers may read (robots.txt).
 - Responsive layout for every screen, done properly: the phone, TV and host screens, the landing and sign-in pages, and each game screen
   should adapt to phone, tablet and TV widths, in both RTL and LTR. Check each screen at each width with break-ui before calling it done.
 
@@ -121,31 +139,14 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
 
 - Worker `pingo-server`: version `27ada243-e793-4245-8a2d-87f034f30952` (migration 0012 applied before it).
 - Pages `pingo-web` (production): deployment `743ec4c5` (ARCH-022).
+- Not updated since 3 Dec 2026. The live release is `2e6be6f` (see Live). Record the Worker version and the Pages deployment
+  before the next deploy.
 
-## Scheduled: Wrangler 4 upgrade retry (due 11 Dec 2026)
+## Done: the scheduled checks of 9 and 11 Dec 2026
 
-- **What:** retry the `wrangler` 4 upgrade in `apps/server` (currently 3.x). Dev tooling only; it clears most of the High dependency advisories.
-- **Why it waited:** on 4 Dec, pnpm added a `minimumReleaseAgeExclude` list for `wrangler@4.171.0` and a beta of miniflare, both published on 3 Dec. The owner chose to wait a week rather than accept the exception.
-- **When:** 11 Dec 2026, 07:00 UTC (09:00 Asia/Amman). Scheduled task: `pingo-wrangler4-retry` (https://claude.ai/code/routines/trig_01Jvnn5MsdMgu44qDFzRrQGd).
-- **What the scheduled run does:** bumps the dependency and reinstalls. If pnpm still needs an exception, it stops and reports. Otherwise it runs the tests and the dry-run deploy, then opens a PR. It does not merge or deploy.
-- **Next step for a person:** read the scheduled run's report. If there is a PR, review it and say "merge it". If it stopped, decide between waiting longer and accepting the exception.
-
-## Scheduled: phone check of the game-state cards (9 Dec 2026)
-
-- **What:** the old Pingo artwork is replaced by the new Pingo states on the game-state cards and the Board quiz and Answer Right
-  category faces (PR #104, merged 6 Dec 2026, deployed). The live site's home page was checked on a phone. The game cards were not,
-  because they only show during a game.
-- **Why it waited:** `pnpm install --frozen-lockfile` fails on `main`. The policy rejects Amplitude packages published within the
-  7-day minimum release age, and it flags an undici trust downgrade. Relaxing the policy was not done without the owner's go-ahead.
-  The Amplitude packages clear the age window around 9 Dec.
-- **When:** 9 Dec 2026, 07:00 UTC (09:00 Asia/Amman). Scheduled task: `Pingo: check lockfile policy, then local phone check of game cards`
-  (https://claude.ai/code/routines/trig_01FAQNRNnsf94z2m1GmQRzgG).
-- **What the scheduled run does:** runs `pnpm install --frozen-lockfile` on `main`. If that fails, it stops and reports the rejected
-  packages. If it passes, it runs a throwaway Playwright check at 390×844 (host plus four phones, charades): screenshots of the actor's
-  card and a waiting phone, with a description of each. It changes no policy, lockfile or code, and does not merge, deploy, or touch
-  the live site.
-- **Next step for a person:** ask for "the phone check report" after 9 Dec. If the install still fails, decide between waiting longer
-  and allowing an exception for those packages. If the check passes, review the screenshots and report any cut-off or wrong text.
+- Wrangler 4: on main since 12 Dec (PR #167, `wrangler` 4.171.0).
+- The lockfile installs on main since the Amplitude packages cleared the 7-day age rule on 9 Dec. The game-state cards (PR #104)
+  still need a look on a real phone during a game; see "Not verified" in the accessibility section.
 
 ## Session: API, data and DevOps assurance, finished (6 Dec 2026)
 
@@ -230,3 +231,25 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
   wrapped for 20-character names on 320 and 360px phones. Measured in English and Arabic, no seat-sheet label wraps more than
   before. `spacing.test.ts` checks the three rules. Checks: web unit tests 195, browser suite 41 of 41, CI. No design decisions
   are left in `pd-work/pingo/plan.md`. The live stylesheet has the new card, button and seat-sheet rules.
+
+## Session: security re-check, analytics and SEO (26 Dec 2026)
+
+- **Open PRs, none merged yet:**
+  - #262: tests that a player who joins after the start gets no host view, in all 16 games and through a real room. Server
+    tests only; no deploy needed.
+  - #263: the two Arabic strings broken by the A11Y-026 replacement ("وجلسات الدخول"), with a test.
+  - #264: small UI fixes. The TV game picker is no longer a card inside a card. Buttons get 8 px of padding above and below and a
+    1.3 line height, so two-line labels have room. The delete-data card stacks its buttons, so "احذف نهائيًا" fits at 320 px. A
+    new browser test plays a full Al-Dakheel round in Arabic.
+  - #265: room codes removed from every Amplitude event (OPS-030).
+  - #266: UTM tracking, built on #265. The privacy page now says what is recorded and is dated 26 Dec 2026.
+  - #267: each public page gets its own head: title, description, canonical address, hreflang, Open Graph and JSON-LD.
+- **Merge order:** #265 before #266. #266 and #267 both change lines near the top of `privacy.tsx`, so whichever merges second
+  needs a small rebase.
+- **Deploy:** #263 to #267 change the web app. After merging, run the deploy workflow by hand (Actions → deploy → Run workflow).
+- **Owner decisions waiting:** the Letters register (A11Y-026); Google Analytics or Firebase; Metabase (blocked by the free-tier
+  rule); an Open Graph image; rules for AI crawlers; which game to build next; how far the admin PIN page goes; phones-only and
+  pass-and-play modes.
+- **Needs the owner or a device:** playtests on real phones, the review of flagged facts and rule notes, screen readers and the
+  Letters board on real phones, and the www redirect (a Cloudflare dashboard rule).
+- **Responsive pass:** not started beyond the screens break-ui checked during the design work.
