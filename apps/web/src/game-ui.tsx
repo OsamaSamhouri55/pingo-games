@@ -3,6 +3,7 @@ import type { Lang, STRINGS } from "./lib/i18n";
 import { num, useCountdown } from "./ui";
 import { PingoHost, type PingoState } from "./pingo-host";
 import { avatarStyle } from "./lib/avatar-style";
+import { initial } from "./lib/initial";
 
 // Shared pieces for game screens (designs: mafia-final-v2, dakheel): phase chip and timer, avatars,
 // player rows to choose from, and full-screen Pingo states.
@@ -28,7 +29,7 @@ export function PhaseBar({ chip, endsAt, t }: { chip: string; endsAt?: number | 
 
 // A round avatar with the player's first letter, coloured by their place in the room.
 export function Avatar({ name, index }: { name: string; index: number }) {
-  return <span className="avatar" style={avatarStyle(`var(--color-team-${(index % 10) + 1})`)} aria-hidden="true">{[...name][0]}</span>;
+  return <span className="avatar" style={avatarStyle(`var(--color-team-${(index % 10) + 1})`)} aria-hidden="true">{initial(name)}</span>;
 }
 
 // Players to choose from: full-width rows; the chosen one is outlined in red.

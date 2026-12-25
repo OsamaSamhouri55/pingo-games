@@ -3,6 +3,7 @@ import { type ServerMessage } from "@pingo/shared/light";
 import { STRINGS, type Lang } from "../lib/i18n";
 import { type Status } from "../lib/room-socket";
 import { currentTheme, toggleTheme, type Theme } from "../lib/theme";
+import { initial } from "../lib/initial";
 import { Logo } from "../brand";
 import "../styles/topbar.css";
 
@@ -54,7 +55,7 @@ export function TopBar({ t, toggle, status }: { t: Strings; toggle: () => void; 
         )}
         {user && (
           <span className="session">
-            <span className="session-avatar" aria-hidden="true">{[...user.displayName][0]}</span>
+            <span className="session-avatar" aria-hidden="true">{initial(user.displayName)}</span>
             <span className="session-name">{t.signedInAs.replace("{name}", user.displayName)}</span>
             <button className="ghost session-out" onClick={signOut}>{t.signOut}</button>
           </span>
