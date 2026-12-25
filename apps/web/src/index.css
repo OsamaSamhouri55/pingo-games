@@ -31,6 +31,8 @@ button {
 button:active { transform: scale(0.97); }
 button.primary { background: var(--color-primary); color: var(--color-on-primary); box-shadow: var(--shadow-hard); }
 button.ghost { background: var(--color-surface); color: var(--color-text); border: 2px solid var(--color-border-strong); box-shadow: var(--shadow-hard); }
+/* Default buttons only. :where() keeps this at element weight so every component's own border wins. */
+button:where(:not(.primary, .ghost, .danger)) { border: 2px solid var(--color-border-strong); }
 button.danger { background: transparent; color: var(--danger); border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-surface)); min-height: 44px; font-size: 16px; }
 button:disabled { opacity: 0.5; }
 input {
@@ -97,7 +99,7 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .big { font-size: clamp(24px, 3vw, 40px); margin: 0; }
 .hint { color: var(--color-accent-text); }
 .tag-mafia { background: color-mix(in srgb, var(--color-primary) 28%, var(--color-surface)); color: var(--color-primary); }
-.reveal { width: 100%; min-height: 200px; border-radius: var(--radius); background: var(--surface); border: 2px dashed var(--surface-2); font-size: 22px; }
+.reveal { width: 100%; min-height: 200px; border-radius: var(--radius); background: var(--surface); border: 2px dashed var(--color-border-strong); font-size: 22px; }
 .reveal.open { border-style: solid; border-color: var(--accent); }
 .reveal-body { display: grid; gap: 10px; justify-items: center; padding: 18px 6px; }
 .role { font-size: 40px; font-weight: 800; color: var(--color-accent-text); }
@@ -143,7 +145,7 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .sj-cell { min-height: 64px; font-size: 26px; font-weight: 800; color: var(--color-accent-text); background: var(--color-surface); border-radius: 10px; }
 .sj-cell.used { background: var(--color-surface); }
 .sj-result { padding: 8px 0; border-bottom: 1px solid var(--color-surface); font-size: 18px; gap: 10px; }
-.buzz { width: min(72vw, 280px); aspect-ratio: 1; border-radius: 50%; margin: 10px auto; display: block; font-size: 44px; font-weight: 900;
+.buzz { width: min(72vw, 280px); aspect-ratio: 1; border: 0; border-radius: 50%; margin: 10px auto; display: block; font-size: 44px; font-weight: 900;
   background: radial-gradient(circle at 35% 30%, var(--color-primary), var(--color-primary) 60%, color-mix(in srgb, var(--color-primary) 28%, var(--color-surface))); color: white; box-shadow: 0 12px 0 color-mix(in srgb, var(--color-primary) 28%, var(--color-surface)), 0 18px 40px rgba(225, 29, 72, 0.35); }
 .buzz:active { transform: translateY(8px); box-shadow: 0 4px 0 color-mix(in srgb, var(--color-primary) 28%, var(--color-surface)); }
 .sj-option:disabled:not(.wrong) { opacity: 1; }
@@ -598,7 +600,7 @@ button.waiting { width: 100%; }
 .topbar .session-out { min-height: 48px; height: 48px; padding: 0 12px; flex: none; }
 .icon-btn { width: 48px; min-height: 48px; height: 48px; padding: 0; display: grid; place-items: center; font-size: 20px; line-height: 1; border: 2px solid var(--color-border-strong); border-radius: var(--radius-md); }
 .seg { display: inline-flex; height: 52px; border: 2px solid var(--color-border-strong); border-radius: var(--radius-md); overflow: hidden; }
-.seg-btn { min-width: 48px; min-height: 0; height: 100%; padding: 0 12px; border-radius: 0; background: transparent; color: var(--color-text); font-weight: 800; box-shadow: none; }
+.seg-btn { min-width: 48px; min-height: 0; height: 100%; padding: 0 12px; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font-weight: 800; box-shadow: none; }
 .seg-btn.on { background: var(--color-paper); color: var(--color-on-accent); }
 .tv-copy { display: grid; justify-items: start; }
 .tv-sub { margin: 0 0 14px; color: var(--color-muted); font-size: 20px; }
