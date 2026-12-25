@@ -185,3 +185,20 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
 - **Housekeeping done (12 Dec):** the local-only commit `42c8119` (the first try at the health check) is gone. Its reflog entries
   were expired and the repository was pruned. The real change is on main via PR #169. Three local backup tags keep work that is not
   on main: `backup/f8a7806-a11y-i18n-batch`, `backup/2c2a9d1-findings-report` and `backup/f544d6d-hardening-batch`. They are not pushed.
+
+## Session: design token fixes (25 Dec 2026)
+
+- **Branch:** `design/tokens-v1-apply`, five commits from main `5e40272`. Not pushed, not merged, not deployed.
+  The plan and approved values are in `pd-work/pingo/plan.md` and `pd-work/pingo/tokens.json` (untracked, local only).
+- **Applied:** darker light-mode team fills for teams 1, 8 and 10 (#9A6A12, #A16207, #0369A1) and a per-team avatar ink
+  (`--color-on-team-N`, set through `lib/avatar-style.ts`); `.hint` and `.role` text use `--color-accent-text`; default buttons get a
+  2px border-strong edge (a `:where()` rule, so component borders and selected states still win); the reveal card's dashed border is
+  visible; the danger button is 48px; tags, chips, field labels, hints and errors are 14px.
+- **Already on main:** the Arabic line heights (F7). **Not applied:** the new semantic roles (F9, no screen uses them), padding 24 (F10)
+  and the dark-mode shadow edge (F11). Both still need an owner decision.
+- **Checks:** design check, web type check, web unit tests (134), browser suite (41 of 41). Before and after screenshots of the TV lobby
+  and phone lobby with ten worst-case names, light and dark. Every avatar ink reaches 4.5:1 on its fill, in both modes.
+- **Owner review needed before merge:** the team colours and the button edge change how every game looks.
+- **Found on main, not fixed:** avatar initials split emoji sequences (`[...name][0]`); a name ending a sentence in a mixed-direction
+  line puts the "!" on the wrong side (needs `<bdi>`); several games colour team names with the fill colour instead of
+  `--color-team-N-text`, so teams 2 to 7 stay below 4.5:1 as text on white.
