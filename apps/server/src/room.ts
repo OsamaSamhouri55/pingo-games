@@ -6,7 +6,7 @@ import type { Stroke } from "@pingo/game-drawing";
 import {
   canHostCommand, claimHost, createLobby, createRng, forgetPlayer, joinLobby, kick, makeHost, moveSeat, ROOM_TTL_MS, roomExpired, setConnected, type Lobby,
 } from "@pingo/engine";
-import { playerHash, recordEvent } from "./usage-events";
+import { accountUsageHash, guestUsageHash, recordEvent } from "./usage-events";
 import { actOn, adapterFor, warmGame, deadlineOfGame, hostViewOf, isDoneGame, letterWordsFrom, playerViewOf, REGISTRY, type Game } from "./games";
 
 // Letters checks words against the full list, a public file on the site (apps/web/public/dictionary.txt). It is fetched
@@ -289,7 +289,7 @@ export class Room {
       // A guest's seat is kept by a secret the server issued (SEC-012): the seat id is public, the secret is not.
       const guest = att.userId ? null : await this.seats.guestSeat(msg.token, await this.load());
       const playerId = att.userId ? await this.seats.seatFor(att.userId) : guest!.seat;
-      const hash = await playerHash(this.env.USAGE_SALT, playerId);
+      const hash = att.userId ? await accountUsageHash(this.env.USAGE_SALT, att.userId) : await guestUsageHash(this.env.USAGE_SALT, guest!.seat);
       this.state.waitUntil(recordEvent(this.env.DB, { event: "join_started", roomCode: this.roomCode, playerHash: hash, method: msg.method ?? null }));
       const r = joinLobby(await this.load(), playerId, msg.name);
       if (!r.ok) {

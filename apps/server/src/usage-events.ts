@@ -20,6 +20,17 @@ export async function playerHash(salt: string | undefined, playerId: string): Pr
   return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// The hash that ties usage events to one signed-in account. Deleting the account removes the rows with this hash,
+// so no event outlives the account. The account ID itself is never stored. USAGE_SALT must not change once events exist.
+export function accountUsageHash(salt: string | undefined, userId: string): Promise<string | null> {
+  return playerHash(salt, `account:${userId}`);
+}
+
+// The hash for a guest, from the guest's seat id. Guests have no account, so their events stay until the retention rule.
+export function guestUsageHash(salt: string | undefined, seat: string): Promise<string | null> {
+  return playerHash(salt, `seat:${seat}`);
+}
+
 export interface UsageRecord {
   event: UsageEvent;
   roomCode?: string | null;
