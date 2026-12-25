@@ -1,8 +1,10 @@
 # Pingo progress
 
-Last updated: 12 Dec 2026 (health check and dependency clean-up, see below)
+Last updated: 25 Dec 2026 (design token fixes, deployed; see the last section)
 
 ## Live (pingoapp.me)
+- Live now (25 Dec 2026): release `9eba502` from main, deployed by a manual run of the deploy workflow. `/api/health` reports
+  `d1` and `room` ok.
 - Web: Cloudflare Pages project `pingo-web`, production branch `production`.
 - Server: Worker `pingo-server` with the `Room` Durable Object and D1 `pingo-db`. Routes `pingoapp.me/api/*` and `/ws/*` go to the Worker.
 - Google sign-in is configured (client ID and secret set as Worker secrets; `PUBLIC_ORIGIN` = https://pingoapp.me).
@@ -188,22 +190,23 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
 
 ## Session: design token fixes (25 Dec 2026)
 
-- **Branch:** `design/tokens-v1-apply`, five commits from main `5e40272`. Not pushed, not merged, not deployed.
-  The plan and approved values are in `pd-work/pingo/plan.md` and `pd-work/pingo/tokens.json` (untracked, local only).
+- **Merged and live:** PR #247 (`df218ca`), #248 (`db2663b`) and #249 (`729479f`), plus #250 (a fix to the plan's deploy line).
+  Deployed on 25 Dec 2026 as release `9eba502`. The plan and approved values are in `pd-work/pingo/plan.md` and
+  `pd-work/pingo/tokens.json`.
 - **Applied:** darker light-mode team fills for teams 1, 8 and 10 (#9A6A12, #A16207, #0369A1) and a per-team avatar ink
   (`--color-on-team-N`, set through `lib/avatar-style.ts`); `.hint` and `.role` text use `--color-accent-text`; default buttons get a
   2px border-strong edge (a `:where()` rule, so component borders and selected states still win); the reveal card's dashed border is
   visible; the danger button is 48px; tags, chips, field labels, hints and errors are 14px.
 - **Already on main:** the Arabic line heights (F7). **Not applied:** the new semantic roles (F9, no screen uses them), padding 24 (F10)
   and the dark-mode shadow edge (F11). Both still need an owner decision.
-- **Checks:** design check, web type check, web unit tests (134), browser suite (41 of 41). Before and after screenshots of the TV lobby
-  and phone lobby with ten worst-case names, light and dark. Every avatar ink reaches 4.5:1 on its fill, in both modes.
-- **Owner review needed before merge:** the team colours and the button edge change how every game looks.
-- **Fixed in the follow-up branch `fix/initials-and-name-direction`:** avatar initials kept only the first code point, so an emoji
+- **Checks:** design check, web type check, web unit tests (190 after all three PRs), browser suite (41 of 41), CI on each PR.
+  Before and after screenshots of the TV lobby and phone lobby with ten worst-case names, light and dark. Every avatar ink reaches
+  4.5:1 on its fill, in both modes. The owner approved the new look by merging.
+- **#248:** avatar initials kept only the first code point, so an emoji
   such as 👩‍💻 showed half a picture (now `lib/initial.ts`). A name in the other script lost its order when it ended in punctuation
   ("Jo :)" in an Arabic sentence showed as "): Jo"); `fmt()` now isolates such names. An Arabic name in an English sentence with
   no punctuation at its edges was always fine.
-- **Fixed in the follow-up branch `fix/team-name-text-colour`:** six games (Seen Jeem, Board quiz, The Scale, Five right, Fill the
+- **#249:** six games (Seen Jeem, Board quiz, The Scale, Five right, Fill the
   list, and the shared score chip) coloured team names with the team fill, which was 3.01 to 4.42:1 on the page for seven teams in
   light mode. Text now uses `--color-team-N-text` through `lib/team-colour.ts` (4.52:1 or more for all ten). Fill the list's claimed
   slots use the per-team ink on their fill. Dark mode does not change.
