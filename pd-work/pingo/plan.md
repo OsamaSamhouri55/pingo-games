@@ -72,7 +72,7 @@ Acceptance: `break-ui` pass on Arabic names with long words (see section 6).
 
 ## 7. Release
 - Open one PR per phase, or one PR with a commit per fix. Describe the screenshot pairs in the PR body.
-- Deploy: the web app goes to Cloudflare Pages on merge (production branch). No server change is needed, so the Worker is not redeployed.
+- Deploy: manual only. A merge does not deploy. After merge the owner runs Actions → deploy → Run workflow. No server change is needed.
 - Update `docs/PROGRESS.md` at the end of the session.
 - Rollback: revert the PR commit. `tokens.css` is generated, so reverting `design-tokens.json` and regenerating restores the old values.
 
