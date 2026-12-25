@@ -123,6 +123,7 @@
   },
   "shadow": {
     "hard": "0 4px 0 #1C1C1C",
+    "hardDark": "0 4px 0 #4A4A4A",
     "soft": "0 6px 18px rgba(28,28,28,.12)"
   },
   "pattern": {

@@ -138,6 +138,7 @@
   --color-team-8-text: #FDE047;
   --color-team-9-text: #FCA5A5;
   --color-team-10-text: #7DD3FC;
+    --shadow-hard: 0 4px 0 #4A4A4A;
   }
 }
 :root[data-theme="dark"] {
@@ -193,6 +194,7 @@
   --color-team-8-text: #FDE047;
   --color-team-9-text: #FCA5A5;
   --color-team-10-text: #7DD3FC;
+  --shadow-hard: 0 4px 0 #4A4A4A;
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

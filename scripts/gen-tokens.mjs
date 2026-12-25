@@ -19,6 +19,7 @@ const TEAM_DARK = ["#E7B65A", "#93C5FD", "#86EFAC", "#F9A8D4", "#C4B5FD", "#FDBA
 // Initials on each team fill: the ink that passes 4.5:1 on that team's colour.
 const ON_TEAM_LIGHT = ["#FFFFFF", "#1C1C1C", "#1C1C1C", "#FFFFFF", "#FFFFFF", "#1C1C1C", "#1C1C1C", "#FFFFFF", "#FFFFFF", "#FFFFFF"];
 const ON_TEAM_DARK = Array(10).fill("#1C1C1C");
+// Dark mode sets its own --shadow-hard (shadow.hardDark, the dark border grey): the light one is the dark page colour and vanished (F11).
 const ON_ACCENT = "#1C1C1C";
 const PAPER = "#FFFFFF";
 
@@ -71,6 +72,7 @@ ${vars("dark").map((l) => "  " + l.trimStart()).join("\n")}
 ${teams(TEAM_DARK).map((l) => "  " + l.trimStart()).join("\n")}
 ${onTeam(ON_TEAM_DARK).map((l) => "  " + l.trimStart()).join("\n")}
 ${teamText(TEAM_DARK).map((l) => "  " + l.trimStart()).join("\n")}
+    --shadow-hard: ${tokens.shadow.hardDark};
   }
 }
 :root[data-theme="dark"] {
@@ -78,6 +80,7 @@ ${vars("dark").map((l) => "  " + l.trimStart()).join("\n")}
 ${teams(TEAM_DARK).map((l) => "  " + l.trimStart()).join("\n")}
 ${onTeam(ON_TEAM_DARK).map((l) => "  " + l.trimStart()).join("\n")}
 ${teamText(TEAM_DARK).map((l) => "  " + l.trimStart()).join("\n")}
+  --shadow-hard: ${tokens.shadow.hardDark};
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
