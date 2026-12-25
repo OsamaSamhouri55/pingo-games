@@ -23,7 +23,7 @@ Approved values: `pd-work/pingo/tokens.json`. Component notes: `pd-work/pingo/co
 | F7 | Arabic leading below 1.5 (body) and no Arabic overrides | no `:lang(ar)` rules | `:lang(ar)` line-heights and no letter-spacing | yes |
 | F8 | Text under 14 px (caption minimum) | `.tag` 13 px and others (inventory needed) | raise to 14 px; inventory every font-size under 14 | yes |
 | F9 | Missing semantic roles (warning, info, secondary, containers, outline) | not in code | add tokens; no screen needs them yet | yes |
-| F10 | Card padding 20 px and button padding 22 px off the 4-pt grid | `.card`, `button` | 24 px | proposed in components.md; confirm |
+| F10 | Card padding 20 px (on the 4-pt grid, but no token) and button padding 22 px (off the grid) | `.card`, `button` | 24 px | yes: both use `--space-5` (decided 26 Dec 2026) |
 | F11 | Dark hard shadow invisible on dark surfaces | `--shadow-hard` | dark-mode edge token | yes: `#4A4A4A`, the dark border grey (decided 25 Dec 2026) |
 
 ## 2. Phase A: token source (one commit)
@@ -51,7 +51,7 @@ Acceptance: `pnpm test` passes, including the new contrast test.
 - **C2 (F4):** default button gets `border: 2px solid var(--color-border-strong)`. Check that ghost and primary still look distinct.
 - **C3 (F5):** `.reveal` dashed border → `var(--color-outline)`.
 - **C4 (F6):** `button.danger` min-height 48 px. Check the layout where it sits in a row.
-- **C5 (F10):** `.card` padding 24 px; `button` padding-x 24 px.
+- **C5 (F10):** `.card` padding 24 px; `button` padding-x 24 px. Both use `var(--space-5)`.
 
 Acceptance per commit: screenshots before and after for the screens that use the element (see section 6).
 
@@ -85,6 +85,7 @@ Acceptance: `break-ui` pass on Arabic names with long words (see section 6).
 2. **F3, team colours:** approved; merged in #247 and live since 25 Dec 2026.
 3. **F4, default button border:** approved (the 2 px edge); merged in #247 and live since 25 Dec 2026.
 4. **Flutter and Figma exports:** dropped (25 Dec 2026). The React app does not use them.
+5. **F10, card and button padding:** decided 26 Dec 2026: 24 px (`--space-5`) for both. 16 px looked cramped on phones, and a width-based value would have used 16 on the smallest phones. Cards lose 8 px of text width at 320 px. At 24 px, the seat sheet's Kick button wrapped to two lines for a 20-character name at 320 and 360 px, so the sheet keeps 16 px (`--space-4`). With that, no seat-sheet label wraps more than before in English or Arabic at 320 or 360 px, and "Swap seat with Wiśniewska-Kowalczyk" at 320 px drops from three lines to two.
 
 ## 10. Order and effort (rough)
 | Phase | What | Blocks |
