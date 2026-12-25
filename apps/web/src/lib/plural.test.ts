@@ -48,7 +48,8 @@ describe("numerals (A11Y-025)", () => {
     expect(fmt("{n} of {max} players", { n: 3, max: 4 })).toBe("3 of 4 players");
   });
   it("names are not converted", () => {
-    expect(fmt("{name} كسب البطاقة", { name: "a11y_38250" })).toBe("a11y_38250 كسب البطاقة");
+    // The Latin name keeps its Western digits. It is also isolated (U+2068 … U+2069), since it is in an Arabic sentence.
+    expect(fmt("{name} كسب البطاقة", { name: "a11y_38250" })).toBe("\u2068a11y_38250\u2069 كسب البطاقة");
   });
   it("the Arabic table has no ASCII digits outside placeholders", () => {
     const bad: string[] = [];
