@@ -1,7 +1,7 @@
 // SEC-013 and the owner's consent decision: no event is sent unless the player accepts; a decline sends nothing.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const hoisted = vi.hoisted(() => ({ init: vi.fn(), track: vi.fn(), setUserId: vi.fn(), setUserProperties: vi.fn() }));
+const hoisted = vi.hoisted(() => ({ init: vi.fn(), track: vi.fn(), setUserId: vi.fn(), setUserProperties: vi.fn(), add: vi.fn() }));
 // A stand-in for the SDK's Identify class: records the properties set on it.
 class FakeIdentify {
   props: Record<string, unknown> = {};
@@ -9,6 +9,7 @@ class FakeIdentify {
 }
 vi.mock("@amplitude/analytics-browser", () => ({
   init: hoisted.init, track: hoisted.track, setUserId: hoisted.setUserId, Identify: FakeIdentify, identify: hoisted.setUserProperties,
+  add: hoisted.add,
 }));
 
 // The test runs without a browser: a small in-memory localStorage stands in for the real one.
@@ -37,6 +38,7 @@ beforeEach(() => {
   hoisted.track.mockClear();
   hoisted.setUserId.mockClear();
   hoisted.setUserProperties.mockClear();
+  hoisted.add.mockClear();
 });
 
 describe("analytics consent", () => {
@@ -131,5 +133,54 @@ describe("page URLs are not sent (OPS-030)", () => {
     const src = readFileSync(fileURLToPath(new URL("./analytics.ts", import.meta.url)), "utf8");
     expect(src).toMatch(/pageUrlEnrichment: false/);
     expect(src).not.toMatch(/pageUrlEnrichment: true/);
+  });
+
+  // Page views, web vitals, clicks and network requests still carry the address and the page title, which hold the
+  // room code on /join/CODE and /host/CODE, and the room check request is /api/rooms/CODE.
+  it("every event passes through a room-code filter that is added before the SDK starts", async () => {
+    vi.resetModules();
+    store.set("pingo.analytics", "yes");
+    const fresh = await import("./analytics");
+    fresh.setupAnalytics("KEY");
+    interact();
+    await settle();
+    expect(hoisted.add).toHaveBeenCalledTimes(1);
+    const plugin = hoisted.add.mock.calls[0][0] as { type: string; execute: (e: unknown) => Promise<unknown> };
+    expect(plugin.type).toBe("enrichment");
+    expect(hoisted.add.mock.invocationCallOrder[0]).toBeLessThan(hoisted.init.mock.invocationCallOrder[0]);
+    const event = { event_type: "[Amplitude] Network Request", event_properties: { "[Amplitude] URL": "https://pingoapp.me/api/rooms/WXYZ" } };
+    expect(JSON.stringify(await plugin.execute(event))).not.toContain("WXYZ");
+  });
+
+  it("removes the room code from page addresses, paths, titles and request URLs", async () => {
+    const { withoutRoomCodes } = await import("./analytics");
+    const pageView = {
+      event_type: "[Amplitude] Page Viewed",
+      event_properties: {
+        "[Amplitude] Page Location": "https://pingoapp.me/join/ABCD?via=code",
+        "[Amplitude] Page Path": "/join/ABCD",
+        "[Amplitude] Page URL": "https://pingoapp.me/join/ABCD",
+        "[Amplitude] Page Title": "Pingo · ABCD",
+        "[Amplitude] Main Thread Block Script URLs": ["https://pingoapp.me/join/ABCD#x"],
+      },
+    };
+    const clean = withoutRoomCodes(pageView, "/join/ABCD");
+    expect(JSON.stringify(clean)).not.toContain("ABCD");
+    expect(clean.event_properties["[Amplitude] Page Path"]).toBe("/join/[code]");
+    expect(clean.event_properties["[Amplitude] Page Location"]).toBe("https://pingoapp.me/join/[code]?via=code");
+    expect(clean.event_properties["[Amplitude] Page Title"]).toBe("Pingo · [code]");
+
+    const host = withoutRoomCodes({ event_properties: { "[Amplitude] Page Path": "/host/QRST", "[Amplitude] URL": "wss://pingoapp.me/api/ws/QRST" } }, "/host/QRST");
+    expect(JSON.stringify(host)).not.toContain("QRST");
+    // The room check runs on /join, before the address holds the code.
+    const check = withoutRoomCodes({ event_properties: { "[Amplitude] URL": "https://pingoapp.me/api/rooms/WXYZ" } }, "/join");
+    expect(check.event_properties["[Amplitude] URL"]).toBe("https://pingoapp.me/api/rooms/[code]");
+  });
+
+  it("leaves addresses and text without a room code as they are", async () => {
+    const { withoutRoomCodes } = await import("./analytics");
+    const props = { "[Amplitude] Page Path": "/join", "[Amplitude] Page Title": "Join a room · Pingo", "[Amplitude] Element Text": "Start a new room", count: 3 };
+    expect(withoutRoomCodes({ event_properties: props }, "/join").event_properties).toEqual(props);
+    expect(withoutRoomCodes({ event_properties: { "[Amplitude] Page Path": "/privacy" } }, "/privacy").event_properties["[Amplitude] Page Path"]).toBe("/privacy");
   });
 });
