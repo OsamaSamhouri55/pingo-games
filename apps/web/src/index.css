@@ -33,7 +33,7 @@ button.primary { background: var(--color-primary); color: var(--color-on-primary
 button.ghost { background: var(--color-surface); color: var(--color-text); border: 2px solid var(--color-border-strong); box-shadow: var(--shadow-hard); }
 /* Default buttons only. :where() keeps this at element weight so every component's own border wins. */
 button:where(:not(.primary, .ghost, .danger)) { border: 2px solid var(--color-border-strong); }
-button.danger { background: transparent; color: var(--danger); border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-surface)); min-height: 44px; font-size: 16px; }
+button.danger { background: transparent; color: var(--danger); border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-surface)); min-height: 48px; font-size: 16px; }
 button:disabled { opacity: 0.5; }
 input {
   width: 100%; min-height: 56px; padding: 0 16px; border-radius: var(--radius-md);
