@@ -9,7 +9,7 @@ Stack: React + Vite + Tailwind, with shadcn/ui as the target mapping. The app ha
 - **Anatomy:** container, label. No icon slot in use today.
 - **Variants:** `default` (surface fill), `primary` (primary fill, hard shadow), `ghost` (surface fill, 2 px strong border, hard shadow), `danger` (transparent, danger text, 1 px tinted border).
 - **Sizes:** md 56 px high (captured). `danger` is 44 px, which is below the 48 px rule in CLAUDE.md. **Proposed:** raise to 48.
-- **Tokens:** radius `md` 12, padding-x 22 (off-scale: not in the 4-pt scale, Proposed 24), label 18 px / 700, colours from `primary` / `on-primary` / `surface` / `outline` / `error`.
+- **Tokens:** radius `md` 12, padding-x 24 (`--space-5`; was 22, off the 4-pt grid), label 18 px / 700, colours from `primary` / `on-primary` / `surface` / `outline` / `error`.
 - **States:** default, pressed (scale 0.97), disabled (opacity `disabled` 0.5), focus-visible (browser ring; no explicit style, **Proposed:** 3 px `focus-ring` outline, 2 px offset).
 - **Issue:** the `default` variant is white on a white card in light mode, so its edge is invisible (1.0:1). **Proposed:** add a 2 px `border` (or `outline`) to the default variant.
 - **Behaviour:** native `<button>`; the label is the accessible name. `aria-pressed` on toggles (chips).
@@ -43,7 +43,7 @@ Stack: React + Vite + Tailwind, with shadcn/ui as the target mapping. The app ha
 
 ## 5. Card
 - **Anatomy:** surface, 2 px `border`, content block.
-- **Tokens:** radius `lg` 16, padding 20 (off-scale **Proposed:** 24 on-grid), background `surface`.
+- **Tokens:** radius `lg` 16, padding 24 (`--space-5`; was 20, on the 4-pt grid but with no token), background `surface`.
 - **States:** default. Interactive cards (`role-card`, `og-card`, `picker-card`) need a focus-visible ring, which they already have.
 - **Issue:** the `reveal` card's dashed border uses `surface-2`, which is white on white in light mode. It cannot be seen (1.0:1). **Proposed:** `outline` (5.9:1 on white) for the dashed border.
 - **shadcn:** `Card`, `CardContent`.
