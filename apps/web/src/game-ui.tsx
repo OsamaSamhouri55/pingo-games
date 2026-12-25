@@ -4,6 +4,7 @@ import { num, useCountdown } from "./ui";
 import { PingoHost, type PingoState } from "./pingo-host";
 import { avatarStyle } from "./lib/avatar-style";
 import { initial } from "./lib/initial";
+import { teamText } from "./lib/team-colour";
 
 // Shared pieces for game screens (designs: mafia-final-v2, dakheel): phase chip and timer, avatars,
 // player rows to choose from, and full-screen Pingo states.
@@ -78,7 +79,7 @@ export function TeamScoreChip({ name, colour, score, active, onAdjust, t, childr
 }) {
   return (
     <div className={`score-chip ${active ? "active" : ""}`} style={{ borderColor: colour }}>
-      <span className="score-name" style={{ color: colour }}>{name}</span>
+      <span className="score-name" style={{ color: teamText(colour) }}>{name}</span>
       {onAdjust ? (
         <span className="qb-score">
           <button className="qb-adj" aria-label={`${t.qbMinus} · ${name}`} onClick={() => onAdjust(-100)}>−</button>

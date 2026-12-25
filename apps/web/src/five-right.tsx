@@ -3,6 +3,7 @@ import type { FiveHostView, FivePlayerView } from "@pingo/game-five-right";
 import type { STRINGS } from "./lib/i18n";
 import { fmt, useCountdown, showTeam, num } from "./ui";
 import { PhaseBar } from "./game-ui";
+import { teamText } from "./lib/team-colour";
 
 // خمسة صح (five right): teams type answers to the prompt; each new correct answer scores a point.
 
@@ -39,7 +40,7 @@ export function FiveRightTable({ view: v, t, send }: { view: FiveHostView; t: St
       ) : null}
       <div className="stack">
         {v.teams.map((tm) => (
-          <div key={tm.id} className="card-row"><span className="name" style={{ color: COLOURS[tm.colour] }}>{showTeam(tm.name, t)}</span><span className="stepper-value">{num(tm.score, t)}</span></div>
+          <div key={tm.id} className="card-row"><span className="name" style={{ color: teamText(COLOURS[tm.colour]) }}>{showTeam(tm.name, t)}</span><span className="stepper-value">{num(tm.score, t)}</span></div>
         ))}
       </div>
       <div className="row-gap">
