@@ -397,7 +397,7 @@ button.waiting { width: 100%; }
 .seat-sheet h3:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 /* The code box for the next digit is outlined while the hidden input has focus (A11Y-005). */
 .code-box.current { outline: 3px solid var(--color-focus); outline-offset: 3px; }
-.seat-sheet { position: sticky; bottom: 12px; display: grid; gap: 10px; border: 2px solid var(--color-text); box-shadow: var(--shadow-hard); }
+.seat-sheet { position: sticky; bottom: 12px; display: grid; gap: 10px; padding: var(--space-4); border: 2px solid var(--color-text); box-shadow: var(--shadow-hard); }
 .seat-sheet h3 { margin: 0; font-size: 20px; font-weight: 800; }
 
 /* Setup forms (design: setups): bordered setting rows, round steppers, switches, segments, notes */

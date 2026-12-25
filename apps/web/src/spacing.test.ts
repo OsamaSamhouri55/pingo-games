@@ -23,4 +23,10 @@ describe("card and button padding come from the spacing scale (F10)", () => {
   it("button pads its sides with --space-5", () => {
     expect(baseRule("button")).toMatch(/(?:^|[;\s])padding:\s*0 var\(--space-5\)\s*;/);
   });
+  // The seat sheet is a card of full-width buttons that carry a player's name ("Kick <name>"). With 24 px card
+  // padding a 20-character name wrapped to two lines on a 320 or 360 px phone, so the sheet keeps 16 px.
+  it(".seat-sheet pads with --space-4, after the .card rule so it wins", () => {
+    expect(baseRule(".seat-sheet")).toMatch(/(?:^|[;\s])padding:\s*var\(--space-4\)\s*;/);
+    expect(css.indexOf(".seat-sheet {")).toBeGreaterThan(css.indexOf(".card {"));
+  });
 });

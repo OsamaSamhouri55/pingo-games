@@ -85,7 +85,7 @@ Acceptance: `break-ui` pass on Arabic names with long words (see section 6).
 2. **F3, team colours:** approved; merged in #247 and live since 25 Dec 2026.
 3. **F4, default button border:** approved (the 2 px edge); merged in #247 and live since 25 Dec 2026.
 4. **Flutter and Figma exports:** dropped (25 Dec 2026). The React app does not use them.
-5. **F10, card and button padding:** decided 26 Dec 2026: 24 px (`--space-5`) for both. 16 px looked cramped on phones, and a width-based value would have used 16 on the smallest phones. Cards lose 8 px of text width at 320 px. Known effect: in the seat sheet, the Kick button for a 20-character name wraps to two lines at 320 px (Arabic name) and 360 px (Latin name). The fix on offer is `.seat-sheet { padding: var(--space-4); }`.
+5. **F10, card and button padding:** decided 26 Dec 2026: 24 px (`--space-5`) for both. 16 px looked cramped on phones, and a width-based value would have used 16 on the smallest phones. Cards lose 8 px of text width at 320 px. At 24 px, the seat sheet's Kick button wrapped to two lines for a 20-character name at 320 and 360 px, so the sheet keeps 16 px (`--space-4`). With that, no seat-sheet label wraps more than before in English or Arabic at 320 or 360 px, and "Swap seat with Wiśniewska-Kowalczyk" at 320 px drops from three lines to two.
 
 ## 10. Order and effort (rough)
 | Phase | What | Blocks |
