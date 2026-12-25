@@ -1,10 +1,10 @@
 # Pingo progress
 
-Last updated: 25 Dec 2026 (design token fixes deployed; dark-mode shadow edge merged, not yet deployed; see the last section)
+Last updated: 25 Dec 2026 (design token fixes and the dark-mode shadow edge, deployed; see the last section)
 
 ## Live (pingoapp.me)
-- Live now (25 Dec 2026): release `9eba502` from main, deployed by a manual run of the deploy workflow. `/api/health` reports
-  `d1` and `room` ok.
+- Live now (25 Dec 2026): release `7a7ce95` from main, deployed by a manual run of the deploy workflow (run 51841356988).
+  `/api/health` reports `d1` and `room` ok.
 - Web: Cloudflare Pages project `pingo-web`, production branch `production`.
 - Server: Worker `pingo-server` with the `Room` Durable Object and D1 `pingo-db`. Routes `pingoapp.me/api/*` and `/ws/*` go to the Worker.
 - Google sign-in is configured (client ID and secret set as Worker secrets; `PUBLIC_ORIGIN` = https://pingoapp.me).
@@ -220,7 +220,8 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
   `tests/browser/*.spec 2.mjs`) were deleted. Each was identical to its original, an empty folder, an older version already in git,
   or stale output. They may come back if a sync tool covers this folder. The merged PR branches (#247 to #254) were deleted on
   GitHub, and the scratch worktrees were removed.
-- **Dark-mode shadow edge (F11), merged 25 Dec 2026, not yet deployed:** #256 (`8eb4f28`). The hard shadow under buttons used the
+- **Dark-mode shadow edge (F11), merged and live 25 Dec 2026:** #256 (`8eb4f28`), deployed as release `7a7ce95`. The hard shadow under buttons used the
   dark page colour, so in dark mode it disappeared. Dark mode now sets its own `--shadow-hard`, `0 4px 0 #4A4A4A`
   (`shadow.hardDark`, the dark border grey): 1.92:1 on the page and 1.62:1 on a card. Light mode is unchanged. A contrast test
-  keeps it at 1.5:1 or more. Checks: web unit tests 191, browser suite 41 of 41, CI. To ship it, run the deploy workflow by hand.
+  keeps it at 1.5:1 or more. Checks: web unit tests 191, browser suite 41 of 41, CI. The live stylesheet
+  has the light value once and the dark value in both dark blocks.
