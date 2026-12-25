@@ -2,6 +2,7 @@ import { jsonError } from "./errors";
 import { MAX_NAME } from "@pingo/shared";
 import { ADMIN_PIN_GLOBAL_LIMIT, ADMIN_PIN_LIMIT, clearFailures, isLocked, lockSince, reserveAttempt, resetLock, SIGN_IN, SIGN_IN_USERNAME, SIGN_UP_PER_ADDRESS } from "./login-limiter";
 import { PBKDF2_ITERATIONS, clearCookie, hashPassword, hashToken, newSessionToken, normaliseUsername, sessionCookie, SESSION_DAYS, tokenFromCookie, validPassword, validUsername, verifyPassword } from "./auth";
+import { accountUsageHash } from "./usage-events";
 
 // Account routes: /api/auth/*. Passwords are hashed; sessions are HTTP-only cookies whose tokens are stored hashed.
 
@@ -10,7 +11,7 @@ const ADMIN_PIN_MIN_LENGTH = 10;
 // SEC-021: the key that counts wrong owner PINs from every address together.
 const ADMIN_ALL_KEY = "adm:all";
 
-export interface AccountEnv { DB: D1Database; LIMITER: DurableObjectNamespace; SIGNUP_PER_ADDRESS_PER_HOUR?: string; ROOM?: DurableObjectNamespace; ADMIN_PIN?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string }
+export interface AccountEnv { DB: D1Database; LIMITER: DurableObjectNamespace; SIGNUP_PER_ADDRESS_PER_HOUR?: string; ROOM?: DurableObjectNamespace; ADMIN_PIN?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; PUBLIC_ORIGIN?: string; USAGE_SALT?: string }
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
@@ -267,7 +268,10 @@ export async function deleteAccount(env: AccountEnv, userId: string, username: s
   // OPS-034: the whole deletion is one batch (one transaction on D1), so a failure leaves the account and its history as
   // they were. The rooms are told only after the batch succeeds. The room list is read first, because the batch removes it.
   const rooms = await env.DB.prepare("SELECT room_code AS code FROM room_members WHERE user_id = ?").bind(userId).all<{ code: string }>();
+  // Usage events for this account go in the same batch, so they are removed with the account or not at all.
+  const usageHash = await accountUsageHash(env.USAGE_SALT, userId);
   await env.DB.batch([
+    ...(usageHash ? [env.DB.prepare("DELETE FROM usage_events WHERE player_hash = ?").bind(usageHash)] : []),
     // One statement rewrites every finished game the account played in (PERF-018: a loop of two queries per game went past
     // the Workers free limit of 50 subrequests for heavy accounts). Each player entry keeps its name; only the account's
     // userId becomes null, and players_json is rewritten to match, so an older Worker still reads the same history after a
