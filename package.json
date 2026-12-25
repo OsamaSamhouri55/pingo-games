@@ -1,6 +1,7 @@
 {
   "name": "pingo",
   "private": true,
+  "packageManager": "pnpm@10.34.9",
   "scripts": {
     "dev:server": "pnpm --filter @pingo/server dev",
     "dev:web": "pnpm --filter @pingo/web dev",
