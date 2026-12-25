@@ -113,12 +113,18 @@ export const num = (n: number | string | undefined, t?: { appName: string }) => 
 // A date shown on screen (A11Y-025): the Gregorian calendar, with Arabic-Indic digits on Arabic pages and Western digits otherwise.
 export const dateText = (ms: number, lang: "ar" | "en") =>
   new Intl.DateTimeFormat(lang, { calendar: "gregory", numberingSystem: lang === "ar" ? "arab" : "latn", dateStyle: "medium" }).format(ms);
+// A filled-in value with letters in the other direction from its sentence is isolated (U+2068 … U+2069, the plain-text
+// form of <bdi>), so a name keeps its own punctuation: "Jo :)" in an Arabic sentence would otherwise show as "): Jo".
+// Values in the sentence's own direction stay as they are.
+const RTL_LETTER = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+const LTR_LETTER = /(?![\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF])\p{L}/u;
+const isolate = (v: string, rtl: boolean) => ((rtl ? LTR_LETTER : RTL_LETTER).test(v) ? `\u2068${v}\u2069` : v);
 export const fmt = (s: string, vars: Record<string, string | number>) => {
   const arabic = /[\u0600-\u06FF]/.test(s);
   const template = arabic ? s.replace(/(\{\w+\})|[0-9]/g, (m, placeholder) => (placeholder ? placeholder : AR_DIGITS[Number(m)])) : s;
   return template.replace(/\{(\w+)\}/g, (_, k: string) => {
     const v = vars[k] ?? "";
-    return arabic && (typeof v === "number" || /^[0-9]+$/.test(String(v))) ? arabicDigits(String(v)) : String(v);
+    return arabic && (typeof v === "number" || /^[0-9]+$/.test(String(v))) ? arabicDigits(String(v)) : isolate(String(v), arabic);
   });
 };
 

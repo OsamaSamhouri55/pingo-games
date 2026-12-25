@@ -199,6 +199,9 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
 - **Checks:** design check, web type check, web unit tests (134), browser suite (41 of 41). Before and after screenshots of the TV lobby
   and phone lobby with ten worst-case names, light and dark. Every avatar ink reaches 4.5:1 on its fill, in both modes.
 - **Owner review needed before merge:** the team colours and the button edge change how every game looks.
-- **Found on main, not fixed:** avatar initials split emoji sequences (`[...name][0]`); a name ending a sentence in a mixed-direction
-  line puts the "!" on the wrong side (needs `<bdi>`); several games colour team names with the fill colour instead of
-  `--color-team-N-text`, so teams 2 to 7 stay below 4.5:1 as text on white.
+- **Fixed in the follow-up branch `fix/initials-and-name-direction`:** avatar initials kept only the first code point, so an emoji
+  such as 👩‍💻 showed half a picture (now `lib/initial.ts`). A name in the other script lost its order when it ended in punctuation
+  ("Jo :)" in an Arabic sentence showed as "): Jo"); `fmt()` now isolates such names. An Arabic name in an English sentence with
+  no punctuation at its edges was always fine.
+- **Found on main, not fixed:** several games colour team names with the fill colour instead of `--color-team-N-text`, so teams
+  2 to 7 stay below 4.5:1 as text on white.

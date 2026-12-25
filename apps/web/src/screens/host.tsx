@@ -17,6 +17,7 @@ import { isSoundOn, setSoundOn, unlockSound } from "../pingo-host/sound";
 import "../styles/host-lobby.css";
 import { standings } from "../results";
 import { avatarStyle } from "../lib/avatar-style";
+import { initial } from "../lib/initial";
 
 // Switches light and dark. Shows the mode it will switch to.
 // Share the join link: the system share sheet when there is one, otherwise copy it to the clipboard.
@@ -43,7 +44,7 @@ export function PlayerList({ lobby, t, meId, canKick, onKick }: {
     <div>
       {lobby.players.map((p) => (
         <div key={p.playerId} className={`player ${p.connected ? "" : "offline"}`}>
-          <span className="avatar" style={avatarStyle(COLOURS[p.seat % COLOURS.length])}>{[...p.name][0]}</span>
+          <span className="avatar" style={avatarStyle(COLOURS[p.seat % COLOURS.length])}>{initial(p.name)}</span>
           <span className="name">{p.name}</span>
           {p.playerId === meId && <span className="tag">{t.you}</span>}
           {!p.connected && <span className="tag">{t.offline}</span>}
@@ -244,7 +245,7 @@ export function HostScreen({ code, t, lang, toggle }: { code: string; t: Strings
         {players.length === 0 && <p className="muted">{t.noPlayers}</p>}
         {players.map((p) => (
           <div key={p.playerId} className={`tv-player ${p.connected ? "" : "offline"}`}>
-            <span className="avatar" style={avatarStyle(COLOURS[p.seat % COLOURS.length])}>{[...p.name][0]}</span>
+            <span className="avatar" style={avatarStyle(COLOURS[p.seat % COLOURS.length])}>{initial(p.name)}</span>
             <span className="name">{p.name}</span>
             {p.playerId === lobby?.hostId && <span className="tag">{t.hostBadge}</span>}
             {!p.connected && <span className="tag">{t.offline}</span>}
