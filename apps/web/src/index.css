@@ -95,12 +95,12 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .timer { font-size: clamp(64px, 10vw, 140px); font-weight: 800; margin: 6px 0; font-variant-numeric: tabular-nums; direction: ltr; }
 .small-timer { font-size: 48px; }
 .big { font-size: clamp(24px, 3vw, 40px); margin: 0; }
-.hint { color: var(--accent); }
+.hint { color: var(--color-accent-text); }
 .tag-mafia { background: color-mix(in srgb, var(--color-primary) 28%, var(--color-surface)); color: var(--color-primary); }
 .reveal { width: 100%; min-height: 200px; border-radius: var(--radius); background: var(--surface); border: 2px dashed var(--surface-2); font-size: 22px; }
 .reveal.open { border-style: solid; border-color: var(--accent); }
 .reveal-body { display: grid; gap: 10px; justify-items: center; padding: 18px 6px; }
-.role { font-size: 40px; font-weight: 800; color: var(--accent); }
+.role { font-size: 40px; font-weight: 800; color: var(--color-accent-text); }
 .role-mafia { color: var(--color-primary); }
 .team { font-size: 18px; }
 .small { font-size: 14px; }
