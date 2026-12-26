@@ -20,8 +20,11 @@ describe("card and button padding come from the spacing scale (F10)", () => {
   it(".card pads with --space-5 on every side", () => {
     expect(baseRule(".card")).toMatch(/(?:^|[;\s])padding:\s*var\(--space-5\)\s*;/);
   });
-  it("button pads its sides with --space-5", () => {
-    expect(baseRule("button")).toMatch(/(?:^|[;\s])padding:\s*0 var\(--space-5\)\s*;/);
+  // A label that wraps to two lines needs room above and below it: 8 px of padding and a 1.3 line height. One line
+  // still sits in the 56 px minimum height.
+  it("button pads its sides with --space-5 and its top and bottom with --space-2", () => {
+    expect(baseRule("button")).toMatch(/(?:^|[;\s])padding:\s*var\(--space-2\) var\(--space-5\)\s*;/);
+    expect(baseRule("button")).toMatch(/(?:^|[;\s])line-height:\s*1\.3\s*;/);
   });
   // The seat sheet is a card of full-width buttons that carry a player's name ("Kick <name>"). With 24 px card
   // padding a 20-character name wrapped to two lines on a 320 or 360 px phone, so the sheet keeps 16 px.

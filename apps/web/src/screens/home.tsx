@@ -27,7 +27,8 @@ export function DeleteData({ t }: { t: Strings }) {
       <label htmlFor="delete-confirm">{t.deleteDataType}</label>
       <input id="delete-confirm" dir="ltr" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
       <p className="error" role="alert">{error}</p>
-      <div className="row-gap">
+      {/* Stacked, full width: side by side, "احذف نهائيًا" wrapped to two lines on a 320 px phone. */}
+      <div className="stack">
         <button className="danger" disabled={typed !== "DELETE"} onClick={remove}>{t.deleteDataConfirm}</button>
         <button className="ghost" onClick={() => { setOpen(false); setTyped(""); }}>{t.deleteDataCancel}</button>
       </div>
