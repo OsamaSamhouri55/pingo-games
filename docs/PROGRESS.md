@@ -1,6 +1,6 @@
 # Pingo progress
 
-Last updated: 26 Dec 2026 (the top bar on phones, deployed as release `f859ae2`; see the last section)
+Last updated: 26 Dec 2026 (the top bar on phones, deployed as release `f859ae2`, and the Who am I test fix; see the last section)
 
 ## Live (pingoapp.me)
 - Live now (26 Dec 2026): release `f859ae2` from main, deployed by a manual run of the deploy workflow (run 51995803172).
@@ -112,9 +112,8 @@ Last updated: 26 Dec 2026 (the top bar on phones, deployed as release `f859ae2`;
 - Browser suite: passed in CI on PR #135 (run 48133551322 and its re-run).
 
 ## Known issues
-- `who-am-i.spec.mjs` fails now and then. It checks that the phone's whole page has no trace of the player's own card, and
-  the card "قطة" matches inside "نقطة" in the Arabic FAQ data that every page head has carried since #267. A re-run passes
-  with a different card. The room page carrying the landing page's description and FAQ data is probably not what #267 meant.
+- Every page head, the room pages included, carries the landing page's Arabic description and FAQ data. That is probably not
+  what #267 meant.
 - Repeat rules are "seen by any logged-in player in the room" (stricter than per-phone tracking).
 - Events already in Amplitude may hold room codes, and players who arrived through a campaign link may have "EMPTY" as their
   first campaign (set-once values can't be corrected). Both stopped when #265 and #266 went live on 26 Dec.
@@ -310,3 +309,8 @@ Recorded at each deploy, so a rollback knows where to go. Latest, 26 Dec 2026 (r
   host window under 800 px gets the phone bar; a name starting with "ع" puts that letter on the account button near the "ع" of
   the language switch; in the Arabic bar at 800 to 900 px a Latin-script name is cut at its start (hovering shows it).
 - **Still needs a real phone:** the bar on iPhone Safari (iOS 15 if one is around) and a cheap Android.
+- **Also merged 26 Dec 2026:** #274 (`7039e03`), tests only. `who-am-i.spec.mjs` had failed now and then: it searched the
+  phone's whole page for the player's own card, and the card "قطة" sits inside "نقطة" in the FAQ data of the page head. Three
+  cards are also a word of a longer card ("مكتبة" in "أمين مكتبة"), which the phone can show as another player's card. A new
+  helper, `pageHasWord` in `tests/browser/helpers.mjs`, searches the page body for whole words; Who am I checks the card boxes
+  exactly, and One Hint's guesser check uses the helper too.
