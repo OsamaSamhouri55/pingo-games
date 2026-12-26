@@ -80,6 +80,13 @@ describe("top bar stylesheet", () => {
     expect(wide).toMatch(/\.status-text \{ position: static/);
   });
 
+  it("the logo goes by the screen's width only in a browser without container queries", () => {
+    const at = css.indexOf("@media (max-width: 340px)");
+    expect(at).toBeGreaterThan(0);
+    expect(css.match(/max-width: 340px/g)).toHaveLength(1);
+    expect(css.slice(0, at)).toMatch(/@supports not \(container-type: inline-size\) \{\s*$/);
+  });
+
   it("the account menu does not animate for people who ask for less motion", () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.account-menu\s*\{\s*animation: none/);
   });
