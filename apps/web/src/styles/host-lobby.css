@@ -2,7 +2,11 @@
 .tv-players-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .tv-players-row .tv-player { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border: 2px solid var(--color-border); border-radius: 999px; background: var(--color-surface); }
 .picker-range { display: block; font-size: 14px; color: var(--color-muted); }
-.tv-players-row .tv-player { width: auto; min-width: 0; flex-direction: row; }
+.tv-players-row .tv-player { width: auto; min-width: 0; max-width: 100%; flex-direction: row; }
+/* A long name wraps inside its chip, so the chip and its Kick button stay on screen. On a narrow screen the name gets a
+   little smaller, so whole words still fit; only a name with no spaces at all breaks inside a word. */
+.tv-players-row .tv-player .name { min-width: 0; overflow-wrap: anywhere; font-size: clamp(18px, 5.6vw, 22px); }
+.tv-players-row .tv-player .avatar, .tv-players-row .tv-player .small-btn { flex: none; }
 
 /* Game settings header (redesign, page 05): a larger cover, the title and the minimum players line. */
 .picker-head { align-items: center; }

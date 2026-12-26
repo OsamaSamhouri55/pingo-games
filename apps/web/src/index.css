@@ -167,7 +167,7 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .fl-slot.missed { background: var(--color-surface); border-color: var(--color-team-4); color: var(--color-team-4-text); }
 .fl-out { opacity: 0.5; }
 .fl-log { display: grid; gap: 6px; font-size: 17px; }
-.small-btn { min-height: 40px; padding: 0 12px; font-size: 15px; }
+.small-btn { min-height: 48px; padding: 0 12px; font-size: 15px; }
 .sj-hint { font-size: clamp(30px, 4vw, 56px); font-weight: 800; letter-spacing: 0.12em; color: var(--color-accent-text); margin: 0; direction: ltr; text-align: center; }
 .sj-clues { margin: 0; padding-inline-start: 26px; font-size: clamp(22px, 2.6vw, 34px); line-height: 1.6; }
 .sj-order { display: grid; gap: 10px; }
@@ -605,14 +605,15 @@ button.waiting { width: 100%; }
 .tv-copy { display: grid; justify-items: start; }
 .tv-sub { margin: 0 0 14px; color: var(--color-muted); font-size: 20px; }
 .tv-copy .tv-url { display: inline-block; margin: 0 0 18px; padding: 8px 14px; border: 2px solid var(--color-border-strong); border-radius: 14px; font-size: 18px; color: var(--color-text); }
-.tv-copy .tv-code-tiles { justify-content: flex-start; margin: 0 0 22px; gap: 12px; }
-.tv-copy .tv-tile { width: 72px; height: 88px; font-size: 46px; border-radius: 16px; border-width: 3px; }
+/* Four tiles of at most 72 px that shrink together in a narrow window, so the code never pushes the page sideways. */
+.tv-copy .tv-code-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 72px)); justify-content: start; margin: 0 0 22px; gap: 12px; }
+.tv-copy .tv-tile { width: auto; height: auto; aspect-ratio: 72 / 88; font-size: min(46px, 12vw); border-radius: 16px; border-width: 3px; }
 .qr-card { margin: 24px 0 0; display: grid; justify-items: center; gap: 10px; padding: 16px; border-radius: 20px; background: var(--color-paper); }
 .qr-card .qr { width: 208px; height: 208px; padding: 0; background: none; border-radius: 0; }
 .qr-card figcaption { color: var(--color-on-accent); font-weight: 800; font-size: 16px; }
 
 /* Share button under the QR code */
-.share-btn { min-height: 44px; height: 44px; padding: 0 18px; border: 2px solid var(--color-border-strong); }
+.share-btn { min-height: 48px; height: 48px; padding: 0 18px; border: 2px solid var(--color-border-strong); }
 .share-note { margin: 0; font-size: 14px; font-weight: 800; color: var(--color-on-accent); }
 
 /* Chosen game in the lobby: cover thumbnail beside the name (brief: lobby game block) */
