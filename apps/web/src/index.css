@@ -103,7 +103,8 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .role-mafia { color: var(--color-primary); }
 .team { font-size: 18px; }
 .small { font-size: 14px; }
-.setup { max-height: none; }
+/* One column as wide as the card: a wide setting row cannot stretch it past the screen. */
+.setup { max-height: none; grid-template-columns: minmax(0, 1fr); }
 .notice { border: 1px solid var(--color-surface); background: var(--color-surface); }
 .choice { display: grid; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--surface-2); }
 /* Collapsible section (house rules): a bordered header row with a chevron that turns when open. Native details, so it
@@ -410,13 +411,19 @@ button.waiting { width: 100%; }
 /* Setup forms (design: setups): bordered setting rows, round steppers, switches, segments, notes */
 .stepper, .choice { border: 2px solid var(--color-control-border); border-radius: var(--radius-md); background: var(--color-surface); padding: 10px 12px; border-bottom-width: 2px; }
 .stepper-label { font-size: 17px; font-weight: 700; }
-.stepper-controls button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; border: 2px solid var(--color-text); background: var(--color-surface); box-shadow: none; font-size: 22px; font-weight: 800; }
+/* In a narrow window the controls drop below the label instead of pushing the row wider than the screen. */
+.stepper { flex-wrap: wrap; }
+.stepper-label { flex: 1 1 12ch; min-width: 0; }
+.stepper-controls, .stepper .switch, .unit-switch { flex: none; margin-inline-start: auto; }
+.stepper-controls button { width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 0; border-radius: 50%; border: 2px solid var(--color-text); background: var(--color-surface); box-shadow: none; font-size: 22px; font-weight: 800; }
 .choice .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .choice .chips button { min-height: 48px; box-shadow: none; }
-.switch { width: 52px; min-width: 52px; height: 30px; min-height: 30px; padding: 0; border-radius: var(--radius-full); border: 2px solid var(--color-border-strong); background: var(--color-border); position: relative; box-shadow: none; }
-.switch.on { background: var(--color-primary); border-color: var(--color-primary); }
-.switch-knob { position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--color-surface); transition: inset-inline-start var(--motion-micro) var(--ease-standard); }
-.switch.on .switch-knob { inset-inline-start: 25px; }
+/* The switch is a 48 px tap target; the 52 × 30 track is drawn inside it. */
+.switch { width: 52px; min-width: 52px; height: 48px; min-height: 48px; padding: 0; border: 0; background: transparent; position: relative; box-shadow: none; }
+.switch::before { content: ""; position: absolute; inset-inline: 0; top: 9px; height: 30px; box-sizing: border-box; border-radius: var(--radius-full); border: 2px solid var(--color-border-strong); background: var(--color-border); }
+.switch.on::before { background: var(--color-primary); border-color: var(--color-primary); }
+.switch-knob { position: absolute; top: 14px; inset-inline-start: 5px; width: 20px; height: 20px; border-radius: 50%; background: var(--color-surface); transition: inset-inline-start var(--motion-micro) var(--ease-standard); }
+.switch.on .switch-knob { inset-inline-start: 27px; }
 .setting-note { margin: 0; padding: 8px 12px; border: 2px dashed var(--color-error); border-radius: var(--radius-md); color: var(--color-error); font-weight: 700; font-size: 14px; text-align: center; }
 
 /* Auction */
@@ -617,21 +624,23 @@ button.waiting { width: 100%; }
 .share-note { margin: 0; font-size: 14px; font-weight: 800; color: var(--color-on-accent); }
 
 /* Chosen game in the lobby: cover thumbnail beside the name (brief: lobby game block) */
-.picker-head { gap: 14px; justify-content: flex-start; }
-.picker-head h3 { flex: 1 1 auto; }
+/* In a narrow window "Change game" moves under the name, so the row never grows wider than the screen. */
+.picker-head { gap: 14px; justify-content: flex-start; flex-wrap: wrap; }
+.picker-head .picker-title { flex: 1 1 10ch; min-width: 0; }
 .picker-thumb { width: 72px; height: 45px; border-radius: 8px; border: 2px solid var(--color-border-strong); flex: none; object-fit: cover; }
 .picker-head .ghost { margin-inline-start: auto; }
 
 /* Host option cards (brief Screen 1) */
 .og { display: grid; gap: 14px; }
 .og-label { font-size: 17px; font-weight: 800; }
-.og-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.og-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 14px; }
 .og-card { position: relative; display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 128px; padding: 14px 10px; border: 2px solid var(--color-border-strong); border-radius: 16px; background: var(--color-surface); color: var(--color-text); text-align: center; box-shadow: none; }
 .og-card.on { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface)); }
 .og-card:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .og-icon { width: 52px; height: 52px; }
-.og-title { font-size: 16px; font-weight: 800; }
-.og-sub { font-size: 14px; color: var(--color-muted); }
+/* An option can be a player's name (the judge choice), and a name may have no spaces. */
+.og-title { font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
+.og-sub { font-size: 14px; color: var(--color-muted); overflow-wrap: anywhere; }
 .og-tick { position: absolute; top: 8px; inset-inline-end: 8px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--color-primary); color: var(--color-on-primary); font-size: 14px; font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .og-card { transition: none; } }
 
@@ -645,8 +654,9 @@ button.waiting { width: 100%; }
 }
 
 /* Stepper extras: a typed value and a seconds / minutes switch */
-.stepper-input { width: 88px; min-height: 44px; text-align: center; font-size: 24px; font-weight: 800; padding: 0 8px; }
-.unit-switch { display: inline-flex; height: 40px; border: 2px solid var(--color-border-strong); border-radius: var(--radius-md); overflow: hidden; margin-top: 8px; }
+.stepper-input { width: 88px; min-height: 48px; text-align: center; font-size: 24px; font-weight: 800; padding: 0 8px; }
+/* 52 px tall, so each segment is 48 px inside the border, like the top bar's segments. */
+.unit-switch { display: inline-flex; height: 52px; border: 2px solid var(--color-border-strong); border-radius: var(--radius-md); overflow: hidden; margin-top: 8px; }
 .unit-switch .seg-btn { min-width: 84px; min-height: 0; height: 100%; padding: 0 12px; border-radius: 0; background: transparent; color: var(--color-text); font-weight: 800; box-shadow: none; }
 .unit-switch .seg-btn.on { background: var(--color-paper); color: var(--color-on-accent); }
 
