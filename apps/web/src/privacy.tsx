@@ -11,7 +11,7 @@ const COPY: Record<PrivacyLang, Copy> = {
   ar: {
     title: "الخصوصية",
     lead: "ما الذي تحفظه بينجو، ولماذا، ومن يعالجه، وكيف تحذفه.",
-    updated: "آخر تحديث: ٢٥ ديسمبر ٢٠٢٦",
+    updated: "آخر تحديث: ٢٦ ديسمبر ٢٠٢٦",
     home: "الرئيسية",
     switchLabel: "English",
     logo: "بينجو",
@@ -29,7 +29,7 @@ const COPY: Record<PrivacyLang, Copy> = {
           "محاولات الدخول الفاشلة: عدّاد لكل اسم مستخدم وعنوان، يُحذف خلال ١٥ دقيقة.",
           "سجلات الخادم: عند كل طلب تسجل Cloudflare عنوان IP للجهاز والموقع التقريبي (الدولة والمدينة والمنطقة). تُحفظ حتى ٧ أيام.",
           "أحداث الاستخدام: عدّادات وأسباب بلا أسماء، مثل بدء الانضمام ونجاحه أو فشله مع رمز الخطأ، وبدء اللعبة وانتهاؤها. نحفظ رمز الغرفة وعدد اللاعبين، ومعرّفاً مُشفّراً لحسابك، أو لمقعدك إن لم تسجّل دخولاً، لا المعرّف نفسه. لا نحفظ الأسماء ولا عناوين IP. تُسجَّل داخل التطبيق نفسه، ولا يوقفها رفض القياسات.",
-          "القياسات، فقط إذا وافقت: مشاهدات الصفحات، وسرعة الصفحة، وطلبات الشبكة (العنوان والحالة والوقت)، والنقرات على الأزرار والروابط (نص ما نقرت عليه فقط)، ومعرّف حسابك واسمك المعروض بعد تسجيل الدخول. لا نسجل ما تكتبه.",
+          "القياسات، فقط إذا وافقت: مشاهدات الصفحات، وسرعة الصفحة، وطلبات الشبكة (العنوان والحالة والوقت)، والنقرات على الأزرار والروابط (نص ما نقرت عليه فقط)، ومصدر زيارتك (وسوم الحملة في الرابط الذي فتحته، مثل utm_source، واسم نطاق الموقع الذي جئت منه فقط)، ومعرّف حسابك واسمك المعروض بعد تسجيل الدخول. لا نسجل ما تكتبه.",
         ],
       },
       {
@@ -78,7 +78,7 @@ const COPY: Record<PrivacyLang, Copy> = {
   en: {
     title: "Privacy",
     lead: "What Pingo keeps, why, who processes it, and how to delete it.",
-    updated: "Last updated: 25 December 2026",
+    updated: "Last updated: 26 December 2026",
     home: "Home",
     switchLabel: "عربي",
     logo: "Pingo",
@@ -96,7 +96,7 @@ const COPY: Record<PrivacyLang, Copy> = {
           "Failed sign-in attempts: a counter per username and address, removed within 15 minutes.",
           "Server logs: for each request, Cloudflare records the device's IP address and approximate location (country, city and region). Kept for up to 7 days.",
           "Usage events: counts and reasons, with no names: a join started, succeeded or failed (with the error code), and a game started or finished. We keep the room code, the number of players, and a salted hash of your account ID (or of your guest seat when you are not signed in), not the ID itself. We do not keep names or IP addresses. These are recorded inside the app itself, so declining measurements does not stop them.",
-          "Measurements, only if you accept: page views, page speed, network requests (address, status and timing), clicks on buttons and links (only the text of what you click), and your account ID and display name once you sign in. We do not record what you type.",
+          "Measurements, only if you accept: page views, page speed, network requests (address, status and timing), clicks on buttons and links (only the text of what you click), where you came from (the campaign tags in the link you opened, such as utm_source, and only the domain of the site that sent you), and your account ID and display name once you sign in. We do not record what you type.",
         ],
       },
       {

@@ -14,8 +14,8 @@ import { startAnnouncer } from "./lib/announce";
 initTheme();
 watchForUpdates();
 
-// Amplitude analytics starts after the first paint (see lib/analytics.ts). The project key is public (ingestion-only).
-// Session replay is off and autocapture is off (SEC-013): only the events the code sends are recorded.
+// Amplitude analytics, only after the player accepts, and loaded after the first paint (see lib/analytics.ts). The
+// project key is public (ingestion-only). Session replay is off (SEC-013); what autocapture records is listed there.
 setupAnalytics(import.meta.env.VITE_AMPLITUDE_API_KEY);
 
 // A skip link as the first stop on every screen (A11Y-023): it moves focus to the page's main content.
