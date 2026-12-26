@@ -46,6 +46,11 @@ describe("the board's edge fade", () => {
     expect(css).toMatch(/\.lt-grid\[data-scroll~="right"\][^{]*\{[^}]*--lt-fade-right:/);
   });
 
+  it("still fades in browsers without @property, such as older iPhones: each fade width falls back to 0px", () => {
+    expect(css).not.toMatch(/var\(--lt-fade-(left|right)\)/);
+    expect(css).toMatch(/mask-image: linear-gradient\([^;]*var\(--lt-fade-left, 0px\)[^;]*var\(--lt-fade-right, 0px\)/);
+  });
+
   it("does not animate the fade for people who ask for less motion", () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.lt-grid\[data-scroll\]\s*\{\s*transition: none/);
   });

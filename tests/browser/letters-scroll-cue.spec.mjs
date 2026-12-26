@@ -1,6 +1,6 @@
 // The Letters board on a narrow phone scrolls sideways (A11Y-007). The side that hides squares fades out, so the player
 // can see the board goes on. The fade follows the scroll, goes when the board fits (a wider screen, the TV), and covers
-// nothing: a tap on a faded square still reaches it, and that square then slides clear of the fade.
+// nothing: a tap on a faded square still reaches it, and a tapped or focused square slides clear of the fade.
 import { test, expect } from "@playwright/test";
 import { newPlayerContext, openHostRoom } from "./helpers.mjs";
 
@@ -48,16 +48,24 @@ test("the Letters board fades the side that hides squares, only while it is too 
   await scrollTo(grid, "start");
   await expect(grid).toHaveAttribute("data-scroll", "left");
 
+  // Keyboard focus on a faded square (row 9, column 13) brings it clear of the fade too, through the matching scroll padding.
+  const fade = await grid.evaluate((el) => Math.min(40, el.clientWidth * 0.12));
+  const gbox = await grid.boundingBox();
+  const focused = mover.page.locator(".lt-grid button").nth(8 * 15 + 12);
+  expect((await focused.boundingBox()).x).toBeLessThan(gbox.x + 30);
+  await focused.focus();
+  await expect.poll(async () => (await focused.boundingBox()).x - gbox.x).toBeGreaterThanOrEqual(fade - 1);
+  await scrollTo(grid, "start");
+  await expect(grid).toHaveAttribute("data-scroll", "left");
+
   // A real tap at the faded left edge (row 8, column 13) places the picked tile there: the fade is a mask, not a layer.
   // The square then slides fully clear of the fade, so the new tile is easy to see.
   await mover.page.locator(".lt-tile").nth(0).click();
   const square = mover.page.locator(".lt-grid button").nth(7 * 15 + 12);
-  const gbox = await grid.boundingBox();
   const before = await square.boundingBox();
   expect(before.x).toBeLessThan(gbox.x + 30);
   await mover.page.mouse.click(Math.max(before.x + before.width / 2, gbox.x + 4), before.y + before.height / 2);
   await expect(square).not.toHaveText("");
-  const fade = await grid.evaluate((el) => Math.min(40, el.clientWidth * 0.12));
   await expect.poll(async () => (await square.boundingBox()).x - gbox.x).toBeGreaterThanOrEqual(fade - 1);
 
   // When the board fits, there is no fade: the other phone turned into a tablet, and the TV.
