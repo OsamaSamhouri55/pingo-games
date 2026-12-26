@@ -91,3 +91,22 @@ describe("landing strings", () => {
     expect(shape(LANDING_STRINGS.en)).toEqual(shape(LANDING_STRINGS.ar));
   });
 });
+
+// The 8 Dec Arabic rewrite (A11Y-026) replaced the dialect "لسا" with "ليس بعد" inside words as well as on its own, so
+// "جلسات" (sessions) became "جليس بعدت". No Arabic string may have a letter glued to "ليس بعد", and "sign-in sessions"
+// reads جلسات الدخول, as on the privacy page.
+describe("Arabic: no word broken by the لسا replacement", () => {
+  const all: string[] = [];
+  const walk = (o: unknown) => {
+    if (typeof o === "string") all.push(o);
+    else if (o && typeof o === "object") Object.values(o).forEach(walk);
+  };
+  walk(STRINGS.ar);
+  walk(LANDING_STRINGS.ar);
+  it("no letter is glued to ليس بعد", () => {
+    expect(all.filter((s) => /[\u0621-\u064A]ليس بعد|ليس بعد[\u0621-\u064A]/.test(s))).toEqual([]);
+  });
+  it("the delete-data hint says جلسات الدخول", () => {
+    expect(STRINGS.ar.deleteDataHint).toContain("جلسات الدخول");
+  });
+});
