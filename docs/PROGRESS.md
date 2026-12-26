@@ -1,6 +1,6 @@
 # Pingo progress
 
-Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO changes in open PRs; see the last section)
+Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO; merged on main, not yet deployed; see the last section)
 
 ## Live (pingoapp.me)
 - Live now (26 Dec 2026): release `2e6be6f` from main, deployed by a manual run of the deploy workflow (run 51860906156).
@@ -55,11 +55,11 @@ Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO
   - The landing FAQ already explains what deleting your data removes.
   - Entry bundle: `/` and `/start` load one script of 128.6 KB gzipped, under the 170 KB budget (measured with `vite preview`).
   - ARCH-007, 008, 009 and 011 to 014 are fixed. ARCH-010 (unused tables from migration 0001) is accepted.
-  - A player who joins after the start gets no host view in any of the 16 games. PR #262 adds the tests that prove it.
+  - A player who joins after the start gets no host view in any of the 16 games. PR #262 (merged) adds the tests that prove it.
   - Operations: staging and the rollback notes (OPS-002), backups and the restore drill (OPS-001, OPS-004), and server logs
     (OPS-011) are done. Alerting beyond the uptime check (OPS-029) and a migration gate (OPS-025) are accepted.
 - Reopened on 26 Dec 2026: OPS-030 was only partly fixed. With consent, Amplitude still got room codes from page views, page
-  titles and the room check request. PR #265 removes them from every event.
+  titles and the room check request. PR #265 (merged 26 Dec, not yet deployed) removes them from every event.
 - CI runs on every PR. The ruleset on `main` blocks deletion and force pushes and requires the `ci` and `secrets` checks.
 
 ## Games
@@ -78,9 +78,8 @@ Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO
   map outlines for 18 countries.
 
 ## Tests
-- 26 Dec 2026, on the open PR branches (each from main `5adff43`): server 69 files and 384 tests (#262), web 32 files and 206
-  tests (#267; #266 also has 206), Playwright 41 of 41 (#267). All pass. Main itself has 68 server files and 364 tests, and 195
-  web tests.
+- 26 Dec 2026, main with #262 to #267 (the tree merged as `969d02d`), run locally: server 69 files and 384 tests, web 32 files and
+  219 tests, Playwright 42 of 42 (Chromium). All pass. CI passed on each PR's final commit.
 - 25 Dec 2026, main `766aa26`, run locally: server 68 files and 364 tests, web 30 files and 190 tests, Playwright 41 of 41
   (Chromium). All pass. CI passed on every PR merged that day.
 - All packages pass: engine 22, shared 6, games (mafia 50, board quiz 13, secret Hitler 22, seen Jeem 22, Scale 7, One Hint 7, and the rest), server 9.
@@ -95,7 +94,7 @@ Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO
   the two: dialect in `ltRule`, `ltRuleFree` and `ltDictionary` ("حط الحروف… لازم تكون"), Modern Standard Arabic in `ltTapHint`
   and `ltExchangePick` ("اختر حرفاً… اضغط"). The owner picks one register; then the five strings change together.
 - A11Y-026 side effect, found 26 Dec: replacing "لسا" with "ليس بعد" inside words broke "وجلسات الدخول" into "وجليس بعدت الدخول"
-  in two strings. PR #263 fixes them and adds a test that no Arabic word contains "ليس بعد".
+  in two strings. PR #263 (merged) fixes them and adds a test that no Arabic word contains "ليس بعد".
 - Owner review: Scale and One Hint landing descriptions are new copy.
 - Install: a trust exception for undici@5.29.0 is committed with its sign-off (pnpm-workspace.yaml). `pnpm install
   --frozen-lockfile` passes on main.
@@ -109,8 +108,8 @@ Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO
 - The top bar may crowd on narrow phones (name, sign-out, status, language toggle).
 - Repeat rules are "seen by any logged-in player in the room" (stricter than per-phone tracking).
 - The Letters board on a 390 px phone hides about two columns behind a sideways scroll, with nothing to show it scrolls.
-- Events already in Amplitude may hold room codes (until PR #265 is live), and players who arrived through a campaign link may
-  have "EMPTY" as their first campaign (until PR #266 is live; set-once values can't be corrected).
+- Events already in Amplitude may hold room codes, and players who arrived through a campaign link may have "EMPTY" as their
+  first campaign (set-once values can't be corrected). Both stop once #265 and #266 are deployed.
 
 ## Next
 - Playwright (`pnpm test:browser`, local only): 41 tests pass. Add more games as they are built.
@@ -119,14 +118,14 @@ Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO
 - Owner review of flagged facts; Secret Hitler and board game rule notes; flags licence; logo approach.
 - Remaining games (auction, Codenames-style, Telestrations-style, Jackbox-style), admin PIN, phones-only and pass-and-play modes, saved setups,
   www redirect (a redirect rule in the Cloudflare dashboard).
-- Security and architecture: nothing open after the 26 Dec re-check. The analytics half of OPS-030 is in PR #265.
+- Security and architecture: nothing open after the 26 Dec re-check. The analytics half of OPS-030 is fixed in PR #265 (merged, not yet deployed).
 - Source code is on GitHub (public repo `OsamaSamhouri55/pingo-games`). The ruleset on `main` is set (see the security section).
-- UTM tracking: in PR #266 (built on #265). The tags in the link a player opened and the referring site's domain go to Amplitude as
+- UTM tracking: done in PR #266 (merged, not yet deployed). The tags in the link a player opened and the referring site's domain go to Amplitude as
   user properties, with `initial_*` set once.
 - Metabase: blocked by the free-tier rule. Metabase needs its own server, which Cloudflare's free features can't host, and D1 has
   no read replica or direct database connection. Owner decision: drop it, or name a free way to run it.
 - Analytics choice: decide between Google Analytics and Firebase (Amplitude is already in use for product events). Owner decision.
-- SEO: PR #267 gives each public page its own title, description, canonical address, hreflang links and Open Graph tags. The
+- SEO: PR #267 (merged, not yet deployed) gives each public page its own title, description, canonical address, hreflang links and Open Graph tags. The
   sitemap and robots.txt were already there. Left for the owner: an Open Graph image, which needs artwork.
 - AEO and GEO: the landing copy and FAQ exist, and PR #267 adds JSON-LD for the app and the FAQ. Left: structured data per game,
   and the owner's decision on what AI crawlers may read (robots.txt).
@@ -234,19 +233,19 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
 
 ## Session: security re-check, analytics and SEO (26 Dec 2026)
 
-- **Open PRs, none merged yet:**
-  - #262: tests that a player who joins after the start gets no host view, in all 16 games and through a real room. Server
-    tests only; no deploy needed.
-  - #263: the two Arabic strings broken by the A11Y-026 replacement ("وجلسات الدخول"), with a test.
-  - #264: small UI fixes. The TV game picker is no longer a card inside a card. Buttons get 8 px of padding above and below and a
-    1.3 line height, so two-line labels have room. The delete-data card stacks its buttons, so "احذف نهائيًا" fits at 320 px. A
-    new browser test plays a full Al-Dakheel round in Arabic.
-  - #265: room codes removed from every Amplitude event (OPS-030).
-  - #266: UTM tracking, built on #265. The privacy page now says what is recorded and is dated 26 Dec 2026.
-  - #267: each public page gets its own head: title, description, canonical address, hreflang, Open Graph and JSON-LD.
-- **Merge order:** #265 before #266. #266 and #267 both change lines near the top of `privacy.tsx`, so whichever merges second
-  needs a small rebase.
-- **Deploy:** #263 to #267 change the web app. After merging, run the deploy workflow by hand (Actions → deploy → Run workflow).
+- **Merged on 26 Dec 2026, in this order:**
+  - #262 (`fe6a285`): tests that a player who joins after the start gets no host view, in all 16 games and through a real room.
+  - #263 (`cbdd584`): the two Arabic strings broken by the A11Y-026 replacement ("وجلسات الدخول"), with a test.
+  - #264 (`45e9fa3`): small UI fixes. The TV game picker is no longer a card inside a card. Buttons get 8 px of padding above and
+    below and a 1.3 line height, so two-line labels have room. The delete-data card stacks its buttons, so "احذف نهائيًا" fits
+    at 320 px. A new browser test plays a full Al-Dakheel round in Arabic.
+  - #265 (`471be5e`): room codes removed from every Amplitude event (OPS-030).
+  - #266 (`2eec116`): UTM tracking. The privacy page says what is recorded and is dated 26 Dec 2026.
+  - #267 (`969d02d`): each public page gets its own head: title, description, canonical address, hreflang, Open Graph and JSON-LD.
+- Each branch was rebased onto `main` before merging, its change compared with the tested one, and CI passed on the final commit.
+  #267's rebase had one conflict in `privacy.tsx` (the shared title and lead next to #266's new date); both were kept.
+- **Deploy:** not yet. `main` at `969d02d` holds #263 to #267, which change the web app; the live release is still `2e6be6f`.
+  Run the deploy workflow by hand (Actions → deploy → Run workflow).
 - **Owner decisions waiting:** the Letters register (A11Y-026); Google Analytics or Firebase; Metabase (blocked by the free-tier
   rule); an Open Graph image; rules for AI crawlers; which game to build next; how far the admin PIN page goes; phones-only and
   pass-and-play modes.
