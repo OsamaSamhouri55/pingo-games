@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { newPlayerContext, openHostRoom, joinAs } from "./helpers.mjs";
+import { newPlayerContext, openHostRoom, joinAs, pageHasWord } from "./helpers.mjs";
 
 // One Hint (One hint) with a host screen and three phones: the guesser never sees the word; the others do.
 test("one hint: one guesser, three clue-givers, the guess is judged", async ({ browser }) => {
@@ -37,7 +37,7 @@ test("one hint: one guesser, three clue-givers, the guess is judged", async ({ b
   expect(word.length).toBeGreaterThan(0);
 
   // The guesser must not see the word anywhere on the phone.
-  expect(await guesser.page.content()).not.toContain(word);
+  expect(await pageHasWord(guesser.page, word), "the word on the guesser's phone").toBe(false);
 
   // Each giver sends one clue.
   for (const [i, g] of givers.entries()) {

@@ -33,3 +33,17 @@ export async function joinAs(page, code, name) {
   await page.getByLabel("Your name").fill(name);
   await page.getByRole("button", { name: "Join" }).click();
 }
+
+// Whether a secret word is anywhere in a phone's page body: its text, its attributes or a hidden element. Whole words only,
+// because a short Arabic word can sit inside a longer one ("قطة" in "نقطة"), and JavaScript's \b knows only Latin letters.
+// The head is left out: it holds the site's own description and FAQ, never game state. `except` names elements the player
+// may see that can hold the word, such as the other players' cards.
+export async function pageHasWord(page, word, { except } = {}) {
+  const html = await page.evaluate((sel) => {
+    const body = document.body.cloneNode(true);
+    if (sel) for (const e of body.querySelectorAll(sel)) e.remove();
+    return body.innerHTML;
+  }, except ?? null);
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${escaped}(?![\\p{L}\\p{M}\\p{N}])`, "u").test(html);
+}

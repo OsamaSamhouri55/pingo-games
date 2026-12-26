@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { newPlayerContext, openHostRoom, joinAs } from "./helpers.mjs";
+import { newPlayerContext, openHostRoom, joinAs, pageHasWord } from "./helpers.mjs";
 
 // Who am I: each phone sees the others' cards and "?" for its own; a player says "I know" and the host marks it right.
 test("who am I: own card hidden, others shown, a right guess scores", async ({ browser }) => {
@@ -19,7 +19,10 @@ test("who am I: own card hidden, others shown, a right guess scores", async ({ b
   await expect(ali.page.locator(".card-row", { hasText: "Sara" }).locator(".card-tag")).not.toHaveText("?");
   await expect(ali.page.locator(".card-row", { hasText: "You" }).locator(".card-tag")).toHaveText("?");
   const aliCard = (await sara.page.locator(".card-row", { hasText: "Ali" }).locator(".card-tag").textContent()).trim();
-  expect(await ali.page.content()).not.toContain(aliCard);
+  // His card is in none of the card boxes, and nowhere else on his phone. The boxes are checked exactly, because one card
+  // can be a word of another ("مكتبة" in "أمين مكتبة").
+  expect((await ali.page.locator(".card-tag").allTextContents()).map((s) => s.trim())).not.toContain(aliCard);
+  expect(await pageHasWord(ali.page, aliCard, { except: ".card-tag" }), "Ali's own card on his phone").toBe(false);
 
   await ali.page.getByRole("button", { name: /I know/ }).click();
   await expect(ali.page.getByText("Say your answer out loud before the time runs out")).toBeVisible();
