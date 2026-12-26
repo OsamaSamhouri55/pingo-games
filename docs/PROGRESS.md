@@ -1,9 +1,9 @@
 # Pingo progress
 
-Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO, deployed as release `017e3d6`; see the last section)
+Last updated: 26 Dec 2026 (Letters board scroll cue, deployed as release `838663c`; see the last section)
 
 ## Live (pingoapp.me)
-- Live now (26 Dec 2026): release `017e3d6` from main, deployed by a manual run of the deploy workflow (run 51874808957).
+- Live now (26 Dec 2026): release `838663c` from main, deployed by a manual run of the deploy workflow (run 51880366340).
   `/api/health` reports `d1` and `room` ok.
 - Web: Cloudflare Pages project `pingo-web`, production branch `production`.
 - Server: Worker `pingo-server` with the `Room` Durable Object and D1 `pingo-db`. Routes `pingoapp.me/api/*` and `/ws/*` go to the Worker.
@@ -78,6 +78,9 @@ Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO
   map outlines for 18 countries.
 
 ## Tests
+- 26 Dec 2026, PR #270's final commit (the tree merged as `838663c`), `pnpm run ci` run locally: design check, type checks,
+  web build, server 69 files and 384 tests, web 33 files and 228 tests, every game package, Playwright 43 of 43 (Chromium).
+  All pass. CI passed on the same commit.
 - 26 Dec 2026, main with #262 to #267 (the tree merged as `969d02d`), run locally: server 69 files and 384 tests, web 32 files and
   219 tests, Playwright 42 of 42 (Chromium). All pass. CI passed on each PR's final commit.
 - 25 Dec 2026, main `766aa26`, run locally: server 68 files and 364 tests, web 30 files and 190 tests, Playwright 41 of 41
@@ -99,7 +102,8 @@ Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO
 - Install: a trust exception for undici@5.29.0 is committed with its sign-off (pnpm-workspace.yaml). `pnpm install
   --frozen-lockfile` passes on main.
 - Letters board at 390 px in RTL, checked in Chromium's phone emulation on 26 Dec: the page is 390 px wide, and the board shows
-  350 px of its 408 px, so about two columns sit behind a sideways scroll with no sign that it scrolls. Squares are 26 px with
+  350 px of its 408 px, so about two columns sit behind a sideways scroll. Since #270 the side that hides squares fades out
+  (see the last section). Squares are 26 px with
   Arabic names ("صف ١، عمود ١: فارغة"), and placing a tile works.
 - Not verified on real devices: screen readers, the Letters board, and the game-state cards during a game.
 - Browser suite: passed in CI on PR #135 (run 48133551322 and its re-run).
@@ -107,7 +111,6 @@ Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO
 ## Known issues
 - The top bar may crowd on narrow phones (name, sign-out, status, language toggle).
 - Repeat rules are "seen by any logged-in player in the room" (stricter than per-phone tracking).
-- The Letters board on a 390 px phone hides about two columns behind a sideways scroll, with nothing to show it scrolls.
 - Events already in Amplitude may hold room codes, and players who arrived through a campaign link may have "EMPTY" as their
   first campaign (set-once values can't be corrected). Both stopped when #265 and #266 went live on 26 Dec.
 
@@ -134,12 +137,12 @@ Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO
 
 ## Known-good versions (OPS-002)
 
-Recorded at each deploy, so a rollback knows where to go. Latest, 26 Dec 2026 (release `017e3d6`, from the deploy run's log):
+Recorded at each deploy, so a rollback knows where to go. Latest, 26 Dec 2026 (release `838663c`, from the deploy run's log):
 
-- Worker `pingo-server`: version `a919f860-bcee-4119-a3b4-de8bc68deea1`.
-- Pages `pingo-web` (production): deployment `fe8ebd6c` (https://fe8ebd6c.pingo-web.pages.dev).
-- The release before it, `2e6be6f` (26 Dec 2026, run 51860906156), to roll back to if `017e3d6` misbehaves: Worker
-  `f04cc431-7aa8-4cf8-bd95-0cff0073899c`, Pages `dd432389`.
+- Worker `pingo-server`: version `934748b3-2702-4067-9c46-6ff3936c9874`.
+- Pages `pingo-web` (production): deployment `75e8e0d8` (https://75e8e0d8.pingo-web.pages.dev).
+- The release before it, `017e3d6` (26 Dec 2026, run 51874808957), to roll back to if `838663c` misbehaves: Worker
+  `a919f860-bcee-4119-a3b4-de8bc68deea1`, Pages `fe8ebd6c`.
 - Earlier, 3 Dec 2026: Worker `27ada243-e793-4245-8a2d-87f034f30952`, Pages `743ec4c5`. The versions in between are not
   recorded here; each deploy run's log has them.
 
@@ -257,3 +260,20 @@ Recorded at each deploy, so a rollback knows where to go. Latest, 26 Dec 2026 (r
 - **Needs the owner or a device:** playtests on real phones, the review of flagged facts and rule notes, screen readers and the
   Letters board on real phones, and the www redirect (a Cloudflare dashboard rule).
 - **Responsive pass:** not started beyond the screens break-ui checked during the design work.
+
+## Session: Letters board scroll cue (26 Dec 2026)
+
+- **Merged 26 Dec 2026:** #270 (`838663c`). On a phone narrower than the Letters board (2 of 15 columns hidden at 390 px, 5 at
+  320 px), the side that hides squares now fades into the page and the fade follows the scroll. The board runs right to left,
+  so the fade is on the left at the start. No fade when the board fits: the TV, a tablet, a phone in landscape.
+- **How:** `useScrollEdges` (`apps/web/src/lib/scroll-edges.ts`) sets `data-scroll` on the board; the CSS fades those sides with
+  a mask of at most 40 px or 12% of the board. The mask covers nothing, so taps land. A tapped or keyboard-focused square under
+  the fade slides clear of it. The fade widths fall back to 0px, so browsers without `@property` (iOS 15) still show it, without
+  the easing.
+- **Checks:** screenshots before and after at 390 and 320 px, light and dark, Arabic and English; worst cases (a tile placed in the
+  faded edge, 200% zoom, landscape); `impeccable detect` found nothing. New tests: `scroll-edges.test.ts` (9) and
+  `tests/browser/letters-scroll-cue.spec.mjs`, which fails with the hook, the scroll padding or the fallback removed.
+- **Deployed 26 Dec 2026** as release `838663c`, by a manual run of the deploy workflow (run 51880366340); every step passed.
+  Checked on the live site: `/api/health` reports the release with `d1` and `room` ok; `/`, `/en` and `/en/privacy` return 200;
+  the live stylesheet has the fade rules.
+- **Still needs a real phone:** the fade on iPhone Safari and a cheap Android, with the Letters board check already listed above.
