@@ -47,7 +47,7 @@ export function Landing({ lang, onStart }: { lang: LandingLang; onStart: () => v
   };
   const dir = lang === "ar" ? "rtl" : "ltr";
   useEffect(() => {
-    document.title = lang === "ar" ? "بينجو · ألعاب الجلسات" : "Pingo · Games for gatherings";
+    document.title = t.pageTitle;
     document.documentElement.lang = lang;
     document.documentElement.dir = dir;
     localStorage.setItem("pingo.lang", lang); // the app opens in the same language as the page

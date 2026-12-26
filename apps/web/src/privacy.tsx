@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { PRIVACY_META } from "./lib/i18n/privacy-meta";
 
 // The privacy page, at "/privacy" (Arabic) and "/en/privacy" (English). A plain reading page: one column, clear headings.
 // Keep it in step with what the app does. The Arabic text has not had a native review.
@@ -9,8 +10,8 @@ type Copy = { title: string; lead: string; updated: string; sections: Section[];
 
 const COPY: Record<PrivacyLang, Copy> = {
   ar: {
-    title: "الخصوصية",
-    lead: "ما الذي تحفظه بينجو، ولماذا، ومن يعالجه، وكيف تحذفه.",
+    title: PRIVACY_META.ar.title,
+    lead: PRIVACY_META.ar.lead,
     updated: "آخر تحديث: ٢٦ ديسمبر ٢٠٢٦",
     home: "الرئيسية",
     switchLabel: "English",
@@ -76,8 +77,8 @@ const COPY: Record<PrivacyLang, Copy> = {
     ],
   },
   en: {
-    title: "Privacy",
-    lead: "What Pingo keeps, why, who processes it, and how to delete it.",
+    title: PRIVACY_META.en.title,
+    lead: PRIVACY_META.en.lead,
     updated: "Last updated: 26 December 2026",
     home: "Home",
     switchLabel: "عربي",
@@ -148,7 +149,7 @@ export function PrivacyPage({ lang }: { lang: PrivacyLang }) {
   const t = COPY[lang];
   const dir = lang === "ar" ? "rtl" : "ltr";
   useEffect(() => {
-    document.title = lang === "ar" ? "بينجو · الخصوصية" : "Pingo · Privacy";
+    document.title = PRIVACY_META[lang].pageTitle;
     document.documentElement.lang = lang;
     document.documentElement.dir = dir;
   }, [lang, dir]);

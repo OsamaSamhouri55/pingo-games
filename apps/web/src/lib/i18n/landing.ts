@@ -2,6 +2,7 @@
 // Keys are checked for parity in lib/i18n.test.ts.
 export const LANDING_STRINGS = {
   ar: {
+    pageTitle: "بينجو · ألعاب الجلسات",
     nav: { games: "الألعاب", how: "كيف تبدأ", platform: "المنصة", faq: "الأسئلة", start: "ابدأ لعبة", lang: "English", logo: "بينجو" },
     kicker: "ألعاب للجلسات والسهرات والمجموعات",
     heroTitle: "شاشة وحدة، وكل واحد بجواله",
@@ -43,6 +44,7 @@ export const LANDING_STRINGS = {
     footerContact: "تواصل",
   },
   en: {
+    pageTitle: "Pingo · Games for gatherings",
     nav: { games: "Games", how: "How it works", platform: "Platform", faq: "FAQ", start: "Start a game", lang: "عربي", logo: "Pingo" },
     kicker: "Games for gatherings and groups",
     heroTitle: "One screen, everyone on their phone",
