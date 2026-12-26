@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 
 // Stylesheet contracts for A11Y-006 (phone tap targets, 48 px rule) and A11Y-013 (TV text, 20 px floor).
 // The last rule for a selector wins, as in the cascade.
-const css = readFileSync(new URL("./index.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+// The top bar's rules are in styles/topbar.css, which the bundle loads before index.css; read them in that order.
+const css = ["./styles/topbar.css", "./index.css"].map((f) => readFileSync(new URL(f, import.meta.url), "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
 
 // Rules whose selector list contains `selector` exactly (".a, .b { }" counts for both).
 function lastValue(selector: string, prop: string): number | undefined {

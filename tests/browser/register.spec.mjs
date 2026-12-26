@@ -25,6 +25,7 @@ test("register: username rule, disabled until valid, then signed in", async ({ p
   await expect(submit).toBeEnabled();
   await submit.click();
 
-  await expect(page.getByText("Signed in as")).toBeVisible();
+  // Signed in: the top bar's account button carries the name (on this narrow column the name itself is in its menu).
+  await expect(page.getByRole("button", { name: /^Signed in as / })).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete my data" })).toBeVisible();
 });

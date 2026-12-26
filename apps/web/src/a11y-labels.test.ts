@@ -114,8 +114,9 @@ describe("drawing has a keyboard route (A11Y-010)", () => {
 // App screens live in App.tsx and, after the screens split, in screens/*.tsx.
 const app = () => [src("App.tsx"), ...require("node:fs").readdirSync(new URL("./screens", import.meta.url)).map((f: string) => src("screens/" + f))].join("\n");
 describe("live status and phase changes are announced (A11Y-003)", () => {
+  // The words are the live region; the Reload button beside them (out-of-date page) stays out of it.
   it("the connection status is a status region", () => {
-    expect(app()).toMatch(/className="status" role="status"/);
+    expect(app()).toMatch(/className="status-text" role="status" aria-live="polite"/);
   });
   it("the game phase chip is a polite live region", () => {
     expect(src("game-ui.tsx")).toMatch(/className="chip" role="status" aria-live="polite"/);
