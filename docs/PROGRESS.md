@@ -1,9 +1,10 @@
 # Pingo progress
 
-Last updated: 26 Dec 2026 (the top bar on phones, deployed as release `f859ae2`, and the Who am I test fix; see the last section)
+Last updated: 26 Dec 2026 (the TV lobby and every game's settings in a narrow window, and Pingo's bubble on the dark TV,
+deployed as release `f03a77a`; see the last section)
 
 ## Live (pingoapp.me)
-- Live now (26 Dec 2026): release `f859ae2` from main, deployed by a manual run of the deploy workflow (run 51995803172).
+- Live now (26 Dec 2026): release `f03a77a` from main, deployed by a manual run of the deploy workflow (run 52007049385).
   `/api/health` reports `d1` and `room` ok.
 - Web: Cloudflare Pages project `pingo-web`, production branch `production`.
 - Server: Worker `pingo-server` with the `Room` Durable Object and D1 `pingo-db`. Routes `pingoapp.me/api/*` and `/ws/*` go to the Worker.
@@ -78,6 +79,9 @@ Last updated: 26 Dec 2026 (the top bar on phones, deployed as release `f859ae2`,
   map outlines for 18 countries.
 
 ## Tests
+- 26 Dec 2026, PR #277's final commit (the tree merged as `f03a77a`, with #276 under it), `pnpm run ci` run locally: design
+  check, type checks, web build, server 69 files and 384 tests, web 34 files and 242 tests, every game package, Playwright 48 of
+  48 (Chromium). All pass. CI passed on the same commit.
 - 26 Dec 2026, PR #272's final commit (the tree merged as `f859ae2`), `pnpm run ci` run locally: design check, type checks,
   web build, server 69 files and 384 tests, web 34 files and 240 tests, every game package, Playwright 47 of 47 (Chromium).
   All pass. CI passed on the same commit.
@@ -117,9 +121,11 @@ Last updated: 26 Dec 2026 (the top bar on phones, deployed as release `f859ae2`,
 - Repeat rules are "seen by any logged-in player in the room" (stricter than per-phone tracking).
 - Events already in Amplitude may hold room codes, and players who arrived through a campaign link may have "EMPTY" as their
   first campaign (set-once values can't be corrected). Both stopped when #265 and #266 went live on 26 Dec.
+- Seen Jeem's settings show the note "The timer is a guide only" in the in-game hint style (`.sj-hint`): very large, widely
+  spaced letters, set left to right. In Arabic that puts the full stop at the wrong end of the sentence.
 
 ## Next
-- Playwright (`pnpm test:browser`, local only): 47 tests pass. Add more games as they are built.
+- Playwright (`pnpm test:browser`, local only): 48 tests pass. Add more games as they are built.
 - Phone join bug (since sign-in): phones could not see themselves in the lobby. Fixed and deployed 28 Nov.
 - Owner playtests on real phones (The Scale, One Hint, no-repeat rules, Letters, board quiz, Answer Right).
 - Owner review of flagged facts; Secret Hitler and board game rule notes; flags licence; logo approach.
@@ -141,12 +147,12 @@ Last updated: 26 Dec 2026 (the top bar on phones, deployed as release `f859ae2`,
 
 ## Known-good versions (OPS-002)
 
-Recorded at each deploy, so a rollback knows where to go. Latest, 26 Dec 2026 (release `f859ae2`, from the deploy run's log):
+Recorded at each deploy, so a rollback knows where to go. Latest, 26 Dec 2026 (release `f03a77a`, from the deploy run's log):
 
-- Worker `pingo-server`: version `fedd4021-ad66-4677-9ad8-74b8aea198a4`.
-- Pages `pingo-web` (production): deployment `22d70425` (https://22d70425.pingo-web.pages.dev).
-- The release before it, `838663c` (26 Dec 2026, run 51880366340), to roll back to if `f859ae2` misbehaves: Worker
-  `934748b3-2702-4067-9c46-6ff3936c9874`, Pages `75e8e0d8`.
+- Worker `pingo-server`: version `f459a00f-d124-4469-8afa-39a7990efa33`.
+- Pages `pingo-web` (production): deployment `6a89061d` (https://6a89061d.pingo-web.pages.dev).
+- The release before it, `f859ae2` (26 Dec 2026, run 51995803172), to roll back to if `f03a77a` misbehaves: Worker
+  `fedd4021-ad66-4677-9ad8-74b8aea198a4`, Pages `22d70425`.
 - Earlier, 3 Dec 2026: Worker `27ada243-e793-4245-8a2d-87f034f30952`, Pages `743ec4c5`. The versions in between are not
   recorded here; each deploy run's log has them.
 
@@ -263,7 +269,8 @@ Recorded at each deploy, so a rollback knows where to go. Latest, 26 Dec 2026 (r
   pass-and-play modes.
 - **Needs the owner or a device:** playtests on real phones, the review of flagged facts and rule notes, screen readers and the
   Letters board on real phones, and the www redirect (a Cloudflare dashboard rule).
-- **Responsive pass:** started with the top bar (#272, see the last section). The other screens are still to do.
+- **Responsive pass:** done so far, the top bar (#272) and the TV lobby with every game's settings (#277); see the last two
+  sections. Still to do: the TV layout, the landing page, and the game screens.
 
 ## Session: Letters board scroll cue (26 Dec 2026)
 
@@ -314,3 +321,33 @@ Recorded at each deploy, so a rollback knows where to go. Latest, 26 Dec 2026 (r
   cards are also a word of a longer card ("مكتبة" in "أمين مكتبة"), which the phone can show as another player's card. A new
   helper, `pageHasWord` in `tests/browser/helpers.mjs`, searches the page body for whole words; Who am I checks the card boxes
   exactly, and One Hint's guesser check uses the helper too.
+
+## Session: the TV lobby in a narrow window (26 Dec 2026)
+
+- **Merged 26 Dec 2026:** #276 (`21bd76e`) and #277 (`f03a77a`), the second step of the responsive pass.
+- **Pingo's bubble on the dark TV (#276):** the bubble is linen in every theme, but its words and border used the theme's text
+  colour, which is linen in the dark theme the TV starts in, so the words could not be seen (contrast 1:1). They now use
+  `--color-on-accent`, the ink that stays dark. `apps/web/src/contrast.test.ts` checks the words (4.5:1) and the border and
+  tail (3:1) in both themes.
+- **The TV lobby at 390 px and under (#277):** with 20 players the page had scrolled 222 px sideways at 320 px. The room code
+  tiles shrink together (63 by 77 px at 320, the same 72 by 88 px from 360 up), a player chip stops at the row's width with the
+  name wrapping inside, and the Sound and Share link buttons are 48 px tall.
+- **Every game's settings (#277):** at 320 px the settings of 7 of the 16 games scrolled sideways, with "Change game" and "Start
+  game" partly off screen, because the settings column grew to fit its widest row. It now stays as wide as its card, a setting
+  row lets its controls drop under the label, and "Change game" moves under the game's name. Word Chain's seconds/minutes
+  switch had shrunk to 4 px at 320 px and was cut off at 1280; it now gets its own line. The stepper buttons, the typed value
+  and the seconds/minutes segments are 48 px, and the on/off switch is a 48 px tap target with the same track drawn inside it.
+- **Long names (#277):** Pingo's greeting and the judge choice break a name with no spaces instead of growing wider than the
+  screen.
+- **On a TV:** at 1280 and 1920 px nothing moves, except that the Auction and Dakheel settings cards are 4 px taller.
+- **Checks:** the lobby with 20 long Latin, Arabic and emoji names from 320 to 1920 px, in Arabic and English, light and dark;
+  every game's settings at 320 and 390 px, and for sideways scroll at 1280 and 1920 px, in both languages. The test
+  `tests/browser/host-lobby-narrow.spec.mjs` joins long names, pins Pingo's first greeting so it carries one, and checks the
+  lobby and every game's settings for sideways scroll and for controls under 48 px or off screen. It fails on main.
+- **Deployed 26 Dec 2026** as release `f03a77a`, by a manual run of the deploy workflow (run 52007049385); every step passed.
+  Checked on the live site: `/api/health` reports the release with `d1` and `room` ok, and the live stylesheet has the new
+  lobby, settings and bubble rules.
+- **Next in the responsive pass:** the TV layout, since on 1920 by 1080 and 1280 by 720 the game list starts below the first
+  screen and the QR code and instructions stay small; Pingo's bubble sized to its words, since a long greeting covers the bottom
+  of the room code tiles for about 2 seconds; the landing page's nav and footer links, which are 26 px tall; then the game
+  screens.
