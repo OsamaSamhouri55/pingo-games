@@ -59,23 +59,25 @@ describe("top bar markup", () => {
 
 describe("top bar stylesheet", () => {
   const css = readFileSync(new URL("./styles/topbar.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  const firstQuery = css.indexOf("@container");
-  const outside = css.slice(0, firstQuery);
-  const compact = css.slice(css.indexOf("@container (max-width: 799px)"));
+  const base = css.slice(0, css.indexOf("@container"));
+  const wide = css.slice(css.indexOf("@container (min-width: 800px)"), css.indexOf("@container (max-width: 299px)"));
 
-  it("wide bars (the TV, a host laptop) show the status words and the name: nothing hides them outside the compact query", () => {
-    expect(firstQuery).toBeGreaterThan(0);
-    expect(outside).not.toMatch(/(status-text|session-name)[^{]*\{[^}]*clip:/);
+  it("the compact bar is the base, so a browser without container queries (iOS 15) gets a bar that fits a phone", () => {
+    expect(base).toMatch(/\.topbar \.session, \.topbar\.has-user \.topbar-theme \{ display: none/);
+    expect(base).toMatch(/\.topbar \.account \{ display: block/);
+    expect(base).toMatch(/\.topbar-row \{[^}]*flex-wrap: wrap/);
   });
 
-  it("compact bars swap the account pill and the theme button for the account menu button", () => {
-    expect(compact).toMatch(/\.topbar \.session[^{]*\{[^}]*display: none/);
-    expect(compact).toMatch(/\.topbar\.has-user \.topbar-theme[^{]*\{[^}]*display: none/);
-    expect(compact).toMatch(/\.topbar \.account[^{]*\{[^}]*display: block/);
+  it("a connection problem gets its own row with its words on a compact bar", () => {
+    expect(base).toMatch(/\.topbar \.status\[data-alert\] \{[^}]*flex: 1 0 100%/);
   });
 
-  it("compact bars give a connection problem its own row, with its words", () => {
-    expect(compact).toMatch(/\.topbar \.status\[data-alert\][^{]*\{[^}]*flex: 1 0 100%/);
+  it("wide bars (the TV, a host laptop) show the account pill, the theme button and the status words", () => {
+    expect(wide.length).toBeGreaterThan(0);
+    expect(wide).toMatch(/\.topbar \.session \{ display: flex/);
+    expect(wide).toMatch(/\.topbar\.has-user \.topbar-theme \{ display: grid/);
+    expect(wide).toMatch(/\.topbar \.account \{ display: none/);
+    expect(wide).toMatch(/\.status-text \{ position: static/);
   });
 
   it("the account menu does not animate for people who ask for less motion", () => {

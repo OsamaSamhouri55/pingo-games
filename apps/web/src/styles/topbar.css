@@ -1,44 +1,53 @@
 /* Top bar (screens/chrome.tsx). Every top bar rule lives here: this file loads before index.css (App is imported first
    in main.tsx), so a top bar rule left in index.css would win over one here.
-   The header is the size container and .topbar-row inside it is the flex row: a container
-   query styles what is inside the container, not the container itself.
+   The header is the size container and .topbar-row inside it is the flex row: a container query styles what is inside
+   the container, not the container itself.
+   The compact bar is the base, so a browser without container queries (iOS 15) gets a bar that fits a phone. One row:
+   the brand, the connection dot, language and the account button; the name, theme and sign-out are in the account menu.
+   A connection lost for 2 seconds, or a page that is out of date, takes its own row with its words. Under 300px the logo
+   is the head only.
    Wide bars, 800px and up (a host screen, the TV): one row with every control and its words: the connection status, the
-   account (avatar, name, sign out), theme and language.
-   Compact bars (the 520px player column on any screen, a phone, a narrow host window): one row with the brand, the
-   connection dot, language and the account button. The name, theme and sign-out are in the account menu. A connection
-   lost for 2 seconds, or a page that is out of date, takes its own row with its words. Under 300px the logo is the head
-   only. */
+   account (avatar, name, sign out), theme and language. The row never wraps; when space runs short the name gives way. */
 .topbar { display: block; container-type: inline-size; position: relative; z-index: 5; padding-bottom: 20px; border-bottom: 2px solid var(--color-border); margin-bottom: 24px; }
 @media (max-width: 480px) { .topbar { margin-bottom: 18px; } }
-/* Wide: the row never wraps; when space runs short the account name gives way (it ends in an ellipsis), nothing else. */
-.topbar-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: nowrap; }
-.brand { flex: none; display: flex; align-items: baseline; gap: 10px; font-size: 28px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
-.topbar-controls { display: flex; gap: 12px; align-items: center; flex-wrap: nowrap; justify-content: flex-end; min-width: 0; }
+.topbar-row { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 8px; flex-wrap: wrap; }
+.brand { flex: none; display: flex; align-items: baseline; gap: 10px; font-size: 28px; font-weight: 700; margin: 0; margin-inline-end: auto; letter-spacing: -0.01em; }
+.topbar-controls { display: contents; }
 .topbar-controls > * { flex: none; }
-.topbar .session { flex: 0 1 auto; min-width: 0; }
-.topbar .status, .topbar .session { height: 48px; padding: 0 14px; border: 2px solid var(--color-border-strong); border-radius: var(--radius-full); }
-.topbar .session { gap: 10px; height: auto; min-height: 48px; padding: 4px 6px 4px 14px; flex-wrap: nowrap; }
+.brand-mark { display: none; }
+.topbar .session, .topbar.has-user .topbar-theme { display: none; }
+.topbar .account { display: block; height: 48px; }
+.topbar .session { gap: 10px; min-height: 48px; padding: 4px 6px 4px 14px; flex-wrap: nowrap; border: 2px solid var(--color-border-strong); border-radius: var(--radius-full); }
 .topbar .session-out { min-height: 48px; height: 48px; padding: 0 12px; flex: none; }
-.brand-mark, .topbar .account { display: none; }
 .topbar .session-avatar { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); font-size: 16px; font-weight: 800; }
 .topbar .session-name { min-width: 0; max-width: 30ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; color: var(--color-text); }
 .tv .topbar .session-name { font-size: 20px; max-width: 32ch; }
-.topbar .status[data-state="outdated"] { height: auto; min-height: 48px; padding: 4px 4px 4px 14px; gap: 10px; color: var(--color-text); }
+/* Connected: the dot alone, no box. Its words stay for screen readers. */
+.topbar .status { width: 24px; height: 48px; padding: 0; border: 0; justify-content: center; }
+.topbar .status:not([data-alert]) .status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.topbar .status[data-alert] { order: 9; flex: 1 0 100%; width: auto; height: auto; min-height: 48px; padding: 4px 4px 4px 14px; gap: 10px; border: 2px solid var(--color-border-strong); border-radius: var(--radius-md); justify-content: flex-start; color: var(--color-text); }
+.topbar .status[data-alert] .status-text { flex: 1; }
 .topbar .status-reload { min-height: 48px; height: 48px; padding: 0 16px; flex: none; }
 
-@container (max-width: 799px) {
-  .topbar-row { gap: 8px; justify-content: flex-start; flex-wrap: wrap; }
-  .topbar .topbar-controls { display: contents; }
-  .topbar .brand { margin-inline-end: auto; }
-  .topbar .session, .topbar.has-user .topbar-theme { display: none; }
-  .topbar .account { display: block; height: 48px; }
-  /* Connected: the dot alone, no box. Its words stay for screen readers. */
-  .topbar .status { width: 24px; height: 48px; padding: 0; border: 0; justify-content: center; }
-  .topbar .status:not([data-alert]) .status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .topbar .status[data-alert] { order: 9; flex: 1 0 100%; width: auto; height: auto; min-height: 48px; padding: 4px 4px 4px 14px; gap: 10px; border: 2px solid var(--color-border-strong); border-radius: var(--radius-md); justify-content: flex-start; color: var(--color-text); }
-  .topbar .status[data-alert] .status-text { flex: 1; }
+@container (min-width: 800px) {
+  .topbar-row { gap: 12px; justify-content: space-between; flex-wrap: nowrap; }
+  .topbar .brand { margin-inline-end: 0; }
+  .topbar .topbar-controls { display: flex; gap: 12px; align-items: center; flex-wrap: nowrap; justify-content: flex-end; min-width: 0; }
+  .topbar .session { display: flex; flex: 0 1 auto; min-width: 0; }
+  .topbar.has-user .topbar-theme { display: grid; }
+  .topbar .account { display: none; }
+  .topbar .status, .topbar .status[data-alert] { order: 0; flex: none; width: auto; height: 48px; min-height: 0; padding: 0 14px; gap: 8px; border: 2px solid var(--color-border-strong); border-radius: var(--radius-full); justify-content: flex-start; }
+  .topbar .status:not([data-alert]) .status-text { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  .topbar .status[data-alert] .status-text { flex: none; }
+  .topbar .status[data-state="outdated"] { height: auto; min-height: 48px; padding: 4px 4px 4px 14px; gap: 10px; color: var(--color-text); }
 }
+/* The head-only logo: by the bar's width, and by the screen's for browsers without container queries (a 320px iPhone SE
+   stays on iOS 15). */
 @container (max-width: 299px) {
+  .topbar .brand-full { display: none; }
+  .topbar .brand-mark { display: inline-flex; }
+}
+@media (max-width: 340px) {
   .topbar .brand-full { display: none; }
   .topbar .brand-mark { display: inline-flex; }
 }
