@@ -1,9 +1,9 @@
 # Pingo progress
 
-Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO; merged on main, not yet deployed; see the last section)
+Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO, deployed as release `017e3d6`; see the last section)
 
 ## Live (pingoapp.me)
-- Live now (26 Dec 2026): release `2e6be6f` from main, deployed by a manual run of the deploy workflow (run 51860906156).
+- Live now (26 Dec 2026): release `017e3d6` from main, deployed by a manual run of the deploy workflow (run 51874808957).
   `/api/health` reports `d1` and `room` ok.
 - Web: Cloudflare Pages project `pingo-web`, production branch `production`.
 - Server: Worker `pingo-server` with the `Room` Durable Object and D1 `pingo-db`. Routes `pingoapp.me/api/*` and `/ws/*` go to the Worker.
@@ -59,7 +59,7 @@ Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO
   - Operations: staging and the rollback notes (OPS-002), backups and the restore drill (OPS-001, OPS-004), and server logs
     (OPS-011) are done. Alerting beyond the uptime check (OPS-029) and a migration gate (OPS-025) are accepted.
 - Reopened on 26 Dec 2026: OPS-030 was only partly fixed. With consent, Amplitude still got room codes from page views, page
-  titles and the room check request. PR #265 (merged 26 Dec, not yet deployed) removes them from every event.
+  titles and the room check request. PR #265 (live 26 Dec) removes them from every event.
 - CI runs on every PR. The ruleset on `main` blocks deletion and force pushes and requires the `ci` and `secrets` checks.
 
 ## Games
@@ -109,7 +109,7 @@ Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO
 - Repeat rules are "seen by any logged-in player in the room" (stricter than per-phone tracking).
 - The Letters board on a 390 px phone hides about two columns behind a sideways scroll, with nothing to show it scrolls.
 - Events already in Amplitude may hold room codes, and players who arrived through a campaign link may have "EMPTY" as their
-  first campaign (set-once values can't be corrected). Both stop once #265 and #266 are deployed.
+  first campaign (set-once values can't be corrected). Both stopped when #265 and #266 went live on 26 Dec.
 
 ## Next
 - Playwright (`pnpm test:browser`, local only): 41 tests pass. Add more games as they are built.
@@ -118,14 +118,14 @@ Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO
 - Owner review of flagged facts; Secret Hitler and board game rule notes; flags licence; logo approach.
 - Remaining games (auction, Codenames-style, Telestrations-style, Jackbox-style), admin PIN, phones-only and pass-and-play modes, saved setups,
   www redirect (a redirect rule in the Cloudflare dashboard).
-- Security and architecture: nothing open after the 26 Dec re-check. The analytics half of OPS-030 is fixed in PR #265 (merged, not yet deployed).
+- Security and architecture: nothing open after the 26 Dec re-check. The analytics half of OPS-030 is fixed in PR #265 (live).
 - Source code is on GitHub (public repo `OsamaSamhouri55/pingo-games`). The ruleset on `main` is set (see the security section).
-- UTM tracking: done in PR #266 (merged, not yet deployed). The tags in the link a player opened and the referring site's domain go to Amplitude as
+- UTM tracking: done in PR #266 (live). The tags in the link a player opened and the referring site's domain go to Amplitude as
   user properties, with `initial_*` set once.
 - Metabase: blocked by the free-tier rule. Metabase needs its own server, which Cloudflare's free features can't host, and D1 has
   no read replica or direct database connection. Owner decision: drop it, or name a free way to run it.
 - Analytics choice: decide between Google Analytics and Firebase (Amplitude is already in use for product events). Owner decision.
-- SEO: PR #267 (merged, not yet deployed) gives each public page its own title, description, canonical address, hreflang links and Open Graph tags. The
+- SEO: PR #267 (live) gives each public page its own title, description, canonical address, hreflang links and Open Graph tags. The
   sitemap and robots.txt were already there. Left for the owner: an Open Graph image, which needs artwork.
 - AEO and GEO: the landing copy and FAQ exist, and PR #267 adds JSON-LD for the app and the FAQ. Left: structured data per game,
   and the owner's decision on what AI crawlers may read (robots.txt).
@@ -134,12 +134,14 @@ Last updated: 26 Dec 2026 (security and architecture re-check, analytics and SEO
 
 ## Known-good versions (OPS-002)
 
-Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026:
+Recorded at each deploy, so a rollback knows where to go. Latest, 26 Dec 2026 (release `017e3d6`, from the deploy run's log):
 
-- Worker `pingo-server`: version `27ada243-e793-4245-8a2d-87f034f30952` (migration 0012 applied before it).
-- Pages `pingo-web` (production): deployment `743ec4c5` (ARCH-022).
-- Not updated since 3 Dec 2026. The live release is `2e6be6f` (see Live). Record the Worker version and the Pages deployment
-  before the next deploy.
+- Worker `pingo-server`: version `a919f860-bcee-4119-a3b4-de8bc68deea1`.
+- Pages `pingo-web` (production): deployment `fe8ebd6c` (https://fe8ebd6c.pingo-web.pages.dev).
+- The release before it, `2e6be6f` (26 Dec 2026, run 51860906156), to roll back to if `017e3d6` misbehaves: Worker
+  `f04cc431-7aa8-4cf8-bd95-0cff0073899c`, Pages `dd432389`.
+- Earlier, 3 Dec 2026: Worker `27ada243-e793-4245-8a2d-87f034f30952`, Pages `743ec4c5`. The versions in between are not
+  recorded here; each deploy run's log has them.
 
 ## Done: the scheduled checks of 9 and 11 Dec 2026
 
@@ -244,8 +246,11 @@ Recorded before each deploy, so a rollback knows where to go. Latest, 3 Dec 2026
   - #267 (`969d02d`): each public page gets its own head: title, description, canonical address, hreflang, Open Graph and JSON-LD.
 - Each branch was rebased onto `main` before merging, its change compared with the tested one, and CI passed on the final commit.
   #267's rebase had one conflict in `privacy.tsx` (the shared title and lead next to #266's new date); both were kept.
-- **Deploy:** not yet. `main` at `969d02d` holds #263 to #267, which change the web app; the live release is still `2e6be6f`.
-  Run the deploy workflow by hand (Actions → deploy → Run workflow).
+- **Deployed 26 Dec 2026** as release `017e3d6` (main with #262 to #268), by a manual run of the deploy workflow (run
+  51874808957); every step passed. Checked on the live site: `/api/health` reports the release with `d1` and `room` ok; `/`,
+  `/en`, `/privacy` and `/en/privacy` each have their own title, canonical address and `lang`/`dir`, and the landing pages carry
+  their JSON-LD; `/en/` redirects to `/en`; the live script has the room-code filter with attribution and URL enrichment off; the
+  privacy page shows the 26 December date and the campaign-tag line; "وجلسات الدخول" is fixed; buttons have the new padding.
 - **Owner decisions waiting:** the Letters register (A11Y-026); Google Analytics or Firebase; Metabase (blocked by the free-tier
   rule); an Open Graph image; rules for AI crawlers; which game to build next; how far the admin PIN page goes; phones-only and
   pass-and-play modes.
