@@ -245,6 +245,23 @@ input:focus { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .lt-word.bad { background: var(--color-error-bg); }
 .row-gap.two > * { flex: 1 1 0; }
 .chip.chip-accent { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); }
+/* The board on a phone is wider than the screen and scrolls sideways (A11Y-007). The side that hides squares fades
+   out, so the board reads as going on past the edge; data-scroll names those sides (lib/scroll-edges.ts). The fade
+   is a mask, so nothing covers the squares and every tap lands on its square. It is at most 12% of the box, which
+   leaves most of the board clear at 200% zoom, and the scroll padding matches it so a tapped square slides clear.
+   A mask reads only alpha, so black here means fully shown, not a colour on screen. */
+@property --lt-fade-left { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
+@property --lt-fade-right { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
+.lt-grid { scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
+.lt-grid[data-scroll] {
+  -webkit-mask-image: linear-gradient(to right, transparent, black var(--lt-fade-left, 0px), black calc(100% - var(--lt-fade-right, 0px)), transparent);
+  mask-image: linear-gradient(to right, transparent, black var(--lt-fade-left, 0px), black calc(100% - var(--lt-fade-right, 0px)), transparent);
+  scroll-padding-inline: min(40px, 12%);
+  transition: --lt-fade-left 200ms cubic-bezier(0.16, 1, 0.3, 1), --lt-fade-right 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lt-grid[data-scroll~="left"] { --lt-fade-left: min(40px, 12%); }
+.lt-grid[data-scroll~="right"] { --lt-fade-right: min(40px, 12%); }
+@media (prefers-reduced-motion: reduce) { .lt-grid[data-scroll] { transition: none; } }
 .lt-tv { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 24px; align-items: start; }
 .lt-tv .lt-grid { max-width: min(100%, 72vh); }
 .lt-tv .lt-cell { font-size: clamp(14px, 1.8vw, 26px); }

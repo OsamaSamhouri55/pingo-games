@@ -3,6 +3,7 @@ import type { LettersHostView, LettersPlayerView } from "@pingo/game-letters";
 import type { STRINGS } from "./lib/i18n";
 import { PhaseBar, StateCard } from "./game-ui";
 import { fmt, useCountdown, num, countOf } from "./ui";
+import { revealSquare, useScrollEdges } from "./lib/scroll-edges";
 
 // حروف (word tiles), design: letters. A rack of seven letters; tap a letter, then the square to place it, then play.
 // Phone screens: your turn, sent, word not accepted, checking, bingo. TV: the board with the last play lit, scores.
@@ -13,17 +14,21 @@ const SIZE = 15;
 const BINGO_BONUS = 10; // the engine's BINGO; not imported so the dictionary stays out of the web bundle
 
 // A11Y-007: each square has a name (row, column and letter or empty); cells are at least 26 px and the board scrolls sideways.
+// On a phone the side that hides squares fades out (data-scroll, set by useScrollEdges), so the board reads as going on.
+// A tapped square near a faded edge slides fully into view, so the tile just placed is never left half faded.
 function Grid({ board, pending, last, onTap, t }: {
   board: (string | null)[][]; pending?: Map<string, string>; last?: Set<string>; onTap?: (r: number, c: number) => void; t: Strings;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  useScrollEdges(box);
   return (
-    <div className="lt-grid" style={{ gridTemplateColumns: `repeat(${SIZE}, minmax(26px, 1fr))` }} dir="rtl">
+    <div ref={box} className="lt-grid" style={{ gridTemplateColumns: `repeat(${SIZE}, minmax(26px, 1fr))` }} dir="rtl">
       {board.flatMap((row, r) => row.map((cell, c) => {
         const key = `${r},${c}`;
         const shown = cell ?? pending?.get(key) ?? null;
         const cls = ["lt-cell", cell && "taken", pending?.has(key) && "pending", last?.has(key) && "last", r === 7 && c === 7 && "centre"].filter(Boolean).join(" ");
         const name = `${fmt(t.ltCellName, { r: r + 1, c: c + 1 })}: ${shown ?? t.ltCellEmpty}`;
-        return <button key={key} className={cls} aria-label={name} disabled={!onTap || !!cell} onClick={() => onTap?.(r, c)}>{shown ?? ""}</button>;
+        return <button key={key} className={cls} aria-label={name} disabled={!onTap || !!cell} onClick={(e) => { onTap?.(r, c); revealSquare(e.currentTarget); }}>{shown ?? ""}</button>;
       }))}
     </div>
   );
