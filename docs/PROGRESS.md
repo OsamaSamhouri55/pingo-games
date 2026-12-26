@@ -1,9 +1,9 @@
 # Pingo progress
 
-Last updated: 26 Dec 2026 (Letters board scroll cue, deployed as release `838663c`; see the last section)
+Last updated: 26 Dec 2026 (the top bar on phones, deployed as release `f859ae2`; see the last section)
 
 ## Live (pingoapp.me)
-- Live now (26 Dec 2026): release `838663c` from main, deployed by a manual run of the deploy workflow (run 51880366340).
+- Live now (26 Dec 2026): release `f859ae2` from main, deployed by a manual run of the deploy workflow (run 51995803172).
   `/api/health` reports `d1` and `room` ok.
 - Web: Cloudflare Pages project `pingo-web`, production branch `production`.
 - Server: Worker `pingo-server` with the `Room` Durable Object and D1 `pingo-db`. Routes `pingoapp.me/api/*` and `/ws/*` go to the Worker.
@@ -78,6 +78,9 @@ Last updated: 26 Dec 2026 (Letters board scroll cue, deployed as release `838663
   map outlines for 18 countries.
 
 ## Tests
+- 26 Dec 2026, PR #272's final commit (the tree merged as `f859ae2`), `pnpm run ci` run locally: design check, type checks,
+  web build, server 69 files and 384 tests, web 34 files and 240 tests, every game package, Playwright 47 of 47 (Chromium).
+  All pass. CI passed on the same commit.
 - 26 Dec 2026, PR #270's final commit (the tree merged as `838663c`), `pnpm run ci` run locally: design check, type checks,
   web build, server 69 files and 384 tests, web 33 files and 228 tests, every game package, Playwright 43 of 43 (Chromium).
   All pass. CI passed on the same commit.
@@ -109,13 +112,15 @@ Last updated: 26 Dec 2026 (Letters board scroll cue, deployed as release `838663
 - Browser suite: passed in CI on PR #135 (run 48133551322 and its re-run).
 
 ## Known issues
-- The top bar may crowd on narrow phones (name, sign-out, status, language toggle).
+- `who-am-i.spec.mjs` fails now and then. It checks that the phone's whole page has no trace of the player's own card, and
+  the card "قطة" matches inside "نقطة" in the Arabic FAQ data that every page head has carried since #267. A re-run passes
+  with a different card. The room page carrying the landing page's description and FAQ data is probably not what #267 meant.
 - Repeat rules are "seen by any logged-in player in the room" (stricter than per-phone tracking).
 - Events already in Amplitude may hold room codes, and players who arrived through a campaign link may have "EMPTY" as their
   first campaign (set-once values can't be corrected). Both stopped when #265 and #266 went live on 26 Dec.
 
 ## Next
-- Playwright (`pnpm test:browser`, local only): 41 tests pass. Add more games as they are built.
+- Playwright (`pnpm test:browser`, local only): 47 tests pass. Add more games as they are built.
 - Phone join bug (since sign-in): phones could not see themselves in the lobby. Fixed and deployed 28 Nov.
 - Owner playtests on real phones (The Scale, One Hint, no-repeat rules, Letters, board quiz, Answer Right).
 - Owner review of flagged facts; Secret Hitler and board game rule notes; flags licence; logo approach.
@@ -137,12 +142,12 @@ Last updated: 26 Dec 2026 (Letters board scroll cue, deployed as release `838663
 
 ## Known-good versions (OPS-002)
 
-Recorded at each deploy, so a rollback knows where to go. Latest, 26 Dec 2026 (release `838663c`, from the deploy run's log):
+Recorded at each deploy, so a rollback knows where to go. Latest, 26 Dec 2026 (release `f859ae2`, from the deploy run's log):
 
-- Worker `pingo-server`: version `934748b3-2702-4067-9c46-6ff3936c9874`.
-- Pages `pingo-web` (production): deployment `75e8e0d8` (https://75e8e0d8.pingo-web.pages.dev).
-- The release before it, `017e3d6` (26 Dec 2026, run 51874808957), to roll back to if `838663c` misbehaves: Worker
-  `a919f860-bcee-4119-a3b4-de8bc68deea1`, Pages `fe8ebd6c`.
+- Worker `pingo-server`: version `fedd4021-ad66-4677-9ad8-74b8aea198a4`.
+- Pages `pingo-web` (production): deployment `22d70425` (https://22d70425.pingo-web.pages.dev).
+- The release before it, `838663c` (26 Dec 2026, run 51880366340), to roll back to if `f859ae2` misbehaves: Worker
+  `934748b3-2702-4067-9c46-6ff3936c9874`, Pages `75e8e0d8`.
 - Earlier, 3 Dec 2026: Worker `27ada243-e793-4245-8a2d-87f034f30952`, Pages `743ec4c5`. The versions in between are not
   recorded here; each deploy run's log has them.
 
@@ -259,7 +264,7 @@ Recorded at each deploy, so a rollback knows where to go. Latest, 26 Dec 2026 (r
   pass-and-play modes.
 - **Needs the owner or a device:** playtests on real phones, the review of flagged facts and rule notes, screen readers and the
   Letters board on real phones, and the www redirect (a Cloudflare dashboard rule).
-- **Responsive pass:** not started beyond the screens break-ui checked during the design work.
+- **Responsive pass:** started with the top bar (#272, see the last section). The other screens are still to do.
 
 ## Session: Letters board scroll cue (26 Dec 2026)
 
@@ -277,3 +282,31 @@ Recorded at each deploy, so a rollback knows where to go. Latest, 26 Dec 2026 (r
   Checked on the live site: `/api/health` reports the release with `d1` and `room` ok; `/`, `/en` and `/en/privacy` return 200;
   the live stylesheet has the fade rules.
 - **Still needs a real phone:** the fade on iPhone Safari and a cheap Android, with the Letters board check already listed above.
+
+## Session: the top bar on phones (26 Dec 2026)
+
+- **Merged 26 Dec 2026:** #272 (`f859ae2`), the first step of the responsive pass.
+- **Phones:** the bar is one row, 74 px tall, where it was two rows of about 140 px whose order changed with the width. It has
+  the logo, the connection dot, the language switch and an account button. The button opens a small menu with the name, the
+  theme ("Dark mode" or "Light mode") and Sign out; Escape or a tap outside closes it. When the bar is under 300 px wide (a
+  screen under about 340 px) the logo is Pingo's head only.
+- **TV and host laptop (800 px and up):** one row with "Connected", the avatar, "Signed in as ...", Sign out, theme and
+  language. The words and the name had been hidden at every width since a rule from 12 Dec (`6530369`) landed outside its
+  container query. A long name ends in an ellipsis and the row does not wrap.
+- **Connection trouble:** a connection lost for 2 seconds shows "Reconnecting..." on its own row. An out-of-date page shows
+  its message at once with a Reload button; before, players saw a grey dot and nothing else (OPS-005).
+- **Older iPhones:** the phone bar is the base layout and the wide bar sits in a container query, so a browser without
+  container queries (Safari before 16, such as an iPhone SE on iOS 15) gets the phone bar at every width. Its logo turns to
+  the head on screens up to 340 px, through a rule only those browsers read.
+- **How:** every top bar rule is now in `apps/web/src/styles/topbar.css`. It loads before `index.css`, so top bar rules left in
+  `index.css` had been winning over the narrow layout. New strings: `reload`, `themeUseDark`, `themeUseLight`.
+- **Checks:** Arabic and English, light and dark, from 280 to 1920 px, with long names; the bar with container queries removed
+  (the iOS 15 case); the skip link still lands above the bar; `impeccable detect` found nothing. New tests:
+  `apps/web/src/topbar.test.tsx` (12) and `tests/browser/topbar.spec.mjs` (4), which fail on the old bar.
+- **Deployed 26 Dec 2026** as release `f859ae2`, by a manual run of the deploy workflow (run 51995803172); every step passed.
+  Checked on the live site: `/api/health` reports the release with `d1` and `room` ok, and the live stylesheet has the new
+  top bar rules without the old phone block.
+- **For the owner to decide:** on a signed-in phone the theme switch takes two taps, since it moved into the account menu; a
+  host window under 800 px gets the phone bar; a name starting with "ع" puts that letter on the account button near the "ع" of
+  the language switch; in the Arabic bar at 800 to 900 px a Latin-script name is cut at its start (hovering shows it).
+- **Still needs a real phone:** the bar on iPhone Safari (iOS 15 if one is around) and a cheap Android.
