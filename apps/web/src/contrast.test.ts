@@ -59,3 +59,30 @@ describe("dark theme text and control colours (A11Y-002, A11Y-015)", () => {
     expect(ratio(shadow!, dark["color-surface"])).toBeGreaterThanOrEqual(1.5);
   });
 });
+
+// Pingo's speech bubble on the TV keeps its linen fill in every theme, so its words and border need an ink that stays dark.
+// The TV starts in the dark theme, where the theme's text colour is the linen itself.
+describe("Pingo's speech bubble", () => {
+  const bubble = readFileSync(new URL("./pingo-host/bubble/bubble.css", import.meta.url), "utf8");
+  const rule = (selector: string) => {
+    const at = bubble.indexOf(`${selector} {`);
+    if (at < 0) throw new Error(`no rule for ${selector}`);
+    return bubble.slice(bubble.indexOf("{", at) + 1, bubble.indexOf("}", at));
+  };
+  const tokenOf = (property: string, body: string) => {
+    const name = new RegExp(`(?:^|;)\\s*${property}:[^;]*var\\(--([\\w-]+)\\)`).exec(body)?.[1];
+    if (!name) throw new Error(`no colour token for ${property}`);
+    return name;
+  };
+  for (const [name, theme] of [["light", light], ["dark", dark]] as const) {
+    it(`its words reach 4.5:1 and its border 3:1 on its fill, in the ${name} theme`, () => {
+      const body = rule(".pingo-bubble");
+      const fill = theme[tokenOf("background", body)];
+      expect(ratio(theme[tokenOf("color", body)], fill), "words").toBeGreaterThanOrEqual(4.5);
+      expect(ratio(theme[tokenOf("border", body)], fill), "border").toBeGreaterThanOrEqual(3);
+      const tail = rule(".pingo-bubble::after");
+      expect(ratio(theme[tokenOf("border-inline-end", tail)], theme[tokenOf("background", tail)]), "tail edge").toBeGreaterThanOrEqual(3);
+      expect(ratio(theme[tokenOf("border-bottom", tail)], theme[tokenOf("background", tail)]), "tail edge").toBeGreaterThanOrEqual(3);
+    });
+  }
+});
