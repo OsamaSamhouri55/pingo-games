@@ -2,11 +2,26 @@
    It sits in a reserved slot above Pingo, so it never shifts the layout and never covers content.
    The fill is linen in every theme, so the words and the border use the ink that stays dark (--color-on-accent).
    The theme's text colour would be linen itself on the TV, which starts in the dark theme.
-   A greeting can carry a name with no spaces, so the words may break anywhere; otherwise the name sets the bubble's
-   width and pushes a phone screen sideways. */
+   The bubble is as wide as its words, up to 520 px and never wider than the slot, so a long line spreads sideways
+   instead of climbing over what sits above Pingo. On a phone the words are smaller (18 px at 320 px wide, 26 px from
+   about 700 px), so a long line still fits in the slot. A greeting can carry a name with no spaces, so the words may
+   break anywhere.
+   In the game's room-code card Pingo stands in the middle, and the bubble is centred over him. In the lobby he stands at
+   the start of the copy column, so there the bubble starts at his edge and its tail points at his middle (88 px in). */
 .pingo-bubble-slot { position: relative; width: 100%; height: 130px; }
-.pingo-bubble { position: absolute; inset-block-end: 34px; inset-inline-start: 46%; max-width: 340px; min-width: 200px; padding: 10px 16px; background: var(--color-linen); color: var(--color-on-accent); border: 3px solid var(--color-on-accent); border-radius: 20px; font-size: 26px; font-weight: 800; line-height: 1.3; text-align: center; overflow-wrap: anywhere; transform-origin: bottom center; animation: pingo-bubble-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
-.pingo-bubble::after { content: ""; position: absolute; bottom: -12px; inset-inline-start: 22px; width: 18px; height: 18px; background: var(--color-linen); border-inline-end: 3px solid var(--color-on-accent); border-bottom: 3px solid var(--color-on-accent); transform: rotate(45deg); }
+.pingo-bubble { position: absolute; inset-block-end: 34px; inset-inline: 0; margin-inline: auto; width: fit-content; max-width: min(520px, 100%); min-width: 7em; padding: 10px 16px; background: var(--color-linen); color: var(--color-on-accent); border: 3px solid var(--color-on-accent); border-radius: 20px; font-size: clamp(18px, 11px + 2.2vw, 26px); font-weight: 800; line-height: 1.3; text-align: center; overflow-wrap: anywhere; transform-origin: bottom center; animation: pingo-bubble-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+/* The tail is a turned square whose right and bottom borders make a V pointing down, in Arabic as well as English. */
+.pingo-bubble::after { content: ""; position: absolute; bottom: -12px; inset-inline-start: calc(50% - 9px); width: 18px; height: 18px; background: var(--color-linen); border-right: 3px solid var(--color-on-accent); border-bottom: 3px solid var(--color-on-accent); transform: rotate(45deg); }
+.tv-copy .pingo-bubble { margin-inline: 0; transform-origin: 88px 100%; }
+[dir="rtl"] .tv-copy .pingo-bubble { transform-origin: calc(100% - 88px) 100%; }
+.tv-copy .pingo-bubble::after { inset-inline-start: 76px; }
+/* Beside a game from 801 px the room-code card is a quarter of the screen (122 px at 820, 220 px at 1280), so its
+   bubble's words scale with the screen (18 px up to about 1100 px, 26 px from about 1600 px) and its slot is 30 px
+   taller. Then a long greeting fits above Pingo at every width, even when the narrowest card needs 5 lines for it. */
+@media (min-width: 801px) {
+  .tv-game .pingo-bubble-slot { height: 160px; }
+  .tv-game .pingo-bubble { font-size: clamp(18px, 1.6vw, 26px); }
+}
 .pingo-bubble.leaving { animation: pingo-bubble-out 0.3s ease-in both; }
 @keyframes pingo-bubble-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
 @keyframes pingo-bubble-out { to { opacity: 0; transform: scale(0.9); } }
