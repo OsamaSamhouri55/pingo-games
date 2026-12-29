@@ -81,7 +81,7 @@ describe("Pingo's speech bubble", () => {
       expect(ratio(theme[tokenOf("color", body)], fill), "words").toBeGreaterThanOrEqual(4.5);
       expect(ratio(theme[tokenOf("border", body)], fill), "border").toBeGreaterThanOrEqual(3);
       const tail = rule(".pingo-bubble::after");
-      expect(ratio(theme[tokenOf("border-inline-end", tail)], theme[tokenOf("background", tail)]), "tail edge").toBeGreaterThanOrEqual(3);
+      expect(ratio(theme[tokenOf("border-right", tail)], theme[tokenOf("background", tail)]), "tail edge").toBeGreaterThanOrEqual(3);
       expect(ratio(theme[tokenOf("border-bottom", tail)], theme[tokenOf("background", tail)]), "tail edge").toBeGreaterThanOrEqual(3);
     });
   }
